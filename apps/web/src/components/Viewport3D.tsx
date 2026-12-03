@@ -1,10 +1,20 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
+import * as THREE from "three";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls } from "@react-three/drei";
 import { buildScene } from "@sketchforge/geometry";
 import { useModelStore } from "@/store/modelStore";
+
+function disposeObject3D(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      obj.geometry?.dispose();
+      // Materials are cached in materialsCache.ts; only dispose non-cached if needed
+    }
+  });
+}
 
 function HouseMesh() {
   const { model, selectElement } = useModelStore();
@@ -13,6 +23,14 @@ function HouseMesh() {
     if (!model) return null;
     return buildScene(model);
   }, [model]);
+
+  useEffect(() => {
+    return () => {
+      if (sceneGroup) {
+        disposeObject3D(sceneGroup);
+      }
+    };
+  }, [sceneGroup]);
 
   if (!sceneGroup) return null;
 

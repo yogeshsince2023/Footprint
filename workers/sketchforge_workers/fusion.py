@@ -4,8 +4,10 @@ import math
 import uuid
 from typing import Any
 
-from shapely.geometry import LineString, Point
-from shapely.ops import polygonize
+import numpy as np
+from scipy.optimize import linear_sum_assignment
+from shapely.geometry import LineString, MultiLineString, Point
+from shapely.ops import polygonize, unary_union
 from sketchforge_schema.models import (
     Conventions,
     Dimension,
@@ -26,27 +28,121 @@ _VALID_ROOM_TYPES = {
     "porch", "parking", "staircase", "duct", "study", "shop", "unknown",
 }
 
+_ROOM_DEFAULT_DOOR_WIDTH = {
+    "toilet": 750.0,
+    "bath": 750.0,
+    "wc": 750.0,
+    "kitchen": 900.0,
+    "bedroom": 900.0,
+    "living": 1050.0,
+}
 
-def _snap_endpoints(
+
+def _snap_endpoints_and_t_junctions(
     segments: list[tuple[tuple[float, float], tuple[float, float]]],
-    snap_tol_px: float = 12.0,
+    snap_tol_px: float = 24.0,
 ) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """F1: Snap close corners, then extend near-touching ends 4 px past target segments so unary_union nodes exactly."""
+    corner_tol = min(8.0, snap_tol_px * 0.35)
     nodes: list[list[float]] = []
 
-    def snap(pt: tuple[float, float]) -> tuple[float, float]:
+    def snap_pt(pt: tuple[float, float]) -> tuple[float, float]:
         for nd in nodes:
-            if math.hypot(pt[0] - nd[0], pt[1] - nd[1]) <= snap_tol_px:
+            if math.hypot(pt[0] - nd[0], pt[1] - nd[1]) <= corner_tol:
                 return (nd[0], nd[1])
         nodes.append([pt[0], pt[1]])
         return pt
 
+    pts_snapped = [(snap_pt(s), snap_pt(e)) for s, e in segments]
+
     out: list[tuple[tuple[float, float], tuple[float, float]]] = []
-    for p0, p1 in segments:
-        s0 = snap(p0)
-        s1 = snap(p1)
-        if math.hypot(s1[0] - s0[0], s1[1] - s0[1]) > 5.0:
-            out.append((s0, s1))
+    for i, (s, e) in enumerate(pts_snapped):
+        dx = e[0] - s[0]
+        dy = e[1] - s[1]
+        ln = math.hypot(dx, dy)
+        if ln < 5.0:
+            continue
+        ux, uy = dx / ln, dy / ln
+        ns, ne = s, e
+
+        best_s_d = snap_tol_px
+        best_e_d = snap_tol_px
+        for j, (os, oe) in enumerate(pts_snapped):
+            if i == j:
+                continue
+            odx, ody = oe[0] - os[0], oe[1] - os[1]
+            ol2 = odx * odx + ody * ody
+            if ol2 < 1e-3:
+                continue
+            ts = ((s[0] - os[0]) * odx + (s[1] - os[1]) * ody) / ol2
+            if -0.08 <= ts <= 1.08:
+                proj = (os[0] + ts * odx, os[1] + ts * ody)
+                d = math.hypot(s[0] - proj[0], s[1] - proj[1])
+                if d <= best_s_d:
+                    best_s_d = d
+                    ns = (proj[0] - ux * 4.0, proj[1] - uy * 4.0)
+            te = ((e[0] - os[0]) * odx + (e[1] - os[1]) * ody) / ol2
+            if -0.08 <= te <= 1.08:
+                proj = (os[0] + te * odx, os[1] + te * ody)
+                d = math.hypot(e[0] - proj[0], e[1] - proj[1])
+                if d <= best_e_d:
+                    best_e_d = d
+                    ne = (proj[0] + ux * 4.0, proj[1] + uy * 4.0)
+
+        out.append((ns, ne))
     return out
+
+
+def _extract_noded_edges(
+    segments: list[tuple[tuple[float, float], tuple[float, float]]],
+    h_px: int,
+    min_edge_px: float = 12.0,
+) -> list[LineString]:
+    """Node all intersections via Shapely unary_union so T/X junctions split edges cleanly."""
+    lines = [LineString([(s[0], h_px - s[1]), (e[0], h_px - e[1])]) for s, e in segments]
+    if not lines:
+        return []
+    noded = unary_union(lines)
+    edges: list[LineString] = []
+    if isinstance(noded, LineString):
+        geoms = [noded]
+    elif isinstance(noded, MultiLineString):
+        geoms = list(noded.geoms)
+    else:
+        geoms = [g for g in getattr(noded, "geoms", []) if isinstance(g, LineString)]
+
+    for g in geoms:
+        coords = list(g.coords)
+        for k in range(len(coords) - 1):
+            seg = LineString([coords[k], coords[k + 1]])
+            if seg.length >= min_edge_px:
+                edges.append(seg)
+    return edges
+
+
+def _match_rooms_hungarian(polys: list[Any], vlm_rooms: list[dict[str, Any]], w_px: int, h_px: int) -> dict[int, dict[str, Any]]:
+    """F11: Optimal 1-to-1 room-to-label matching via Hungarian algorithm."""
+    if not polys or not vlm_rooms:
+        return {}
+    diag = math.hypot(w_px, h_px)
+    cost = np.full((len(polys), len(vlm_rooms)), 1e6, dtype=float)
+    for pi, poly in enumerate(polys):
+        for vi, vr in enumerate(vlm_rooms):
+            anc = vr.get("anchor", [500, 500])
+            pt = Point(anc[0] * w_px / 1000.0, h_px - (anc[1] * h_px / 1000.0))
+            if poly.contains(pt):
+                cost[pi, vi] = 0.0
+            else:
+                d = poly.distance(pt)
+                if d <= 0.15 * diag:
+                    cost[pi, vi] = d
+
+    row_ind, col_ind = linear_sum_assignment(cost)
+    matched: dict[int, dict[str, Any]] = {}
+    for r_i, c_i in zip(row_ind, col_ind, strict=True):
+        if cost[r_i, c_i] < 1e5:
+            matched[int(r_i)] = vlm_rooms[int(c_i)]
+    return matched
 
 
 def fuse_to_draft_model(
@@ -58,14 +154,13 @@ def fuse_to_draft_model(
     vlm_json: dict[str, Any],
     units_override: str | None = None,
 ) -> HouseModel:
-    """S5-S8: Fuse CV geometry + VLM semantics -> topology -> dim association -> Draft HouseModel."""
+    """S5-S8: Fuse CV + VLM -> noded topology -> room polygons -> dim association -> Draft HouseModel."""
     w_px = max(1, cv_graph.width_px)
     h_px = max(1, cv_graph.height_px)
     units_hint = units_override or vlm_json.get("units_hint", "ft_in")
     if units_hint not in ("ft_in", "metric"):
         units_hint = "ft_in"
 
-    # Prefer CV walls; fall back to VLM topology walls if CV found < 3 walls
     raw_segs: list[tuple[tuple[float, float], tuple[float, float], float]] = []
     if len(cv_graph.walls) >= 3:
         for cw in cv_graph.walls:
@@ -78,66 +173,72 @@ def fuse_to_draft_model(
                 ((s[0] * w_px / 1000.0, s[1] * h_px / 1000.0), (e[0] * w_px / 1000.0, e[1] * h_px / 1000.0), 0.65)
             )
 
-    snapped = _snap_endpoints([(s, e) for s, e, _ in raw_segs], snap_tol_px=max(10.0, min(w_px, h_px) * 0.02))
+    snapped = _snap_endpoints_and_t_junctions(
+        [(s, e) for s, e, _ in raw_segs],
+        snap_tol_px=max(24.0, min(w_px, h_px) * 0.04),
+    )
+    noded_edges = _extract_noded_edges(snapped, h_px=h_px)
 
-    # Extract room polygons via Shapely polygonize (in pixel space, y flipped to plan +y)
-    lines = [LineString([(s[0], h_px - s[1]), (e[0], h_px - e[1])]) for s, e in snapped]
-    polys = [p for p in polygonize(lines) if p.area > (w_px * h_px * 0.005)]
+    polys = [p for p in polygonize(noded_edges) if p.area > (w_px * h_px * 0.005)]
 
-    # Parse VLM room labels and dimensions
+    # F3: Classify exterior vs interior edges using union outer boundary
+    outer_union = unary_union(polys) if polys else None
+    outer_boundary = outer_union.exterior if outer_union is not None and hasattr(outer_union, "exterior") else None
+
     vlm_rooms = vlm_json.get("rooms", [])
+    matched_labels = _match_rooms_hungarian(polys, vlm_rooms, w_px, h_px)
+
+    # F5: Clear -> centre-line scale conversion
     scale_samples: list[float] = []
     parsed_room_dims: list[tuple[int, float, float, str]] = []
-
     for r_idx, poly in enumerate(polys):
-        minx, miny, maxx, maxy = poly.bounds
-        poly_w_px = maxx - minx
-        poly_h_px = maxy - miny
-        for vr in vlm_rooms:
-            anc = vr.get("anchor", [500, 500])
-            ax = anc[0] * w_px / 1000.0
-            ay = h_px - (anc[1] * h_px / 1000.0)
-            if poly.contains(Point(ax, ay)):
-                ws = vr.get("written_size")
-                if ws:
-                    pd = parse_dimension(str(ws), units_hint=units_hint)  # type: ignore[arg-type]
-                    if pd and pd.kind == "pair":
-                        v1, v2 = pd.values_mm
-                        # Aspect ratio matching
-                        if (poly_w_px >= poly_h_px) != (v1 >= v2):
-                            v1, v2 = v2, v1
-                        scale_samples.append(v1 / max(1.0, poly_w_px))
-                        scale_samples.append(v2 / max(1.0, poly_h_px))
-                        parsed_room_dims.append((r_idx, v1, v2, str(ws)))
-                break
+        vr = matched_labels.get(r_idx)
+        if not vr:
+            continue
+        ws = vr.get("written_size")
+        if not ws:
+            continue
+        pd = parse_dimension(str(ws), units_hint=units_hint)  # type: ignore[arg-type]
+        if pd and pd.kind == "pair":
+            minx, miny, maxx, maxy = poly.bounds
+            poly_w_px = max(1.0, maxx - minx)
+            poly_h_px = max(1.0, maxy - miny)
+            v1, v2 = pd.values_mm
+            if (poly_w_px >= poly_h_px) != (v1 >= v2):
+                v1, v2 = v2, v1
+            # Convert clear -> approximate centre-line (avg 172.5 mm wall thickness contribution)
+            scale_samples.append((v1 + 172.5) / poly_w_px)
+            scale_samples.append((v2 + 172.5) / poly_h_px)
+            parsed_room_dims.append((r_idx, v1, v2, str(ws)))
 
-    # Draft scale (mm / px)
     if scale_samples:
-        scale_samples.sort()
-        scale_mm_per_px = scale_samples[len(scale_samples) // 2]
+        sorted_s = sorted(scale_samples)
+        median_scale = sorted_s[len(sorted_s) // 2]
+        inliers = [s for s in sorted_s if abs(s - median_scale) / median_scale <= 0.15]
+        scale_mm_per_px = sum(inliers) / len(inliers) if inliers else median_scale
         scale_confirmed = True
     else:
-        # Default fallback: building spans ~10000 mm
         span_px = max(100.0, max(w_px, h_px) * 0.8)
         scale_mm_per_px = 10000.0 / span_px
         scale_confirmed = False
 
-    def to_mm(pt: tuple[float, float]) -> tuple[float, float]:
-        return (round(pt[0] * scale_mm_per_px, 1), round((h_px - pt[1]) * scale_mm_per_px, 1))
-
     walls: list[Wall] = []
-    for idx, (s, e) in enumerate(snapped):
-        conf = raw_segs[idx][2] if idx < len(raw_segs) else 0.7
+    for idx, edge in enumerate(noded_edges):
+        c0, c1 = edge.coords[0], edge.coords[-1]
+        mid = Point((c0[0] + c1[0]) / 2.0, (c0[1] + c1[1]) / 2.0)
+        is_ext = outer_boundary is None or outer_boundary.distance(mid) <= 8.0
+        kind = "exterior" if is_ext else "interior"
+        thickness = 230.0 if is_ext else 115.0
         walls.append(
             Wall(
                 id=f"w_{idx + 1}",
                 level="L0",
-                start=to_mm(s),
-                end=to_mm(e),
-                thickness=230,
-                kind="exterior",
+                start=(round(c0[0] * scale_mm_per_px, 1), round(c0[1] * scale_mm_per_px, 1)),
+                end=(round(c1[0] * scale_mm_per_px, 1), round(c1[1] * scale_mm_per_px, 1)),
+                thickness=thickness,
+                kind=kind,
                 source="ai",
-                confidence=round(conf, 2),
+                confidence=0.85 if polys else 0.6,
             )
         )
 
@@ -145,33 +246,31 @@ def fuse_to_draft_model(
     dimensions: list[Dimension] = []
     for r_idx, poly in enumerate(polys):
         coords = list(poly.exterior.coords)[:-1]
-        # Ensure CCW
         if poly.exterior.is_ccw is False:
             coords.reverse()
         poly_mm = [(round(x * scale_mm_per_px, 1), round(y * scale_mm_per_px, 1)) for x, y in coords]
 
-        matched_vr = None
-        for vr in vlm_rooms:
-            anc = vr.get("anchor", [500, 500])
-            ax = anc[0] * w_px / 1000.0
-            ay = h_px - (anc[1] * h_px / 1000.0)
-            if poly.contains(Point(ax, ay)):
-                matched_vr = vr
-                break
+        # Populate boundaryWalls (F3/F4)
+        b_walls: list[str] = []
+        for w_idx, edge in enumerate(noded_edges):
+            mid = Point((edge.coords[0][0] + edge.coords[-1][0]) / 2.0, (edge.coords[0][1] + edge.coords[-1][1]) / 2.0)
+            if poly.exterior.distance(mid) <= 8.0:
+                b_walls.append(f"w_{w_idx + 1}")
 
-        rtype = str(matched_vr.get("room_type", "unknown")).lower() if matched_vr else "unknown"
+        vr = matched_labels.get(r_idx)
+        rtype = str(vr.get("room_type", "unknown")).lower() if vr else "unknown"
         if rtype not in _VALID_ROOM_TYPES:
             rtype = "unknown"
-        rname = str(matched_vr.get("label_text") or rtype.title()) if matched_vr else f"Room {r_idx + 1}"
-        rconf = float(matched_vr.get("confidence", 0.5)) if matched_vr else 0.4
-        rid = f"r_{r_idx + 1}"
+        rname = str(vr.get("label_text") or rtype.title()) if vr else f"Room {r_idx + 1}"
+        rconf = float(vr.get("confidence", 0.5)) if vr else 0.4
         rooms.append(
             Room(
-                id=rid,
+                id=f"r_{r_idx + 1}",
                 level="L0",
                 name=rname,
                 type=rtype,  # type: ignore[arg-type]
                 polygon=poly_mm,
+                boundaryWalls=b_walls,
                 labelText=rname,
                 source="ai",
                 confidence=round(rconf, 2),
@@ -209,11 +308,49 @@ def fuse_to_draft_model(
             )
         )
 
-    # Map VLM openings onto nearest wall
+    # F6: Associate VLM dimension_texts with nearest parallel wall
+    for d_idx, dt in enumerate(vlm_json.get("dimension_texts", [])):
+        txt = str(dt.get("text", ""))
+        pd = parse_dimension(txt, units_hint=units_hint)  # type: ignore[arg-type]
+        if not pd or pd.kind != "single":
+            continue
+        anc = dt.get("anchor", [500, 500])
+        ax = anc[0] * w_px / 1000.0 * scale_mm_per_px
+        ay = (h_px - anc[1] * h_px / 1000.0) * scale_mm_per_px
+        orient = dt.get("orientation", "horizontal")
+        best_w: Wall | None = None
+        best_d = float("inf")
+        for w in walls:
+            is_h = abs(w.end[1] - w.start[1]) < abs(w.end[0] - w.start[0])
+            if (orient == "horizontal" and not is_h) or (orient == "vertical" and is_h):
+                continue
+            mx = (w.start[0] + w.end[0]) / 2.0
+            my = (w.start[1] + w.end[1]) / 2.0
+            dist = math.hypot(ax - mx, ay - my)
+            if dist < best_d:
+                best_d = dist
+                best_w = w
+        if best_w is not None:
+            dimensions.append(
+                Dimension(
+                    id=f"d_txt_{d_idx + 1}",
+                    kind="wall_length",
+                    refs=[best_w.id],
+                    value=pd.values_mm[0],
+                    text=txt,
+                    measure="centre",
+                    source="ocr",
+                    confidence=float(dt.get("confidence", 0.75)),
+                    status="unconfirmed",
+                )
+            )
+
+    # F7: Map VLM openings with room-type defaults and written size parsing
     openings: list[Opening] = []
     for o_idx, vo in enumerate(vlm_json.get("openings", [])):
         oc = vo.get("approx_center", [500, 500])
-        ox, oy = to_mm((oc[0] * w_px / 1000.0, oc[1] * h_px / 1000.0))
+        ox = oc[0] * w_px / 1000.0 * scale_mm_per_px
+        oy = (h_px - oc[1] * h_px / 1000.0) * scale_mm_per_px
         best_wall = None
         best_dist = float("inf")
         best_offset = 0.0
@@ -221,7 +358,7 @@ def fuse_to_draft_model(
             dx = w.end[0] - w.start[0]
             dy = w.end[1] - w.start[1]
             wlen = math.hypot(dx, dy)
-            if wlen < 1000:
+            if wlen < 900:
                 continue
             t = max(0.0, min(1.0, ((ox - w.start[0]) * dx + (oy - w.start[1]) * dy) / (wlen * wlen)))
             px, py = w.start[0] + t * dx, w.start[1] + t * dy
@@ -232,12 +369,22 @@ def fuse_to_draft_model(
                 best_offset = t * wlen
         if best_wall is not None:
             wlen = math.hypot(best_wall.end[0] - best_wall.start[0], best_wall.end[1] - best_wall.start[1])
-            width = 900.0 if vo.get("kind", "door") == "door" else 1200.0
+            kind = str(vo.get("kind", "door"))
+            if kind not in ("door", "window", "ventilator", "opening", "french_door", "sliding_door"):
+                kind = "door"
+            width = 900.0 if kind == "door" else 1200.0
+            if vo.get("written_size"):
+                pd_op = parse_dimension(str(vo["written_size"]), units_hint=units_hint)  # type: ignore[arg-type]
+                if pd_op:
+                    width = pd_op.values_mm[0]
+            elif kind == "door":
+                # Check adjacent room type for default width (e.g. toilet 750 mm)
+                for r in rooms:
+                    if best_wall.id in (r.boundaryWalls or []) and r.type in _ROOM_DEFAULT_DOOR_WIDTH:
+                        width = _ROOM_DEFAULT_DOOR_WIDTH[r.type]
+                        break
             if wlen > width + 120:
                 offset = max(60.0, min(best_offset - width / 2.0, wlen - width - 60.0))
-                kind = vo.get("kind", "door")
-                if kind not in ("door", "window", "ventilator", "opening", "french_door", "sliding_door"):
-                    kind = "door"
                 openings.append(
                     Opening(
                         id=f"o_{o_idx + 1}",

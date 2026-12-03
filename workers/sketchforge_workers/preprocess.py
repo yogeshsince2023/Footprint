@@ -65,10 +65,32 @@ def preprocess_sketch(
         img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
         h, w = img.shape[:2]
 
-    # Perspective warp if user_corners provided
+    # Perspective warp: use user_corners if provided, else auto-detect large paper quad (F10)
     warped = False
+    quad_pts: np.ndarray | None = None
     if user_corners and len(user_corners) == 4:
-        src = _order_quad(np.array(user_corners, dtype="float32"))
+        quad_pts = np.array(user_corners, dtype="float32")
+    else:
+        g_pre = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        edged = cv2.Canny(cv2.GaussianBlur(g_pre, (5, 5), 0), 40, 120)
+        contours, _ = cv2.findContours(edged, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        img_area = float(w * h)
+        for cnt in sorted(contours, key=cv2.contourArea, reverse=True)[:5]:
+            area = cv2.contourArea(cnt)
+            if 0.40 * img_area <= area <= 0.96 * img_area:
+                peri = cv2.arcLength(cnt, True)
+                approx = cv2.approxPolyDP(cnt, 0.02 * peri, True)
+                if len(approx) == 4:
+                    mask = np.zeros(g_pre.shape, dtype=np.uint8)
+                    cv2.drawContours(mask, [approx], -1, 255, -1)
+                    inside_mean = float(np.mean(g_pre[mask == 255]))
+                    outside_mean = float(np.mean(g_pre[mask == 0])) if np.any(mask == 0) else inside_mean
+                    if inside_mean - outside_mean > 15.0:
+                        quad_pts = approx.reshape(4, 2).astype("float32")
+                        break
+
+    if quad_pts is not None:
+        src = _order_quad(quad_pts)
         dst = np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype="float32")
         mat = cv2.getPerspectiveTransform(src, dst)
         img = cv2.warpPerspective(img, mat, (w, h))

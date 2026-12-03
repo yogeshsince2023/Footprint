@@ -35,6 +35,15 @@ Core unit and integration tests passing across JS/TS (`@sketchforge/schema`, `@s
 ## Run history
 _(newest first)_
 
+### Run 2026-12-03 17:11 — local (main) — V2 Stages 0–3
+- Unit (frontend / JS+TS): 13/13 (`@sketchforge/schema`: 6, `@sketchforge/materials`: 2, `@sketchforge/geometry`: 3, `@sketchforge/web`: 2)
+- Unit + Integration (backend / Python): 82/82 (`packages/schema`: 4, `workers/dim_parser`: 64, `workers/solver`: 4, `workers/questions`: 2, `workers/pipeline`: 1, `workers/probes`: 3, `apps/api`: 3, `ml/eval_golden`: 1)
+- Pipeline probes A/B/C: all 3 PASS (3 rooms detected in single-line with/without text & double-line with thickness + exterior/interior classification)
+- AuthZ & Upload fuzzing: cross-user isolation 403 PASS, non-image magic-byte rejection 400 PASS
+- Build + Lint: `uv run ruff check .` (0 errors), `pnpm build` / `pnpm typecheck`
+- Failures: none
+- Regressions vs previous run: none (resolved F1/F2 probe failures and F25 asyncio warning)
+
 ### Run 2026-12-03 17:00 — local (uncommitted working tree) — V1 audit
 - Unit (frontend / JS+TS): 13/13 · Unit + Integration (Python): 77/77 · `pnpm typecheck` 7/7 · `ruff` clean
 - Geometry: 10 fixtures in 912 ms (~91 ms each)

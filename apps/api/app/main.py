@@ -4,7 +4,19 @@ import os
 import uuid
 from typing import Annotated, Any
 
-from fastapi import FastAPI, File, HTTPException, Response, UploadFile
+import cv2
+import numpy as np
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Header,
+    HTTPException,
+    Response,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sketchforge_schema.models import HouseModel
@@ -14,27 +26,90 @@ from sketchforge_workers.questions import Question, apply_question_answer, gener
 from sketchforge_workers.solver import solve_house_model
 from sketchforge_workers.vlm import AnthropicVisionLLM, MockVisionLLM, VisionLLM
 
-app = FastAPI(title="SketchForge 3D API", version="0.1.0")
+APP_ENV = os.environ.get("APP_ENV", "local")
+DEV_AUTH_BYPASS = os.environ.get("DEV_AUTH_BYPASS", "true").lower() == "true"
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",")
+    if o.strip()
+]
+
+app = FastAPI(title="SketchForge 3D API", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Dev-User"],
 )
 
-# In-memory store for local dev / CI integration tests (backed by Postgres in production)
 _PROJECTS: dict[str, dict[str, Any]] = {}
 _SKETCHES: dict[str, dict[str, Any]] = {}
 _VERSIONS: dict[str, HouseModel] = {}
 _QUESTIONS: dict[str, list[Question]] = {}
+_WS_CLIENTS: dict[str, list[WebSocket]] = {}
 
 
 def _get_vlm() -> VisionLLM:
     if os.environ.get("ANTHROPIC_API_KEY"):
         return AnthropicVisionLLM()
-    return MockVisionLLM()
+    if APP_ENV in ("local", "test"):
+        return MockVisionLLM()
+    raise RuntimeError("ANTHROPIC_API_KEY is required when APP_ENV is not local/test")
+
+
+def get_current_user(
+    authorization: Annotated[str | None, Header()] = None,
+    x_dev_user: Annotated[str | None, Header()] = None,
+) -> str:
+    if DEV_AUTH_BYPASS and APP_ENV in ("local", "test"):
+        if x_dev_user:
+            return x_dev_user
+        if authorization and authorization.startswith("Bearer "):
+            return authorization.removeprefix("Bearer ").strip() or "dev-user"
+        return "dev-user"
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing Bearer token")
+    token = authorization.removeprefix("Bearer ").strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    return token
+
+
+def _assert_project_owner(project_id: str, user_id: str) -> dict[str, Any]:
+    proj = _PROJECTS.get(project_id)
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if proj["ownerId"] != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    return proj
+
+
+def _sniff_and_reencode_image(raw: bytes) -> bytes:
+    """F16: Verify image magic bytes and re-encode as clean PNG (strips EXIF/GPS/payloads)."""
+    is_png = raw.startswith(b"\x89PNG\r\n\x1a\n")
+    is_jpeg = raw.startswith(b"\xff\xd8\xff")
+    is_webp = raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+    if not (is_png or is_jpeg or is_webp):
+        raise HTTPException(status_code=400, detail="Unsupported file format; expected PNG, JPEG, or WebP")
+    arr = np.frombuffer(raw, dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if img is None:
+        raise HTTPException(status_code=400, detail="Corrupt image file")
+    ok, png_buf = cv2.imencode(".png", img)
+    if not ok:
+        raise HTTPException(status_code=500, detail="Failed to re-encode image")
+    return png_buf.tobytes()
+
+
+async def _broadcast(project_id: str, event: dict[str, Any]) -> None:
+    conns = _WS_CLIENTS.get(project_id, [])
+    for ws in list(conns):
+        try:
+            await ws.send_json(event)
+        except Exception:
+            conns.remove(ws)
 
 
 class CreateProjectReq(BaseModel):
@@ -49,14 +124,30 @@ class AnswerReq(BaseModel):
 
 @app.get("/v1/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "env": APP_ENV}
+
+
+@app.websocket("/v1/ws")
+async def project_ws(websocket: WebSocket, projectId: str) -> None:
+    await websocket.accept()
+    _WS_CLIENTS.setdefault(projectId, []).append(websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        if websocket in _WS_CLIENTS.get(projectId, []):
+            _WS_CLIENTS[projectId].remove(websocket)
 
 
 @app.post("/v1/projects")
-def create_project(req: CreateProjectReq) -> dict[str, Any]:
+def create_project(
+    req: CreateProjectReq,
+    user_id: Annotated[str, Depends(get_current_user)],
+) -> dict[str, Any]:
     pid = f"prj_{uuid.uuid4().hex[:8]}"
     proj = {
         "id": pid,
+        "ownerId": user_id,
         "name": req.name,
         "clientName": req.clientName,
         "currentVersionId": None,
@@ -66,38 +157,53 @@ def create_project(req: CreateProjectReq) -> dict[str, Any]:
 
 
 @app.get("/v1/projects")
-def list_projects() -> list[dict[str, Any]]:
-    return list(_PROJECTS.values())
+def list_projects(user_id: Annotated[str, Depends(get_current_user)]) -> list[dict[str, Any]]:
+    return [p for p in _PROJECTS.values() if p["ownerId"] == user_id]
 
 
 @app.get("/v1/projects/{project_id}")
-def get_project(project_id: str) -> dict[str, Any]:
-    if project_id not in _PROJECTS:
-        raise HTTPException(status_code=404, detail="Project not found")
-    return _PROJECTS[project_id]
+def get_project(
+    project_id: str,
+    user_id: Annotated[str, Depends(get_current_user)],
+) -> dict[str, Any]:
+    return _assert_project_owner(project_id, user_id)
 
 
 @app.post("/v1/projects/{project_id}/sketches")
 async def upload_sketch(
     project_id: str,
     file: Annotated[UploadFile, File()],
+    user_id: Annotated[str, Depends(get_current_user)],
     kind: str = "plan",
 ) -> dict[str, Any]:
-    if project_id not in _PROJECTS:
-        raise HTTPException(status_code=404, detail="Project not found")
-    data = await file.read()
-    if len(data) > 25 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="File exceeds 25 MB limit")
+    _assert_project_owner(project_id, user_id)
+    max_bytes = 25 * 1024 * 1024
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(status_code=413, detail="File exceeds 25 MB limit")
+        chunks.append(chunk)
+    clean_png = _sniff_and_reencode_image(b"".join(chunks))
     sid = f"sk_{uuid.uuid4().hex[:8]}"
-    _SKETCHES[sid] = {"id": sid, "projectId": project_id, "kind": kind, "bytes": data}
+    _SKETCHES[sid] = {"id": sid, "projectId": project_id, "kind": kind, "bytes": clean_png}
     return {"id": sid, "projectId": project_id, "kind": kind}
 
 
 @app.post("/v1/sketches/{sketch_id}/analyse")
-async def analyse_sketch(sketch_id: str, units: str | None = None) -> dict[str, Any]:
+async def analyse_sketch(
+    sketch_id: str,
+    user_id: Annotated[str, Depends(get_current_user)],
+    units: str | None = None,
+) -> dict[str, Any]:
     sk = _SKETCHES.get(sketch_id)
     if not sk:
         raise HTTPException(status_code=404, detail="Sketch not found")
+    _assert_project_owner(sk["projectId"], user_id)
 
     res = await run_sketch_pipeline(
         image_bytes=sk["bytes"],
@@ -110,6 +216,10 @@ async def analyse_sketch(sketch_id: str, units: str | None = None) -> dict[str, 
     _VERSIONS[vid] = res.draft_model
     _PROJECTS[sk["projectId"]]["currentVersionId"] = vid
     _QUESTIONS[sk["projectId"]] = res.questions
+    await _broadcast(
+        sk["projectId"],
+        {"type": "analysis.completed", "modelVersionId": vid, "openQuestions": len(res.questions)},
+    )
 
     return {
         "modelVersionId": vid,
@@ -119,26 +229,37 @@ async def analyse_sketch(sketch_id: str, units: str | None = None) -> dict[str, 
 
 
 @app.get("/v1/models/{version_id}")
-def get_model(version_id: str) -> dict[str, Any]:
+def get_model(
+    version_id: str,
+    user_id: Annotated[str, Depends(get_current_user)],
+) -> dict[str, Any]:
     hm = _VERSIONS.get(version_id)
     if not hm:
         raise HTTPException(status_code=404, detail="Model version not found")
+    _assert_project_owner(hm.projectId, user_id)
     return hm.model_dump()
 
 
 @app.post("/v1/models/{version_id}/solve")
-def solve_model_endpoint(version_id: str, body: HouseModel | None = None) -> dict[str, Any]:
-    hm = body or _VERSIONS.get(version_id)
-    if not hm:
+def solve_model_endpoint(
+    version_id: str,
+    user_id: Annotated[str, Depends(get_current_user)],
+    body: HouseModel | None = None,
+) -> dict[str, Any]:
+    stored = _VERSIONS.get(version_id)
+    if not stored:
         raise HTTPException(status_code=404, detail="Model version not found")
+    _assert_project_owner(stored.projectId, user_id)
+    hm = body or stored
+    if hm.projectId != stored.projectId:
+        raise HTTPException(status_code=403, detail="Project mismatch")
     out = solve_house_model(hm)
     new_vid = f"hm_{uuid.uuid4().hex[:8]}"
     out.model.id = new_vid
     _VERSIONS[new_vid] = out.model
-    if out.model.projectId in _PROJECTS:
-        _PROJECTS[out.model.projectId]["currentVersionId"] = new_vid
+    _PROJECTS[stored.projectId]["currentVersionId"] = new_vid
     qs = generate_questions(out.model)
-    _QUESTIONS[out.model.projectId] = qs
+    _QUESTIONS[stored.projectId] = qs
     return {
         "modelVersionId": new_vid,
         "model": out.model.model_dump(),
@@ -149,15 +270,24 @@ def solve_model_endpoint(version_id: str, body: HouseModel | None = None) -> dic
 
 
 @app.get("/v1/projects/{project_id}/questions")
-def get_questions(project_id: str) -> list[dict[str, Any]]:
+def get_questions(
+    project_id: str,
+    user_id: Annotated[str, Depends(get_current_user)],
+) -> list[dict[str, Any]]:
+    _assert_project_owner(project_id, user_id)
     return [q.model_dump() for q in _QUESTIONS.get(project_id, [])]
 
 
 @app.post("/v1/projects/{project_id}/questions/{question_id}/answer")
-def answer_question(project_id: str, question_id: str, req: AnswerReq) -> dict[str, Any]:
-    proj = _PROJECTS.get(project_id)
-    if not proj or not proj.get("currentVersionId"):
-        raise HTTPException(status_code=404, detail="Project or model not found")
+def answer_question(
+    project_id: str,
+    question_id: str,
+    req: AnswerReq,
+    user_id: Annotated[str, Depends(get_current_user)],
+) -> dict[str, Any]:
+    proj = _assert_project_owner(project_id, user_id)
+    if not proj.get("currentVersionId"):
+        raise HTTPException(status_code=404, detail="Model not found")
     hm = _VERSIONS[proj["currentVersionId"]]
     qs = _QUESTIONS.get(project_id, [])
     target_q = next((q for q in qs if q.id == question_id), None)
@@ -179,10 +309,14 @@ def answer_question(project_id: str, question_id: str, req: AnswerReq) -> dict[s
 
 
 @app.get("/v1/models/{version_id}/exports/dxf")
-def export_dxf(version_id: str) -> Response:
+def export_dxf(
+    version_id: str,
+    user_id: Annotated[str, Depends(get_current_user)],
+) -> Response:
     hm = _VERSIONS.get(version_id)
     if not hm:
         raise HTTPException(status_code=404, detail="Model version not found")
+    _assert_project_owner(hm.projectId, user_id)
     dxf_bytes = export_house_model_to_dxf(hm)
     return Response(
         content=dxf_bytes,

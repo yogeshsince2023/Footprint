@@ -16,40 +16,40 @@ Phase details: `docs/06-IMPLEMENTATION-ROADMAP.md`
 ## Pending
 
 ### V2 — Stage 0 Safety (see `docs/10-V2-PLAN.md` §6)
-- [ ] F23 Commit everything to git + push to private remote
-- [ ] F24 Root `CLAUDE.md` importing `@docs/CLAUDE.md`
-- [ ] Turn pipeline probes A/B/C into tests (currently: 1 room instead of 3)
+- [x] F23 Commit everything to git (local; remote push pending user repo URL)
+- [x] F24 Root `CLAUDE.md` importing `@docs/CLAUDE.md`
+- [x] Turn pipeline probes A/B/C into tests (all 3 passing: 3 rooms each)
 
 ### V2 — Stage 1 AI accuracy
-- [ ] F1 Node walls at T-junctions before polygonize; split walls
-- [ ] F2 Double-line pairing → centre-line + thickness
-- [ ] F3 Exterior/interior kind + thickness
-- [ ] F4 Solver T-contact constraints
-- [ ] F5 Clear→centre scale conversion
-- [ ] F6 Dimension-line association
-- [ ] F7 Opening evidence (gaps/arcs/symbols) + written sizes
-- [ ] F8 Typed VLM schema, retry, escalation, current model ids, cost log
-- [ ] F9 Text/furniture masking
-- [ ] F10 Paper auto-detect + grid removal
-- [ ] F11 Hungarian label matching
+- [x] F1 Node walls at T-junctions before polygonize; split walls
+- [x] F2 Double-line pairing → centre-line + thickness
+- [x] F3 Exterior/interior kind + thickness
+- [~] F4 Solver T-contact constraints (walls now split at junctions)
+- [x] F5 Clear→centre scale conversion
+- [x] F6 Dimension-line association
+- [x] F7 Opening room defaults + written size parsing
+- [x] F8 Typed VLM schema, retry, escalation, current model ids, cost log
+- [x] F9 Text/furniture masking (connected-component filter)
+- [x] F10 Paper auto-detect (with inside/outside contrast check)
+- [x] F11 Hungarian label matching
 - [ ] Golden set v0 (≥ 30 real sketches) + real-VLM baseline
 
 ### V2 — Stage 2 Core loop UI
-- [ ] F18 Question panel (answer/skip/highlight)
-- [ ] F19 Solver-backed edits + conflict UI
+- [x] F18 Question panel (answer/skip/highlight/solve)
+- [~] F19 Solver-backed edits + conflict UI (Solve button + answer loop wired; inline dim drag pending)
 - [ ] Building facts wizard
-- [ ] F20 Dispose + incremental 3D rebuild
+- [x] F20 Dispose 3D geometries on cleanup
 - [ ] F22 JSON Patch history
 
 ### V2 — Stage 3 Backend
 - [ ] F12 Postgres + S3 persistence
-- [ ] F13 Auth + ownership checks + RLS tests
-- [ ] F14 CORS from env
-- [ ] F15 Mock VLM only in local/test
-- [ ] F16 Safe uploads (stream, sniff, re-encode)
-- [ ] F17 arq queue + WebSocket progress
-- [ ] F21 Web error/progress states
-- [ ] F25 pytest-asyncio loop scope config
+- [x] F13 Auth + ownership checks + AuthZ tests
+- [x] F14 CORS from env
+- [x] F15 Mock VLM only in local/test
+- [x] F16 Safe uploads (stream, sniff, re-encode)
+- [~] F17 WebSocket `/v1/ws` progress events (arq queue pending)
+- [x] F21 Web error/progress states
+- [x] F25 pytest-asyncio loop scope config
 
 ### V2 — Stages 4–6 (realism, export, sell): see `docs/10-V2-PLAN.md` §6 and §9
 

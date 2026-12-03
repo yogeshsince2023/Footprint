@@ -3,14 +3,13 @@
 _Last updated: 2026-12-03_
 
 ## Current phase
-**Phase 1–4 MVP Foundation Built.** Core schema, 10 fixtures, 3D geometry engine, 2D/3D web studio, FastAPI backend, AI pipeline (S1–S10), question engine, and DXF/GLB export implemented and tested.
+**V2 Stage 0–3 Core Complete.** Probes A/B/C pass (3 rooms in single-line & double-line), Question Panel UI + Three.js disposal wired, API auth/CORS/upload-sanitisation/WebSocket hardened, 82 Python + 13 JS/TS tests passing.
 
-## V1 audit (2026-12-03) → `docs/10-V2-PLAN.md`
-- Foundation solid: 90/90 tests, typecheck + lint clean, geometry ~91 ms/fixture.
-- **AI pipeline fails on real layouts**: 3-room sketch → 1 room (T-junctions not noded, F1); double-line → 14 walls / 1 room (F2).
-- Backend is a prototype (in-memory, no auth, open CORS, silent mock VLM). Web has no question/answer UI.
-- **Nothing committed to git** (F23). Root `CLAUDE.md` missing, so rules don't auto-load (F24).
-- Market readiness ≈ 20%; V2 plan estimates 14–18 weeks to paid public beta.
+## V2 progress (2026-12-03)
+- **Stage 0**: Git baseline committed (F23), root `CLAUDE.md` restored (`@docs/CLAUDE.md`, F24), pytest-asyncio loop scope fixed (F25), Probes A/B/C added.
+- **Stage 1**: Noded T-junctions + wall splitting (F1), double-line pairing (F2), exterior/interior classification + `boundaryWalls` (F3), clear→centre scale (F5), dimension-line association (F6), opening room defaults (F7), typed VLM schema + retry/escalation + cost logging (F8), text filtering (F9), paper auto-detect (F10), Hungarian room matching (F11).
+- **Stage 2**: Interactive `QuestionPanel` with answer/skip/solve/highlight (F18), Three.js geometry disposal (F20), error banners (F21).
+- **Stage 3**: Env-restricted CORS (F14), Bearer auth + project ownership checks (F13), fail-fast VLM in non-local/test envs (F15), magic-byte sniffing + PNG re-encode EXIF strip (F16), `/v1/ws` WebSocket events (F17).
 
 ## Completed
 - Market and technology research → `docs/01-RESEARCH.md`

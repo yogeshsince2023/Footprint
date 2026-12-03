@@ -37,3 +37,24 @@ def test_end_to_end_api_flow():
     dxf = client.get(f"/v1/models/{svid}/exports/dxf")
     assert dxf.status_code == 200
     assert b"WALLS" in dxf.content
+
+
+def test_authz_cross_user_isolation():
+    client = TestClient(app)
+    p = client.post("/v1/projects", json={"name": "User A"}, headers={"X-Dev-User": "user-a"}).json()
+    pid = p["id"]
+
+    r = client.get(f"/v1/projects/{pid}", headers={"X-Dev-User": "user-b"})
+    assert r.status_code == 403
+
+
+def test_upload_rejects_non_image():
+    client = TestClient(app)
+    p = client.post("/v1/projects", json={"name": "Fuzz"}).json()
+    pid = p["id"]
+
+    r = client.post(
+        f"/v1/projects/{pid}/sketches",
+        files={"file": ("evil.exe", b"MZ\x90\x00not_an_image", "application/octet-stream")},
+    )
+    assert r.status_code == 400

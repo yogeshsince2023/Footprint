@@ -8,6 +8,7 @@ import type { HouseModel } from "@sketchforge/schema";
 import { useModelStore } from "@/store/modelStore";
 import { Plan2DCanvas } from "@/components/Plan2DCanvas";
 import { Viewport3D } from "@/components/Viewport3D";
+import { QuestionPanel, type QuestionItem } from "@/components/QuestionPanel";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -124,35 +125,93 @@ export default function StudioPage() {
   } = useModelStore();
 
   const [statusMsg, setStatusMsg] = useState<string>("Ready");
-  const [questions, setQuestions] = useState<Array<{ id: string; prompt: string; why: string }>>([]);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [questions, setQuestions] = useState<QuestionItem[]>([]);
 
   const handleUploadSketch = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setSketchOverlay(URL.createObjectURL(file), 0.35);
     setStatusMsg("Uploading & analysing sketch...");
+    setErrorMsg(null);
+    setBusy(true);
     try {
       const pRes = await fetch(`${API_URL}/v1/projects`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: file.name }),
       });
+      if (!pRes.ok) throw new Error(`Create project failed (${pRes.status})`);
       const proj = await pRes.json();
+      setProjectId(proj.id);
+
       const fd = new FormData();
       fd.append("file", file);
       const sRes = await fetch(`${API_URL}/v1/projects/${proj.id}/sketches`, {
         method: "POST",
         body: fd,
       });
+      if (!sRes.ok) throw new Error(`Upload failed (${sRes.status})`);
       const sk = await sRes.json();
+
       const aRes = await fetch(`${API_URL}/v1/sketches/${sk.id}/analyse`, { method: "POST" });
+      if (!aRes.ok) throw new Error(`Analyse failed (${aRes.status})`);
       const an = await aRes.json();
       setModel(an.model);
       setQuestions(an.questions || []);
       setStatusMsg(`Analysed (${an.questions?.length ?? 0} questions)`);
-    } catch {
-      setStatusMsg("API offline — loaded sample demo instead");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "API unavailable";
+      setErrorMsg(`${msg} — loaded demo 1BHK`);
       setModel(SAMPLE_MODEL);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAnswerQuestion = async (questionId: string, value: unknown, skip: boolean) => {
+    if (!projectId) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`${API_URL}/v1/projects/${projectId}/questions/${questionId}/answer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value, skip }),
+      });
+      if (!res.ok) throw new Error(`Answer failed (${res.status})`);
+      const data = await res.json();
+      setModel(data.model);
+      setQuestions(data.questions || []);
+      setStatusMsg(`Updated (${data.questions?.length ?? 0} questions left)`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to apply answer");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSolve = async () => {
+    if (!model) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`${API_URL}/v1/models/${model.id}/solve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(model),
+      });
+      if (!res.ok) throw new Error(`Solve failed (${res.status})`);
+      const data = await res.json();
+      setModel(data.model);
+      setQuestions(data.questions || []);
+      setStatusMsg(`Solved in ${data.elapsedMs} ms`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Solve failed");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -169,7 +228,7 @@ export default function StudioPage() {
         a.download = `${model.id}.glb`;
         a.click();
       },
-      () => setStatusMsg("GLB export failed"),
+      () => setErrorMsg("GLB export failed"),
       { binary: true },
     );
   };
@@ -271,6 +330,12 @@ export default function StudioPage() {
         </div>
       </header>
 
+      {errorMsg && (
+        <div className="border-b border-red-900/60 bg-red-950/60 px-4 py-1 text-xs text-red-300">
+          {errorMsg}
+        </div>
+      )}
+
       {/* Split View: 2D | 3D */}
       <div className="grid flex-1 grid-cols-1 overflow-hidden md:grid-cols-2">
         <div className="border-r border-zinc-800">
@@ -281,19 +346,13 @@ export default function StudioPage() {
         </div>
       </div>
 
-      {/* Bottom Question & Selection Bar */}
-      <footer className="border-t border-zinc-800 bg-zinc-900/80 px-4 py-2 text-xs">
-        <div className="flex items-center justify-between">
-          <div>
-            Selected: <span className="font-mono text-sky-400">{selectedId ?? "none"}</span>
-          </div>
-          <div className="text-zinc-400">
-            {questions.length > 0
-              ? `Next question: ${questions[0]!.prompt} — ${questions[0]!.why}`
-              : "Click 'Load Demo 1BHK' or upload a sketch."}
-          </div>
-        </div>
-      </footer>
+      {/* Question Panel */}
+      <QuestionPanel
+        questions={questions}
+        onAnswer={handleAnswerQuestion}
+        onSolve={handleSolve}
+        busy={busy}
+      />
     </div>
   );
 }
