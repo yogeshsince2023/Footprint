@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0",
+  "id": "hm_fix_04",
+  "projectId": "prj_fix_04",
+  "region": "IN",
+  "displayUnits": "ft_in",
+  "conventions": { "roomSizes": "clear" },
+  "levels": [
+    { "id": "L0", "name": "Ground Floor", "index": 0, "elevation": 450, "floorToFloor": 3050, "slabThickness": 150, "isRoof": false },
+    { "id": "L1", "name": "First Floor", "index": 1, "elevation": 3500, "floorToFloor": 3050, "slabThickness": 150, "isRoof": false }
+  ],
+  "walls": [
+    { "id": "w_1", "level": "L0", "start": [0, 0], "end": [8000, 0], "thickness": 230, "kind": "exterior" },
+    { "id": "w_2", "level": "L0", "start": [8000, 0], "end": [8000, 7000], "thickness": 230, "kind": "exterior" },
+    { "id": "w_3", "level": "L0", "start": [8000, 7000], "end": [0, 7000], "thickness": 230, "kind": "exterior" },
+    { "id": "w_4", "level": "L0", "start": [0, 7000], "end": [0, 0], "thickness": 230, "kind": "exterior" },
+    { "id": "w_5", "level": "L0", "start": [4000, 0], "end": [4000, 7000], "thickness": 115, "kind": "interior" },
+    { "id": "w_11", "level": "L1", "start": [0, 0], "end": [8000, 0], "thickness": 230, "kind": "exterior" },
+    { "id": "w_12", "level": "L1", "start": [8000, 0], "end": [8000, 7000], "thickness": 230, "kind": "exterior" },
+    { "id": "w_13", "level": "L1", "start": [8000, 7000], "end": [0, 7000], "thickness": 230, "kind": "exterior" },
+    { "id": "w_14", "level": "L1", "start": [0, 7000], "end": [0, 0], "thickness": 230, "kind": "exterior" },
+    { "id": "w_15", "level": "L1", "start": [4000, 0], "end": [4000, 7000], "thickness": 115, "kind": "interior" }
+  ],
+  "openings": [
+    { "id": "o_1", "wall": "w_1", "kind": "door", "subtype": "single", "offset": 1500, "offsetMode": "absolute", "width": 1050, "height": 2100, "sill": 0, "swing": "left_in" },
+    { "id": "o_2", "wall": "w_1", "kind": "window", "subtype": "casement", "offset": 5000, "offsetMode": "absolute", "width": 1500, "height": 1200, "sill": 900 },
+    { "id": "o_3", "wall": "w_11", "kind": "window", "subtype": "casement", "offset": 1200, "offsetMode": "absolute", "width": 1500, "height": 1200, "sill": 900 },
+    { "id": "o_4", "wall": "w_11", "kind": "window", "subtype": "casement", "offset": 5000, "offsetMode": "absolute", "width": 1500, "height": 1200, "sill": 900 }
+  ],
+  "rooms": [
+    { "id": "r_1", "level": "L0", "name": "Living", "type": "living", "polygon": [[115, 115], [3942.5, 115], [3942.5, 6885], [115, 6885]] },
+    { "id": "r_2", "level": "L0", "name": "Kitchen & Dining", "type": "kitchen", "polygon": [[4057.5, 115], [7885, 115], [7885, 6885], [4057.5, 6885]] },
+    { "id": "r_3", "level": "L1", "name": "Master Bedroom", "type": "bedroom", "polygon": [[115, 115], [3942.5, 115], [3942.5, 6885], [115, 6885]] },
+    { "id": "r_4", "level": "L1", "name": "Bedroom 2", "type": "bedroom", "polygon": [[4057.5, 115], [7885, 115], [7885, 6885], [4057.5, 6885]] }
+  ],
+  "stairs": [
+    {
+      "id": "st_1",
+      "fromLevel": "L0",
+      "toLevel": "L1",
+      "kind": "straight",
+      "box": [[2500, 1500], [3500, 1500], [3500, 6200], [2500, 6200]],
+      "width": 1000,
+      "upDirection": [0, 1],
+      "tread": 275
+    }
+  ],
+  "roofs": [
+    { "id": "rf_1", "level": "L1", "kind": "flat", "polygon": [[-115, -115], [8115, -115], [8115, 7115], [-115, 7115]], "parapetHeight": 1000 }
+  ],
+  "style": { "preset": "contemporary_indian" }
+}

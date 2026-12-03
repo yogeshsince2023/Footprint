@@ -1,0 +1,137 @@
+# TASK_TRACKER.md
+
+_Last updated: 2026-12-03_
+
+Status: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped (say why)
+Phase details: `docs/06-IMPLEMENTATION-ROADMAP.md`
+
+## Completed
+- [x] Market & technology research (`docs/01-RESEARCH.md`)
+- [x] Documentation set `docs/00`–`docs/09`, `CLAUDE.md`, root tracking files
+- [x] V1 audit + V2 plan (`docs/10-V2-PLAN.md`) — 2026-12-03
+
+## Ongoing
+- [~] P0 Discovery: owner to answer open decisions in `PROJECT_STATUS.md`
+
+## Pending
+
+### V2 — Stage 0 Safety (see `docs/10-V2-PLAN.md` §6)
+- [ ] F23 Commit everything to git + push to private remote
+- [ ] F24 Root `CLAUDE.md` importing `@docs/CLAUDE.md`
+- [ ] Turn pipeline probes A/B/C into tests (currently: 1 room instead of 3)
+
+### V2 — Stage 1 AI accuracy
+- [ ] F1 Node walls at T-junctions before polygonize; split walls
+- [ ] F2 Double-line pairing → centre-line + thickness
+- [ ] F3 Exterior/interior kind + thickness
+- [ ] F4 Solver T-contact constraints
+- [ ] F5 Clear→centre scale conversion
+- [ ] F6 Dimension-line association
+- [ ] F7 Opening evidence (gaps/arcs/symbols) + written sizes
+- [ ] F8 Typed VLM schema, retry, escalation, current model ids, cost log
+- [ ] F9 Text/furniture masking
+- [ ] F10 Paper auto-detect + grid removal
+- [ ] F11 Hungarian label matching
+- [ ] Golden set v0 (≥ 30 real sketches) + real-VLM baseline
+
+### V2 — Stage 2 Core loop UI
+- [ ] F18 Question panel (answer/skip/highlight)
+- [ ] F19 Solver-backed edits + conflict UI
+- [ ] Building facts wizard
+- [ ] F20 Dispose + incremental 3D rebuild
+- [ ] F22 JSON Patch history
+
+### V2 — Stage 3 Backend
+- [ ] F12 Postgres + S3 persistence
+- [ ] F13 Auth + ownership checks + RLS tests
+- [ ] F14 CORS from env
+- [ ] F15 Mock VLM only in local/test
+- [ ] F16 Safe uploads (stream, sniff, re-encode)
+- [ ] F17 arq queue + WebSocket progress
+- [ ] F21 Web error/progress states
+- [ ] F25 pytest-asyncio loop scope config
+
+### V2 — Stages 4–6 (realism, export, sell): see `docs/10-V2-PLAN.md` §6 and §9
+
+
+### P0 — Setup & discovery
+- [x] Monorepo (pnpm + Turborepo, uv), pre-commit
+- [x] CI: lint, type-check, unit tests (JS + Python)
+- [x] `housemodel.schema.json` v1.0 + generated TS/Pydantic types
+- [x] Validation rules (TS + Python, mirrored)
+- [x] 10 hand-written fixture HouseModels
+- [x] Docker Compose (Postgres, Redis, MinIO)
+- [ ] 10 architect interviews + 3 elevation studios
+- [ ] Golden set v0 (≥ 30 sketches + ground truth)
+
+### P1 — 3D engine core
+- [x] Wall junction resolution (L/T/X/angled) + tests
+- [x] Wall extrusion + opening splitting
+- [x] Door/window components, swing
+- [x] Floors, slabs, plinth
+- [x] Flat roof + parapet
+- [x] Viewer page, lighting, 5+ PBR materials, picking
+- [~] Incremental rebuild + perf check (< 200 ms verified on all 10 fixtures)
+- [ ] Screenshot tests in CI
+
+### P2 — 2D editor
+- [x] Store + undo/redo
+- [x] 2D canvas: walls, openings, labels, dims (SVG vector canvas)
+- [x] Tools + snapping (90°/45°)
+- [ ] Inline dimension edit (temporary)
+- [x] Sketch background layer
+- [x] Split view sync, locks
+- [ ] E2E test
+
+### P3 — AI analysis v1
+- [x] Upload + API + pipeline orchestration
+- [x] S1 preprocess
+- [x] S2 CV extraction
+- [x] S3 VLM call + schema
+- [x] S5–S6 fusion, topology, rooms, labels
+- [x] Dimension parser + ≥ 60 tests (64 tests passing)
+- [x] S7–S8 association + draft scale
+- [x] Review screen (split-view studio)
+- [x] Golden-set eval script (`ml/sketchforge_ml/eval_golden.py`)
+
+### P4 — Questions + solver (MVP demo)
+- [x] Solver + conflict detection + tests
+- [x] Solve endpoint < 300 ms
+- [ ] Solver-backed dimension edits
+- [x] Question engine R1–R10 + DOF check + priority
+- [~] Question panel UI (status bar; full wizard pending)
+- [ ] Building facts wizard
+- [ ] Usability test (5 architects)
+
+### P5 — Multi-storey, stairs, roofs
+- [ ] Level tabs, ghost, copy level
+- [ ] Multi-sketch registration
+- [ ] Stair generator + fit check
+- [ ] Sloped roofs (straight skeleton)
+- [ ] Columns/beams
+- [ ] Balconies, chajjas, porch, compound wall, plot, north
+
+### P6 — Realism
+- [ ] Material pipeline (CC0 → KTX2 → manifest)
+- [ ] Material picker + 7 style presets
+- [ ] Sun/HDRI/tone mapping/SSAO/night
+- [ ] Landscape
+- [ ] T2 browser path tracer
+- [ ] T3 Blender worker + video
+- [ ] T4 AI-enhance + consistency check
+- [ ] Camera presets
+
+### P7 — Export & share
+- [ ] GLB, DAE, DXF, IFC4, PDF sheet
+- [ ] Share links
+
+### P8 — Launch
+- [ ] Auth + RLS + tests
+- [ ] Projects/version history UI
+- [ ] Billing (Razorpay + Stripe), quotas, watermark
+- [ ] Org accounts
+- [ ] Observability, security review, load test, backup drill
+- [ ] Onboarding, landing, legal pages
+
+### P9 — Advanced
+- [ ] A1–A15 (see roadmap)

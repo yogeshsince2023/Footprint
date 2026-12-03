@@ -1,0 +1,577 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sketchforge.3d/schemas/housemodel/1.0/housemodel.schema.json",
+  "title": "HouseModel",
+  "description": "Single source of truth for SketchForge 3D building geometry, semantics, constraints, and rendering.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "projectId",
+    "region",
+    "displayUnits",
+    "conventions",
+    "levels",
+    "walls",
+    "openings",
+    "rooms"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "id": { "type": "string", "minLength": 1 },
+    "projectId": { "type": "string", "minLength": 1 },
+    "region": { "type": "string", "default": "IN" },
+    "displayUnits": { "type": "string", "enum": ["ft_in", "metric"] },
+    "conventions": {
+      "type": "object",
+      "required": ["roomSizes"],
+      "properties": {
+        "roomSizes": { "type": "string", "enum": ["clear", "centre"] }
+      },
+      "additionalProperties": false
+    },
+    "north": {
+      "type": "object",
+      "required": ["angle", "source"],
+      "properties": {
+        "angle": { "type": "number" },
+        "source": { "type": "string", "enum": ["sketch", "user", "default"] }
+      },
+      "additionalProperties": false
+    },
+    "site": { "$ref": "#/$defs/Site" },
+    "levels": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/Level" }
+    },
+    "walls": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Wall" }
+    },
+    "openings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Opening" }
+    },
+    "rooms": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Room" }
+    },
+    "stairs": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/Stair" }
+    },
+    "columns": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/Column" }
+    },
+    "beams": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/Beam" }
+    },
+    "slabs": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/Slab" }
+    },
+    "roofs": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/Roof" }
+    },
+    "balconies": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/Balcony" }
+    },
+    "projections": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/Projection" }
+    },
+    "dimensions": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/Dimension" }
+    },
+    "furniture": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/FurnitureItem" }
+    },
+    "style": { "$ref": "#/$defs/Style" },
+    "cameras": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/Camera" }
+    },
+    "meta": { "$ref": "#/$defs/Meta" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Point2D": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "Point3D": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "Polygon2D": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/Point2D" }
+    },
+    "ElementSource": {
+      "type": "string",
+      "enum": ["ai", "user", "default", "solver"]
+    },
+    "SketchRef": {
+      "type": "object",
+      "required": ["sketchId", "bboxPx"],
+      "properties": {
+        "sketchId": { "type": "string" },
+        "bboxPx": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "additionalProperties": false
+    },
+    "Level": {
+      "type": "object",
+      "required": ["id", "name", "index", "elevation", "floorToFloor", "slabThickness", "isRoof"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "index": { "type": "integer", "minimum": 0 },
+        "elevation": { "type": "number" },
+        "floorToFloor": { "type": "number", "exclusiveMinimum": 0 },
+        "slabThickness": { "type": "number", "minimum": 0 },
+        "isRoof": { "type": "boolean" },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Wall": {
+      "type": "object",
+      "required": ["id", "level", "start", "end", "thickness", "kind"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "level": { "type": "string", "minLength": 1 },
+        "start": { "$ref": "#/$defs/Point2D" },
+        "end": { "$ref": "#/$defs/Point2D" },
+        "arc": {
+          "type": ["object", "null"],
+          "required": ["sagitta"],
+          "properties": {
+            "sagitta": { "type": "number" }
+          },
+          "additionalProperties": false
+        },
+        "thickness": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "baseOffset": { "type": "number", "default": 0 },
+        "kind": {
+          "type": "string",
+          "enum": ["exterior", "interior", "parapet", "compound", "partition"]
+        },
+        "materials": {
+          "type": "object",
+          "properties": {
+            "sideA": { "type": "string" },
+            "sideB": { "type": "string" },
+            "top": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "sketchRef": { "$ref": "#/$defs/SketchRef" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Opening": {
+      "type": "object",
+      "required": ["id", "wall", "kind", "subtype", "offset", "offsetMode", "width", "height", "sill"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "wall": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["door", "window", "ventilator", "opening", "french_door", "sliding_door"]
+        },
+        "subtype": {
+          "type": "string",
+          "enum": ["single", "double", "sliding_2", "sliding_3", "casement", "fixed", "arched"]
+        },
+        "offset": { "type": "number", "minimum": 0 },
+        "offsetMode": { "type": "string", "enum": ["absolute", "ratio"] },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "sill": { "type": "number", "minimum": 0 },
+        "swing": {
+          "type": "string",
+          "enum": ["left_in", "left_out", "right_in", "right_out", "none"]
+        },
+        "grill": {
+          "type": "string",
+          "enum": ["none", "bars", "grid", "decorative_01"]
+        },
+        "chajja": {
+          "type": ["object", "null"],
+          "required": ["depth", "overhangSides"],
+          "properties": {
+            "depth": { "type": "number", "minimum": 0 },
+            "overhangSides": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "materials": {
+          "type": "object",
+          "properties": {
+            "frame": { "type": "string" },
+            "shutter": { "type": "string" },
+            "glass": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "sketchRef": { "$ref": "#/$defs/SketchRef" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Room": {
+      "type": "object",
+      "required": ["id", "level", "name", "type", "polygon"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "level": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "bedroom", "kitchen", "living", "dining", "toilet", "bath", "wc",
+            "puja", "store", "utility", "passage", "lobby", "balcony", "sitout",
+            "porch", "parking", "staircase", "duct", "study", "shop", "unknown"
+          ]
+        },
+        "polygon": { "$ref": "#/$defs/Polygon2D" },
+        "boundaryWalls": { "type": "array", "items": { "type": "string" } },
+        "floorMaterial": { "type": "string" },
+        "ceilingHeight": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "labelText": { "type": "string" },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "sketchRef": { "$ref": "#/$defs/SketchRef" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Dimension": {
+      "type": "object",
+      "required": ["id", "kind", "refs", "value", "measure", "source", "confidence", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["wall_length", "room_width", "room_length", "span", "overall", "height", "angle"]
+        },
+        "refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "axis": { "type": ["string", "null"], "enum": ["x", "y", "along", null] },
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "text": { "type": "string" },
+        "measure": { "type": "string", "enum": ["clear", "centre", "outer"] },
+        "source": { "type": "string", "enum": ["ocr", "user", "default"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "status": { "type": "string", "enum": ["confirmed", "unconfirmed", "conflict"] },
+        "locked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Stair": {
+      "type": "object",
+      "required": ["id", "fromLevel", "toLevel", "kind", "box", "width", "upDirection"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "fromLevel": { "type": "string", "minLength": 1 },
+        "toLevel": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["straight", "l_shape", "u_shape", "dog_leg", "spiral"] },
+        "box": { "$ref": "#/$defs/Polygon2D" },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "upDirection": { "$ref": "#/$defs/Point2D" },
+        "riser": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "tread": { "type": "number", "exclusiveMinimum": 0 },
+        "railing": { "type": "string" },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Column": {
+      "type": "object",
+      "required": ["id", "level", "center", "size"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "level": { "type": "string", "minLength": 1 },
+        "center": { "$ref": "#/$defs/Point2D" },
+        "size": { "$ref": "#/$defs/Point2D" },
+        "rotation": { "type": "number", "default": 0 },
+        "visible": { "type": "string", "enum": ["auto", "show", "hide"], "default": "auto" },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Beam": {
+      "type": "object",
+      "required": ["id", "level", "start", "end", "width", "depth"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "level": { "type": "string", "minLength": 1 },
+        "start": { "$ref": "#/$defs/Point2D" },
+        "end": { "$ref": "#/$defs/Point2D" },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "depth": { "type": "number", "exclusiveMinimum": 0 },
+        "visible": { "type": "string", "enum": ["auto", "show", "hide"], "default": "auto" },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Slab": {
+      "type": "object",
+      "required": ["id", "level", "polygon", "thickness"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "level": { "type": "string", "minLength": 1 },
+        "polygon": { "$ref": "#/$defs/Polygon2D" },
+        "holes": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/Polygon2D" }
+        },
+        "thickness": { "type": "number", "exclusiveMinimum": 0 },
+        "auto": { "type": "boolean", "default": true },
+        "material": { "type": "string" },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Roof": {
+      "type": "object",
+      "required": ["id", "level", "kind", "polygon"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "level": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["flat", "gable", "hip", "shed", "mansard", "kerala"] },
+        "polygon": { "$ref": "#/$defs/Polygon2D" },
+        "pitch": { "type": "number", "minimum": 0, "maximum": 75, "default": 0 },
+        "overhang": { "type": "number", "minimum": 0, "default": 0 },
+        "parapetHeight": { "type": "number", "minimum": 0, "default": 1000 },
+        "ridgeAxis": { "type": "string", "enum": ["x", "y", "auto"], "default": "auto" },
+        "materials": {
+          "type": "object",
+          "properties": {
+            "cover": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Balcony": {
+      "type": "object",
+      "required": ["id", "level", "polygon"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "level": { "type": "string", "minLength": 1 },
+        "polygon": { "$ref": "#/$defs/Polygon2D" },
+        "railing": { "type": "string", "enum": ["none", "ms", "glass", "concrete_jaali"] },
+        "railingHeight": { "type": "number", "minimum": 0, "default": 1050 },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Projection": {
+      "type": "object",
+      "required": ["id", "level", "kind", "hostWall", "offset", "width", "depth", "elevation", "thickness"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "level": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["chajja", "canopy", "fin", "pergola", "band"] },
+        "hostWall": { "type": "string", "minLength": 1 },
+        "offset": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "depth": { "type": "number", "exclusiveMinimum": 0 },
+        "elevation": { "type": "number", "minimum": 0 },
+        "thickness": { "type": "number", "exclusiveMinimum": 0 },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Site": {
+      "type": "object",
+      "properties": {
+        "plot": {
+          "type": "object",
+          "required": ["polygon", "source"],
+          "properties": {
+            "polygon": { "$ref": "#/$defs/Polygon2D" },
+            "source": { "type": "string", "enum": ["user", "sketch", "default"] }
+          },
+          "additionalProperties": false
+        },
+        "setbacks": {
+          "type": "object",
+          "properties": {
+            "front": { "type": "number", "minimum": 0 },
+            "rear": { "type": "number", "minimum": 0 },
+            "left": { "type": "number", "minimum": 0 },
+            "right": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "roadSides": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["north", "south", "east", "west"] }
+        },
+        "location": {
+          "type": ["object", "null"],
+          "required": ["lat", "lon"],
+          "properties": {
+            "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+            "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+          },
+          "additionalProperties": false
+        },
+        "compoundWall": {
+          "type": ["object", "null"],
+          "required": ["height", "gateWidth", "gateOffset"],
+          "properties": {
+            "height": { "type": "number", "exclusiveMinimum": 0 },
+            "gateWidth": { "type": "number", "exclusiveMinimum": 0 },
+            "gateOffset": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "landscape": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["lawn", "paving", "tree", "plant"] },
+              "polygon": { "$ref": "#/$defs/Polygon2D" },
+              "point": { "$ref": "#/$defs/Point2D" },
+              "variant": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Style": {
+      "type": "object",
+      "required": ["preset"],
+      "properties": {
+        "preset": { "type": "string" },
+        "overrides": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Camera": {
+      "type": "object",
+      "required": ["id", "kind", "position", "target", "fov"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["perspective", "ortho"] },
+        "position": { "$ref": "#/$defs/Point3D" },
+        "target": { "$ref": "#/$defs/Point3D" },
+        "fov": { "type": "number", "exclusiveMinimum": 0, "maximum": 120 },
+        "twoPoint": { "type": "boolean", "default": true }
+      },
+      "additionalProperties": false
+    },
+    "FurnitureItem": {
+      "type": "object",
+      "required": ["id", "level", "room", "kind", "position", "rotation"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "level": { "type": "string", "minLength": 1 },
+        "room": { "type": "string" },
+        "kind": { "type": "string" },
+        "position": { "$ref": "#/$defs/Point2D" },
+        "rotation": { "type": "number" },
+        "source": { "$ref": "#/$defs/ElementSource" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "locked": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "Meta": {
+      "type": "object",
+      "properties": {
+        "createdFrom": { "type": "array", "items": { "type": "string" } },
+        "analysisId": { "type": ["string", "null"] },
+        "scaleConfirmed": { "type": "boolean" },
+        "solveReport": {
+          "type": "object",
+          "properties": {
+            "maxResidualMm": { "type": "number" },
+            "conflicts": { "type": "array", "items": { "type": "string" } },
+            "unconstrained": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

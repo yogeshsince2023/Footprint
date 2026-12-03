@@ -1,0 +1,83 @@
+[
+  {
+    "id": "plaster_white",
+    "name": "White Exterior Plaster",
+    "category": "wall_exterior",
+    "region": ["IN", "*"],
+    "tileSizeMm": [1000, 1000],
+    "color": "#f4f1ea",
+    "physical": { "roughness": 0.88, "metalness": 0.0 }
+  },
+  {
+    "id": "brick_exposed_red_01",
+    "name": "Exposed Red Brick",
+    "category": "wall_exterior",
+    "region": ["IN", "*"],
+    "tileSizeMm": [1000, 1000],
+    "color": "#9e4736",
+    "physical": { "roughness": 0.85, "metalness": 0.0 }
+  },
+  {
+    "id": "stone_cladding_01",
+    "name": "Natural Stone Cladding",
+    "category": "wall_exterior",
+    "region": ["IN", "*"],
+    "tileSizeMm": [1200, 800],
+    "color": "#8b8378",
+    "physical": { "roughness": 0.82, "metalness": 0.0 }
+  },
+  {
+    "id": "concrete",
+    "name": "Cast Concrete",
+    "category": "structural",
+    "region": ["*"],
+    "tileSizeMm": [1000, 1000],
+    "color": "#a8a9a6",
+    "physical": { "roughness": 0.9, "metalness": 0.0 }
+  },
+  {
+    "id": "wood_teak",
+    "name": "Indian Teak Wood",
+    "category": "opening",
+    "region": ["IN", "*"],
+    "tileSizeMm": [800, 800],
+    "color": "#7a4b2a",
+    "physical": { "roughness": 0.52, "metalness": 0.0 }
+  },
+  {
+    "id": "glass_clear",
+    "name": "Clear Architectural Glass",
+    "category": "glass",
+    "region": ["*"],
+    "tileSizeMm": [1000, 1000],
+    "color": "#bfe3f0",
+    "physical": { "roughness": 0.08, "metalness": 0.05, "transmission": 0.82, "opacity": 0.45 }
+  },
+  {
+    "id": "vitrified_beige",
+    "name": "Vitrified Tile Beige",
+    "category": "floor",
+    "region": ["IN", "*"],
+    "tileSizeMm": [600, 600],
+    "color": "#dcd3c1",
+    "physical": { "roughness": 0.3, "metalness": 0.0 }
+  },
+  {
+    "id": "clay_tile_red",
+    "name": "Mangalore Clay Roof Tile",
+    "category": "roof",
+    "region": ["IN", "*"],
+    "tileSizeMm": [800, 800],
+    "color": "#a64b32",
+    "physical": { "roughness": 0.72, "metalness": 0.0 }
+  },
+  {
+    "id": "metal_dark",
+    "name": "Matte Dark MS Steel",
+    "category": "metal",
+    "region": ["*"],
+    "tileSizeMm": [500, 500],
+    "color": "#2b2f36",
+    "physical": { "roughness": 0.4, "metalness": 0.75 }
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "hm_fix_10",
+  "projectId": "prj_fix_10",
+  "region": "IN",
+  "displayUnits": "ft_in",
+  "conventions": { "roomSizes": "clear" },
+  "levels": [
+    { "id": "L0", "name": "Ground Floor", "index": 0, "elevation": 300, "floorToFloor": 3300, "slabThickness": 150, "isRoof": false }
+  ],
+  "walls": [
+    { "id": "w_1", "level": "L0", "start": [0, 0], "end": [8000, 0], "thickness": 230, "kind": "exterior" },
+    { "id": "w_2", "level": "L0", "start": [8000, 0], "end": [8000, 10000], "thickness": 230, "kind": "exterior" },
+    { "id": "w_3", "level": "L0", "start": [8000, 10000], "end": [0, 10000], "thickness": 230, "kind": "exterior" },
+    { "id": "w_4", "level": "L0", "start": [0, 10000], "end": [0, 0], "thickness": 230, "kind": "exterior" },
+    { "id": "w_5", "level": "L0", "start": [0, 4000], "end": [8000, 4000], "thickness": 230, "kind": "interior" },
+    { "id": "w_6", "level": "L0", "start": [4000, 4000], "end": [4000, 10000], "thickness": 115, "kind": "interior" }
+  ],
+  "openings": [
+    { "id": "o_1", "wall": "w_1", "kind": "opening", "subtype": "fixed", "offset": 1000, "offsetMode": "absolute", "width": 3000, "height": 2400, "sill": 0 },
+    { "id": "o_2", "wall": "w_1", "kind": "door", "subtype": "single", "offset": 5500, "offsetMode": "absolute", "width": 1050, "height": 2100, "sill": 0, "swing": "left_in" },
+    { "id": "o_3", "wall": "w_6", "kind": "door", "subtype": "single", "offset": 2000, "offsetMode": "absolute", "width": 900, "height": 2100, "sill": 0, "swing": "left_in" }
+  ],
+  "rooms": [
+    { "id": "r_1", "level": "L0", "name": "Front Shop", "type": "shop", "polygon": [[115, 115], [7885, 115], [7885, 3885], [115, 3885]], "labelText": "SHOP" },
+    { "id": "r_2", "level": "L0", "name": "Living", "type": "living", "polygon": [[115, 4115], [3942.5, 4115], [3942.5, 9885], [115, 9885]], "labelText": "LIV" },
+    { "id": "r_3", "level": "L0", "name": "Bedroom", "type": "bedroom", "polygon": [[4057.5, 4115], [7885, 4115], [7885, 9885], [4057.5, 9885]], "labelText": "BED" }
+  ],
+  "roofs": [
+    { "id": "rf_1", "level": "L0", "kind": "flat", "polygon": [[-115, -115], [8115, -115], [8115, 10115], [-115, 10115]], "parapetHeight": 1000 }
+  ]
+}

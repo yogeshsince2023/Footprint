@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "1.0",
+  "id": "hm_fix_03",
+  "projectId": "prj_fix_03",
+  "region": "IN",
+  "displayUnits": "ft_in",
+  "conventions": { "roomSizes": "clear" },
+  "levels": [
+    { "id": "L0", "name": "Ground Floor", "index": 0, "elevation": 450, "floorToFloor": 3200, "slabThickness": 150, "isRoof": false }
+  ],
+  "walls": [
+    { "id": "w_1", "level": "L0", "start": [0, 0], "end": [12000, 0], "thickness": 230, "kind": "exterior" },
+    { "id": "w_2", "level": "L0", "start": [12000, 0], "end": [12000, 10000], "thickness": 230, "kind": "exterior" },
+    { "id": "w_3", "level": "L0", "start": [12000, 10000], "end": [0, 10000], "thickness": 230, "kind": "exterior" },
+    { "id": "w_4", "level": "L0", "start": [0, 10000], "end": [0, 0], "thickness": 230, "kind": "exterior" },
+    { "id": "w_5", "level": "L0", "start": [4500, 0], "end": [4500, 10000], "thickness": 115, "kind": "interior" },
+    { "id": "w_6", "level": "L0", "start": [7500, 0], "end": [7500, 10000], "thickness": 115, "kind": "interior" },
+    { "id": "w_7", "level": "L0", "start": [0, 5000], "end": [4500, 5000], "thickness": 115, "kind": "interior" },
+    { "id": "w_8", "level": "L0", "start": [7500, 5000], "end": [12000, 5000], "thickness": 115, "kind": "interior" },
+    { "id": "w_9", "level": "L0", "start": [4500, 6500], "end": [7500, 6500], "thickness": 115, "kind": "interior" }
+  ],
+  "openings": [
+    { "id": "o_1", "wall": "w_1", "kind": "door", "subtype": "double", "offset": 5200, "offsetMode": "absolute", "width": 1200, "height": 2100, "sill": 0, "swing": "left_in" },
+    { "id": "o_2", "wall": "w_1", "kind": "window", "subtype": "casement", "offset": 1400, "offsetMode": "absolute", "width": 1500, "height": 1200, "sill": 900 },
+    { "id": "o_3", "wall": "w_1", "kind": "window", "subtype": "casement", "offset": 9000, "offsetMode": "absolute", "width": 1500, "height": 1200, "sill": 900 },
+    { "id": "o_4", "wall": "w_5", "kind": "door", "subtype": "single", "offset": 2000, "offsetMode": "absolute", "width": 900, "height": 2100, "sill": 0, "swing": "left_in" },
+    { "id": "o_5", "wall": "w_5", "kind": "door", "subtype": "single", "offset": 7000, "offsetMode": "absolute", "width": 900, "height": 2100, "sill": 0, "swing": "left_in" },
+    { "id": "o_6", "wall": "w_6", "kind": "door", "subtype": "single", "offset": 2000, "offsetMode": "absolute", "width": 900, "height": 2100, "sill": 0, "swing": "right_in" },
+    { "id": "o_7", "wall": "w_6", "kind": "door", "subtype": "single", "offset": 7000, "offsetMode": "absolute", "width": 900, "height": 2100, "sill": 0, "swing": "right_in" },
+    { "id": "o_8", "wall": "w_9", "kind": "door", "subtype": "single", "offset": 1000, "offsetMode": "absolute", "width": 900, "height": 2100, "sill": 0, "swing": "left_in" }
+  ],
+  "rooms": [
+    { "id": "r_1", "level": "L0", "name": "Master Bedroom", "type": "bedroom", "polygon": [[115, 115], [4442.5, 115], [4442.5, 4942.5], [115, 4942.5]], "labelText": "M.BED" },
+    { "id": "r_2", "level": "L0", "name": "Bedroom 2", "type": "bedroom", "polygon": [[115, 5057.5], [4442.5, 5057.5], [4442.5, 9885], [115, 9885]], "labelText": "BED 2" },
+    { "id": "r_3", "level": "L0", "name": "Living Room", "type": "living", "polygon": [[4557.5, 115], [7442.5, 115], [7442.5, 6442.5], [4557.5, 6442.5]], "labelText": "LIV" },
+    { "id": "r_4", "level": "L0", "name": "Kitchen", "type": "kitchen", "polygon": [[4557.5, 6557.5], [7442.5, 6557.5], [7442.5, 9885], [4557.5, 9885]], "labelText": "KIT" },
+    { "id": "r_5", "level": "L0", "name": "Bedroom 3", "type": "bedroom", "polygon": [[7557.5, 115], [11885, 115], [11885, 4942.5], [7557.5, 4942.5]], "labelText": "BED 3" },
+    { "id": "r_6", "level": "L0", "name": "Dining", "type": "dining", "polygon": [[7557.5, 5057.5], [11885, 5057.5], [11885, 9885], [7557.5, 9885]], "labelText": "DIN" }
+  ],
+  "roofs": [
+    { "id": "rf_1", "level": "L0", "kind": "flat", "polygon": [[-115, -115], [12115, -115], [12115, 10115], [-115, 10115]], "parapetHeight": 1000 }
+  ],
+  "style": { "preset": "modern" }
+}
