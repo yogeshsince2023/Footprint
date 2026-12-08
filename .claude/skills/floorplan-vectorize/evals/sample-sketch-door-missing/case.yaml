@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sample-sketch-door-missing
+expected_outcome: |
+  Runs the debug script (or equivalent) on the sample, shows the stage that drops the door (CV finds no openings; offline VLM returns none), and proposes a CV door-arc detector in cv_extract.py with a synthetic-sketch test, without changing unrelated stages.

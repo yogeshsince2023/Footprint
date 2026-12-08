@@ -196,6 +196,18 @@ class AnthropicVisionLLM:
         return out
 
 
+# No API key in local dev: read no labels rather than invent them; the question engine asks instead.
+OFFLINE_RESULT: dict[str, Any] = {
+    "sketch_kind": "floor_plan",
+    "line_style": "single_line",
+    "units_hint": "none",
+    "rooms": [],
+    "openings": [],
+    "walls_topology": [],
+    "dimension_texts": [],
+}
+
+
 class MockVisionLLM:
     """Deterministic VLM stub for CI and offline local development."""
 

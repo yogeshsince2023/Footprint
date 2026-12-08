@@ -6,7 +6,6 @@ from typing import Literal
 
 import cv2
 import numpy as np
-from skimage.morphology import skeletonize
 
 
 @dataclass
@@ -35,18 +34,34 @@ class CVGraph:
     height_px: int = 0
 
 
-def _filter_text_components(binary: np.ndarray, stroke_w: float) -> np.ndarray:
-    """F9: Suppress small isolated text/symbol components before line detection."""
-    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
-    out = binary.copy()
-    max_text_dim = max(24.0, stroke_w * 9.0)
-    for lbl in range(1, num_labels):
-        w = int(stats[lbl, cv2.CC_STAT_WIDTH])
-        h = int(stats[lbl, cv2.CC_STAT_HEIGHT])
-        area = int(stats[lbl, cv2.CC_STAT_AREA])
-        # Small compact blobs (letters, digits) that are not long wall strokes
-        if max(w, h) <= max_text_dim and area < max_text_dim * max_text_dim * 0.5:
-            out[labels == lbl] = 0
+def _wall_ink(binary: np.ndarray, max_dim: float) -> np.ndarray:
+    """Keep only large ink networks (walls); drop text, symbols and anything touching the image border."""
+    num, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
+    h, w = binary.shape[:2]
+    margin = max(2, int(0.01 * max(h, w)))
+    keep = np.zeros(num, dtype=bool)
+    for lbl in range(1, num):
+        x, y, bw, bh, _ = stats[lbl]
+        touches_border = x <= margin or y <= margin or x + bw >= w - margin or y + bh >= h - margin
+        keep[lbl] = max(bw, bh) >= 0.12 * max_dim and not touches_border
+    return np.where(keep[labels], 255, 0).astype(np.uint8)
+
+
+def _axis_segments(
+    mask: np.ndarray, horizontal: bool, grow: int
+) -> list[tuple[float, float, float, float, float]]:
+    """Each connected run of an axis mask -> (x1, y1, x2, y2, ink_thickness_px)."""
+    num, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    out: list[tuple[float, float, float, float, float]] = []
+    for lbl in range(1, num):
+        x, y, bw, bh, _ = stats[lbl]
+        ys, xs = np.nonzero(labels[y : y + bh, x : x + bw] == lbl)
+        if horizontal:
+            yc = float(y + np.median(ys))
+            out.append((float(x + grow), yc, float(x + bw - 1 - grow), yc, max(1.0, bh - 2.0 * grow)))
+        else:
+            xc = float(x + np.median(xs))
+            out.append((xc, float(y + grow), xc, float(y + bh - 1 - grow), max(1.0, bw - 2.0 * grow)))
     return out
 
 
@@ -121,7 +136,7 @@ def _pair_double_lines(
 ) -> tuple[list[tuple[tuple[float, float], tuple[float, float], float | None]], Literal["single_line", "double_line"]]:
     """F2: Detect parallel wall pairs with > 60% overlap and collapse to centre-line + thickness."""
     min_d = max(4.0, stroke_w * 1.1)
-    max_d = max(28.0, img_diag * 0.04)
+    max_d = max(20.0, img_diag * 0.025)  # wider gaps are corridors, not wall faces
 
     candidates: list[tuple[int, int, float, tuple[float, float], tuple[float, float]]] = []
     for i in range(len(segs)):
@@ -192,47 +207,52 @@ def _pair_double_lines(
 
 
 def extract_cv_geometry(binary: np.ndarray, stroke_width_px: float = 2.0) -> CVGraph:
-    """S2 Geometry extraction: text filter -> skeletonize -> LSD -> merge -> double-line pair -> ortho snap."""
+    """S2: wall-ink filter -> wobble-tolerant morphology for H/V walls (+ LSD for angled) -> merge -> double-line pairing."""
     h, w = binary.shape[:2]
-    filtered = _filter_text_components(binary, stroke_width_px)
-    skel = (skeletonize(filtered > 0).astype(np.uint8)) * 255
+    max_dim = float(max(h, w))
+    walls_ink = _wall_ink(binary, max_dim)
 
-    lsd = cv2.createLineSegmentDetector(0)
-    lines, _, _, _ = lsd.detect(skel)
+    # Thicken strokes so hand wobble stays inside one band, then keep only long straight runs.
+    grow = max(2, int(round(stroke_width_px)))
+    ink = cv2.dilate(walls_ink, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * grow + 1, 2 * grow + 1)))
+    run = max(25, int(0.04 * max_dim))
+    h_mask = cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (run, 1)))
+    v_mask = cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, run)))
+    axis = _axis_segments(h_mask, True, grow) + _axis_segments(v_mask, False, grow)
 
-    raw_segs: list[tuple[float, float, float, float]] = []
-    min_len = max(16.0, min(h, w) * 0.03)
+    # Angled walls: LSD on the ink that the H/V masks did not explain.
+    residual = cv2.bitwise_and(walls_ink, cv2.bitwise_not(cv2.dilate(h_mask | v_mask, np.ones((3, 3), np.uint8))))
+    angled: list[tuple[float, float, float, float]] = []
+    lines, _, _, _ = cv2.createLineSegmentDetector(0).detect(residual)
     if lines is not None:
-        for ln in lines.reshape(-1, 4):
-            x1, y1, x2, y2 = float(ln[0]), float(ln[1]), float(ln[2]), float(ln[3])
-            if math.hypot(x2 - x1, y2 - y1) >= min_len:
-                raw_segs.append((x1, y1, x2, y2))
+        for x1, y1, x2, y2 in lines.reshape(-1, 4).astype(float):
+            ang = abs(math.degrees(math.atan2(y2 - y1, x2 - x1))) % 180.0
+            if math.hypot(x2 - x1, y2 - y1) >= 2 * run and 10.0 < ang < 170.0 and abs(ang - 90.0) > 10.0:
+                angled.append((x1, y1, x2, y2))
 
-    merged = _merge_collinear_segments(raw_segs, stroke_width_px)
+    thick_of = {}
+    merged: list[tuple[float, float, float, float]] = []
+    for horizontal in (True, False):
+        group = [s for s in axis if (s[1] == s[3]) == horizontal]
+        for m in _merge_collinear_segments([s[:4] for s in group], (stroke_width_px + grow) / 2.0):
+            mx, my = (m[0] + m[2]) / 2.0, (m[1] + m[3]) / 2.0
+            near = [s[4] for s in group if abs((s[1] if horizontal else s[0]) - (my if horizontal else mx)) <= grow + stroke_width_px]
+            merged.append(m)
+            thick_of[m] = max(near) if near else stroke_width_px
+    merged += _merge_collinear_segments(angled, stroke_width_px)
 
-    # Soft orthogonal snapping within +-5 deg
-    snapped: list[tuple[float, float, float, float]] = []
-    for x1, y1, x2, y2 in merged:
-        dx, dy = x2 - x1, y2 - y1
-        ang = abs(math.degrees(math.atan2(dy, dx)))
-        if ang < 5.0 or abs(ang - 180.0) < 5.0:
-            ym = (y1 + y2) / 2.0
-            snapped.append((x1, ym, x2, ym))
-        elif abs(ang - 90.0) < 5.0:
-            xm = (x1 + x2) / 2.0
-            snapped.append((xm, y1, xm, y2))
-        else:
-            snapped.append((x1, y1, x2, y2))
-
-    paired, line_style = _pair_double_lines(snapped, stroke_width_px, math.hypot(w, h))
-
-    # Merge collinear paired centre-lines across small T-junction gaps
-    if line_style == "double_line":
-        raw_p = [(s[0], s[1], e[0], e[1]) for s, e, _ in paired]
-        merged_p = _merge_collinear_segments(raw_p, max(6.0, stroke_width_px * 1.5))
-        avg_t = [t for _, _, t in paired if t is not None]
-        med_t = sorted(avg_t)[len(avg_t) // 2] if avg_t else None
-        paired = [((x1, y1), (x2, y2), med_t) for x1, y1, x2, y2 in merged_p]
+    paired, line_style = _pair_double_lines(merged, stroke_width_px, math.hypot(w, h))
+    # Two close strokes that the dilation fused into one band are a double-line wall too.
+    final: list[tuple[tuple[float, float], tuple[float, float], float | None]] = []
+    fused = 0
+    for s, e, t_px in paired:
+        if t_px is None:
+            ink_t = thick_of.get((s[0], s[1], e[0], e[1]), stroke_width_px)
+            if ink_t >= 2.5 * stroke_width_px:
+                t_px, fused = ink_t, fused + 1
+        final.append((s, e, t_px))
+    if line_style == "single_line" and fused >= max(2, len(final) // 2):
+        line_style = "double_line"
 
     walls = [
         CVWallCandidate(
@@ -240,9 +260,8 @@ def extract_cv_geometry(binary: np.ndarray, stroke_width_px: float = 2.0) -> CVG
             start=(round(s[0], 1), round(s[1], 1)),
             end=(round(e[0], 1), round(e[1], 1)),
             thickness_px=t_px,
-            strength=min(1.0, math.hypot(e[0] - s[0], e[1] - s[1]) / max(w, h) * 3.0),
+            strength=min(1.0, math.hypot(e[0] - s[0], e[1] - s[1]) / max_dim * 3.0),
         )
-        for i, (s, e, t_px) in enumerate(paired)
+        for i, (s, e, t_px) in enumerate(final)
     ]
-
     return CVGraph(walls=walls, openings=[], line_style=line_style, width_px=w, height_px=h)

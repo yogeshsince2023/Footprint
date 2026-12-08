@@ -11,6 +11,7 @@ __pycache__/
 # Build & cache
 .turbo/
 .next/
+.next-*/
 dist/
 build/
 out/
@@ -32,3 +33,4 @@ Thumbs.db
 playwright-report/
 test-results/
 coverage/
+debug_out/

@@ -24,6 +24,7 @@ interface ModelState {
   addWall: (start: Point2D, end: Point2D) => void;
   addOpening: (wallId: string, kind: "door" | "window", offsetMm: number) => void;
   deleteElement: (elementId: string) => void;
+  renameRoom: (roomId: string, name: string) => void;
   undo: () => void;
   redo: () => void;
 }
@@ -141,6 +142,18 @@ export const useModelStore = create<ModelState>((set, get) => ({
     set({ selectedId: op.id });
   },
 
+  renameRoom: (roomId, name) => {
+    const { model } = get();
+    if (!model) return;
+    const next = cloneModel(model);
+    const room = next.rooms.find((r) => r.id === roomId);
+    if (!room || room.locked) return;
+    room.name = name;
+    room.labelText = name;
+    room.source = "user";
+    get().setModel(next);
+  },
+
   deleteElement: (elementId) => {
     const cur = get().model;
     if (!cur) return;
@@ -148,9 +161,11 @@ export const useModelStore = create<ModelState>((set, get) => ({
     if (w?.locked) return;
     const o = cur.openings.find((x) => x.id === elementId);
     if (o?.locked) return;
+    if (cur.rooms.find((x) => x.id === elementId)?.locked) return;
 
     const next = cloneModel(cur);
     next.walls = next.walls.filter((x) => x.id !== elementId);
+    next.rooms = next.rooms.filter((x) => x.id !== elementId);
     next.openings = next.openings.filter((x) => x.id !== elementId && x.wall !== elementId);
     get().setModel(next);
     set({ selectedId: null });

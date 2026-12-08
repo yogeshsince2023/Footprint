@@ -10,6 +10,15 @@ Phase details: `docs/06-IMPLEMENTATION-ROADMAP.md`
 - [x] Documentation set `docs/00`–`docs/09`, `CLAUDE.md`, root tracking files
 - [x] V1 audit + V2 plan (`docs/10-V2-PLAN.md`) — 2026-12-03
 
+- [x] Hand-sketch CV rewrite (morphology wall extraction, stub cleanup) + `test_hand_sketch.py` — 2026-12-03
+- [x] Question loop fixes (answered tracking, ft-in strings, scale/room_type/levels/conflict/element answers, 422 on bad input) + `test_answer_loop.py` — 2026-12-03
+- [x] Offline VLM mode (`OFFLINE_RESULT`, `aiModel` in analyse response) — 2026-12-03
+- [x] Studio UI redesign: landing, analysing, Plan/Split/3D, tool rail, Questions / Inspect / Style & export, offline banner, cutaway, DXF + JSON export — 2026-12-03
+- [x] Client edits sent with answers + DXF POST — 2026-12-03
+- [x] `docs/11-HOW-TO-TEST-NOW.md` — 2026-12-03
+
+- [x] Project skills: floorplan-vectorize, housemodel-3d, bim-export, blender-render (scripts tested, eval cases written) — 2026-12-08
+
 ## Ongoing
 - [~] P0 Discovery: owner to answer open decisions in `PROJECT_STATUS.md`
 
@@ -38,6 +47,12 @@ Phase details: `docs/06-IMPLEMENTATION-ROADMAP.md`
 - [x] F18 Question panel (answer/skip/highlight/solve)
 - [~] F19 Solver-backed edits + conflict UI (Solve button + answer loop wired; inline dim drag pending)
 - [ ] Building facts wizard
+- [ ] IFC export as product feature: move `.claude/skills/bim-export/scripts/housemodel_to_ifc.py` into workers, add tests + endpoint + button, join wall corners, slabs/roofs/materials
+- [ ] Server photoreal render job (Node GLB export + Blender Cycles in the queue), using `.claude/skills/blender-render/scripts`
+- [ ] 3D builders for schema types without geometry: Balcony, Column, Beam, Projection
+- [ ] Run the skills' eval cases (`claude plugin eval .` in each skill folder) and tune descriptions
+- [ ] Offline door/window detection (CV arc/gap detection) — today only the VLM finds openings
+- [ ] Room-size questions: ask fewer (one per row/column of rooms instead of every room)
 - [x] F20 Dispose 3D geometries on cleanup
 - [ ] F22 JSON Patch history
 

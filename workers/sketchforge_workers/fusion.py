@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment
-from shapely.geometry import LineString, MultiLineString, Point
+from shapely.geometry import LineString, Point
 from shapely.ops import polygonize, unary_union
 from sketchforge_schema.models import (
     Conventions,
@@ -15,6 +15,7 @@ from sketchforge_schema.models import (
     Level,
     Meta,
     Opening,
+    Roof,
     Room,
     Wall,
 )
@@ -97,27 +98,69 @@ def _extract_noded_edges(
     segments: list[tuple[tuple[float, float], tuple[float, float]]],
     h_px: int,
     min_edge_px: float = 12.0,
+    stub_px: float = 0.0,
 ) -> list[LineString]:
-    """Node all intersections via Shapely unary_union so T/X junctions split edges cleanly."""
+    """Node all intersections, drop short dangling stubs (corner overshoots), merge collinear pieces."""
     lines = [LineString([(s[0], h_px - s[1]), (e[0], h_px - e[1])]) for s, e in segments]
     if not lines:
         return []
     noded = unary_union(lines)
-    edges: list[LineString] = []
-    if isinstance(noded, LineString):
-        geoms = [noded]
-    elif isinstance(noded, MultiLineString):
-        geoms = list(noded.geoms)
-    else:
-        geoms = [g for g in getattr(noded, "geoms", []) if isinstance(g, LineString)]
+    geoms = [noded] if isinstance(noded, LineString) else [g for g in getattr(noded, "geoms", []) if isinstance(g, LineString)]
+    edges = [
+        (c[k], c[k + 1])
+        for g in geoms
+        for c in [list(g.coords)]
+        for k in range(len(c) - 1)
+        if math.dist(c[k], c[k + 1]) > 1e-6
+    ]
 
-    for g in geoms:
-        coords = list(g.coords)
-        for k in range(len(coords) - 1):
-            seg = LineString([coords[k], coords[k + 1]])
-            if seg.length >= min_edge_px:
-                edges.append(seg)
-    return edges
+    def key(p: tuple[float, ...]) -> tuple[int, int]:
+        return (round(p[0] * 2), round(p[1] * 2))
+
+    # Iteratively remove short edges hanging off the network by one free end.
+    changed = True
+    while changed:
+        changed = False
+        deg: dict[tuple[int, int], int] = {}
+        for a, b in edges:
+            deg[key(a)] = deg.get(key(a), 0) + 1
+            deg[key(b)] = deg.get(key(b), 0) + 1
+        kept = [
+            (a, b)
+            for a, b in edges
+            if not ((deg[key(a)] == 1 or deg[key(b)] == 1) and math.dist(a, b) <= stub_px)
+        ]
+        changed = len(kept) != len(edges)
+        edges = kept
+
+    # Merge straight chains through degree-2 nodes so one drawn wall stays one wall.
+    deg = {}
+    for a, b in edges:
+        deg[key(a)] = deg.get(key(a), 0) + 1
+        deg[key(b)] = deg.get(key(b), 0) + 1
+    merged = True
+    while merged:
+        merged = False
+        for i, (a, b) in enumerate(edges):
+            for j in range(i + 1, len(edges)):
+                c, d = edges[j]
+                shared = next((p for p in (a, b) if deg[key(p)] == 2 and key(p) in (key(c), key(d))), None)
+                if shared is None:
+                    continue
+                p0 = a if key(b) == key(shared) else b
+                p1 = d if key(c) == key(shared) else c
+                v0 = (shared[0] - p0[0], shared[1] - p0[1])
+                v1 = (p1[0] - shared[0], p1[1] - shared[1])
+                cross = abs(v0[0] * v1[1] - v0[1] * v1[0]) / max(1e-9, math.hypot(*v0) * math.hypot(*v1))
+                if cross < 0.05:
+                    edges[i] = (p0, p1)
+                    del edges[j]
+                    merged = True
+                    break
+            if merged:
+                break
+
+    return [LineString([a, b]) for a, b in edges if math.dist(a, b) >= min_edge_px]
 
 
 def _match_rooms_hungarian(polys: list[Any], vlm_rooms: list[dict[str, Any]], w_px: int, h_px: int) -> dict[int, dict[str, Any]]:
@@ -177,7 +220,9 @@ def fuse_to_draft_model(
         [(s, e) for s, e, _ in raw_segs],
         snap_tol_px=max(24.0, min(w_px, h_px) * 0.04),
     )
-    noded_edges = _extract_noded_edges(snapped, h_px=h_px)
+    noded_edges = _extract_noded_edges(
+        snapped, h_px=h_px, stub_px=max(30.0, min(w_px, h_px) * 0.04) + 6.0
+    )
 
     polys = [p for p in polygonize(noded_edges) if p.area > (w_px * h_px * 0.005)]
 
@@ -402,6 +447,22 @@ def fuse_to_draft_model(
                     )
                 )
 
+    # Flat roof + parapet over the outer outline (only roof type the 3D engine builds today).
+    roofs: list[Roof] = []
+    if outer_union is not None and hasattr(outer_union, "exterior"):
+        half_t_px = 115.0 / scale_mm_per_px
+        outline = outer_union.buffer(half_t_px, join_style=2).exterior.coords[:-1]
+        roofs.append(
+            Roof(
+                id="rf_1",
+                level="L0",
+                kind="flat",
+                polygon=[(round(x * scale_mm_per_px, 1), round(y * scale_mm_per_px, 1)) for x, y in outline],
+                parapetHeight=1000,
+                source="default",
+            )
+        )
+
     return HouseModel(
         schemaVersion="1.0",
         id=f"hm_{uuid.uuid4().hex[:8]}",
@@ -424,6 +485,7 @@ def fuse_to_draft_model(
         openings=openings,
         rooms=rooms,
         dimensions=dimensions,
+        roofs=roofs,
         meta=Meta(
             createdFrom=[sketch_id],
             analysisId=analysis_id,

@@ -6,10 +6,10 @@ import { useModelStore } from "@/store/modelStore";
 import { formatLength } from "@/lib/units";
 
 function confidenceColor(conf?: number, selected?: boolean): string {
-  if (selected) return "#38bdf8";
-  if (conf === undefined || conf >= 0.8) return "#22c55e";
-  if (conf >= 0.6) return "#f59e0b";
-  return "#ef4444";
+  if (selected) return "#2b6c8f";
+  if (conf === undefined || conf >= 0.8) return "#1b2a3a";
+  if (conf >= 0.6) return "#c58a14";
+  return "#c2361b";
 }
 
 export function Plan2DCanvas() {
@@ -18,8 +18,6 @@ export function Plan2DCanvas() {
     activeLevelId,
     selectedId,
     tool,
-    sketchImageUrl,
-    sketchOpacity,
     selectElement,
     addWall,
     addOpening,
@@ -62,6 +60,8 @@ export function Plan2DCanvas() {
       height: Math.max(4000, maxY - minY + pad * 2),
     };
   }, [levelWalls]);
+  // Labels track the drawing's size so they stay readable on small and large plans alike.
+  const labelMm = Math.max(viewBox.width, viewBox.height) * 0.025;
 
   const clientToPlan = (e: React.MouseEvent<SVGSVGElement>): Point2D => {
     const svg = svgRef.current;
@@ -125,8 +125,8 @@ export function Plan2DCanvas() {
 
   if (!model) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-zinc-400">
-        Load a fixture or upload a sketch to view the 2D plan.
+      <div className="flex h-full items-center justify-center font-mono text-xs text-ink-3">
+        No plan loaded.
       </div>
     );
   }
@@ -134,7 +134,7 @@ export function Plan2DCanvas() {
   const wallMap = new Map(levelWalls.map((w) => [w.id, w]));
 
   return (
-    <div className="relative h-full w-full bg-zinc-950 select-none">
+    <div className="relative h-full w-full select-none drafting-grid">
       <svg
         ref={svgRef}
         className="h-full w-full cursor-crosshair"
@@ -146,18 +146,6 @@ export function Plan2DCanvas() {
           }
         }}
       >
-        {sketchImageUrl && (
-          <image
-            href={sketchImageUrl}
-            x={viewBox.minX + 1000}
-            y={viewBox.minY + 1000}
-            width={viewBox.width - 2000}
-            height={viewBox.height - 2000}
-            opacity={sketchOpacity}
-            preserveAspectRatio="xMidYMid meet"
-          />
-        )}
-
         {/* Rooms */}
         {levelRooms.map((r) => {
           const pts = r.polygon.map(([x, y]) => `${x},${-y}`).join(" ");
@@ -172,26 +160,27 @@ export function Plan2DCanvas() {
             <g key={r.id} onClick={(e) => { e.stopPropagation(); selectElement(r.id); }}>
               <polygon
                 points={pts}
-                fill={isSel ? "rgba(56,189,248,0.18)" : "rgba(255,255,255,0.04)"}
-                stroke={isSel ? "#38bdf8" : "rgba(255,255,255,0.12)"}
-                strokeWidth={20}
+                fill={isSel ? "rgba(43,108,143,0.14)" : r.type === "unknown" ? "rgba(197,138,20,0.08)" : "rgba(251,249,243,0.75)"}
+                stroke={isSel ? "#2b6c8f" : "transparent"}
+                strokeWidth={30}
               />
               <text
                 x={cx}
                 y={-cy}
                 textAnchor="middle"
-                fill="#e4e4e7"
-                fontSize={220}
-                fontWeight={600}
+                fill="#1b2a3a"
+                fontSize={labelMm}
+                fontFamily="var(--font-instrument-serif), Georgia, serif"
               >
                 {r.name}
               </text>
               <text
                 x={cx}
-                y={-cy + 260}
+                y={-cy + labelMm * 0.9}
                 textAnchor="middle"
-                fill="#a1a1aa"
-                fontSize={160}
+                fill="#4a5866"
+                fontSize={labelMm * 0.56}
+                fontFamily="var(--font-plex-mono), monospace"
               >
                 {formatLength(rw, model.displayUnits)} × {formatLength(rl, model.displayUnits)}
               </text>
@@ -220,7 +209,7 @@ export function Plan2DCanvas() {
                   cx={(w.start[0] + w.end[0]) / 2}
                   cy={-(w.start[1] + w.end[1]) / 2}
                   r={110}
-                  fill="#fbbf24"
+                  fill="#d9481c"
                 />
               )}
             </g>
@@ -249,8 +238,8 @@ export function Plan2DCanvas() {
               y1={-y1}
               x2={x2}
               y2={-y2}
-              stroke={isSel ? "#38bdf8" : op.kind === "door" ? "#fb923c" : "#60a5fa"}
-              strokeWidth={w.thickness + 40}
+              stroke={isSel ? "#2b6c8f" : op.kind === "door" ? "#d9481c" : "#7fb2cc"}
+              strokeWidth={w.thickness + 60}
               onClick={(e) => {
                 e.stopPropagation();
                 selectElement(op.id);
@@ -267,7 +256,7 @@ export function Plan2DCanvas() {
             y1={-drawStart[1]}
             x2={cursorPt[0]}
             y2={-cursorPt[1]}
-            stroke="#38bdf8"
+            stroke="#2b6c8f"
             strokeWidth={115}
             strokeDasharray="150 100"
           />

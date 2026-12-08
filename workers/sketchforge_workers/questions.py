@@ -3,9 +3,13 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
-from sketchforge_schema.models import Dimension, HouseModel
+from sketchforge_schema.models import Dimension, HouseModel, Level, Opening, Room, Wall
 
+from .dim_parser import parse_dimension
 from .solver import compute_unconstrained_rooms, solve_house_model
+
+ROOM_TYPE_OPTIONS = ["bedroom", "living", "kitchen", "dining", "toilet", "bath", "puja", "store",
+                     "utility", "passage", "balcony", "staircase", "study", "parking"]
 
 QuestionKind = Literal[
     "units",
@@ -13,6 +17,7 @@ QuestionKind = Literal[
     "confirm_dims",
     "clear_or_centre",
     "room_size",
+    "room_type",
     "conflict",
     "element_type",
     "wall_thickness",
@@ -91,9 +96,8 @@ def generate_questions(
                 kind="scale",
                 priority=99.0,
                 required=True,
-                prompt="Give one real length on the plan",
-                why="No readable dimension was found, so the model needs one reference length.",
-                targets=[model.walls[0].id] if model.walls else [],
+                prompt="How wide is the whole building, outside to outside (left to right)?",
+                why="No size could be read from the sketch, so the model needs one real length to set the scale.",
                 input={"type": "length", "units": model.displayUnits},
             )
         )
@@ -179,6 +183,23 @@ def generate_questions(
                 )
             )
 
+    # R5b: Rooms whose use could not be read
+    for r in model.rooms:
+        if r.type == "unknown" and f"room_type:{r.id}" not in answered:
+            questions.append(
+                Question(
+                    id=next_id(),
+                    kind="room_type",
+                    priority=70.0,
+                    required=False,
+                    prompt=f"What is {r.name}?",
+                    why="The room label could not be read from the sketch.",
+                    targets=[f"room:{r.id}"],
+                    input={"type": "choice", "options": ROOM_TYPE_OPTIONS},
+                    default={"value": "bedroom", "source": "default"},
+                )
+            )
+
     # R7: Low-confidence elements (< 0.6)
     for op in model.openings:
         if op.confidence is not None and op.confidence < 0.6 and f"el:{op.id}" not in answered:
@@ -251,19 +272,6 @@ def generate_questions(
                 default={"value": model.levels[0].elevation if model.levels else 450, "source": "region_default"},
             )
         )
-    if "roof" not in answered and not model.roofs:
-        questions.append(
-            Question(
-                id=next_id(),
-                kind="roof",
-                priority=24.0,
-                required=False,
-                prompt="Roof type?",
-                why="Determines flat parapet vs sloped roof.",
-                input={"type": "choice", "options": ["flat", "gable", "hip", "shed", "kerala"]},
-                default={"value": "flat", "source": "region_default"},
-            )
-        )
     if "north" not in answered and (model.north is None or model.north.source == "default"):
         questions.append(
             Question(
@@ -321,6 +329,37 @@ def apply_question_answer(
     val = (question.default or {}).get("value") if skip else answer
     if val is None:
         return hm
+    units = hm.displayUnits
+
+    if question.kind == "scale":
+        return _apply_scale(hm, _mm(val, units))
+    if question.kind == "room_type" and question.targets:
+        rid = question.targets[0].removeprefix("room:")
+        room = next((r for r in hm.rooms if r.id == rid), None)
+        if room and not room.locked:
+            room.type = str(val)  # type: ignore[assignment]
+            same = sum(1 for r in hm.rooms if r.type == room.type)
+            room.name = str(val).title() + (f" {same}" if same > 1 else "")
+            room.labelText = room.name
+            room.source, room.confidence = "user", 1.0
+        return hm
+    if question.kind == "conflict":
+        dim_id = str(question.input.get("dimensionId", ""))
+        for d in hm.dimensions:
+            if d.id == dim_id:
+                d.value, d.source, d.status = _mm(val, units), "user", "confirmed"
+        return solve_house_model(hm).model
+    if question.kind == "element_type" and question.targets:
+        oid = question.targets[0].removeprefix("opening:")
+        if val == "delete":
+            hm.openings = [o for o in hm.openings if o.id != oid]
+        else:
+            for o in hm.openings:
+                if o.id == oid:
+                    o.kind, o.source, o.confidence = val, "user", 1.0
+        return hm
+    if question.kind == "levels":
+        return _apply_levels(hm, int(float(val)))
 
     if question.kind == "units":
         hm.displayUnits = val
@@ -331,11 +370,11 @@ def apply_question_answer(
             if d.id in question.targets:
                 d.status = "confirmed"
                 if isinstance(val, dict) and d.id in val:
-                    d.value = float(val[d.id])
+                    d.value = _mm(val[d.id], units)
                     d.source = "user"
     elif question.kind == "room_size" and question.targets:
         rid = question.targets[0].removeprefix("room:")
-        w_mm, l_mm = float(val[0]), float(val[1])
+        w_mm, l_mm = _mm_pair(val, units)
         hm.dimensions.append(
             Dimension(
                 id=f"d_u_{rid}_w",
@@ -364,11 +403,11 @@ def apply_question_answer(
         )
         return solve_house_model(hm).model
     elif question.kind == "floor_height":
-        h = float(val)
+        h = _mm(val, units)
         for lvl in hm.levels:
             lvl.floorToFloor = h
     elif question.kind == "plinth" and hm.levels:
-        hm.levels[0].elevation = float(val)
+        hm.levels[0].elevation = _mm(val, units)
     elif question.kind == "north":
         from sketchforge_schema.models import North
 
@@ -378,9 +417,77 @@ def apply_question_answer(
 
         hm.style = Style(preset=str(val))
     elif question.kind == "wall_thickness" and isinstance(val, (list, tuple)) and len(val) >= 2:
-        ext_t, int_t = float(val[0]), float(val[1])
+        ext_t, int_t = _mm(val[0], units), _mm(val[1], units)
         for w in hm.walls:
             if not w.locked:
                 w.thickness = ext_t if w.kind == "exterior" else int_t
 
+    return hm
+
+
+def _mm(val: Any, units: str) -> float:
+    """Numbers are mm; strings like 12'6", 3.6m or 3600 are parsed in the model's display units."""
+    if isinstance(val, (int, float)):
+        return float(val)
+    pd = parse_dimension(str(val), units_hint=units)  # type: ignore[arg-type]
+    if pd is None:
+        raise ValueError(f"Could not read a length from {val!r}")
+    return float(pd.values_mm[0])
+
+
+def _mm_pair(val: Any, units: str) -> tuple[float, float]:
+    if isinstance(val, str):
+        pd = parse_dimension(val, units_hint=units)  # type: ignore[arg-type]
+        if pd is None or pd.kind != "pair":
+            raise ValueError(f"Could not read a size like 12'x14' from {val!r}")
+        return float(pd.values_mm[0]), float(pd.values_mm[1])
+    return _mm(val[0], units), _mm(val[1], units)
+
+
+def _apply_scale(hm: HouseModel, outside_width_mm: float) -> HouseModel:
+    xs = [p for w in hm.walls for p in (w.start[0], w.end[0])]
+    if not xs:
+        return hm
+    ext_t = max((w.thickness for w in hm.walls if w.kind == "exterior"), default=230.0)
+    f = (outside_width_mm - ext_t) / max(1.0, max(xs) - min(xs))  # wall thickness does not scale
+    sc = lambda p: (round(p[0] * f, 1), round(p[1] * f, 1))  # noqa: E731
+    for w in hm.walls:
+        w.start, w.end = sc(w.start), sc(w.end)
+    for r in hm.rooms:
+        r.polygon = [sc(p) for p in r.polygon]
+    for rf in hm.roofs or []:
+        rf.polygon = [sc(p) for p in rf.polygon]
+    for o in hm.openings:
+        o.offset = round(o.offset * f, 1)
+    if hm.meta:
+        hm.meta.scaleConfirmed = True
+    return hm
+
+
+def _apply_levels(hm: HouseModel, n: int) -> HouseModel:
+    """Same plan on every floor (most common for small houses); roof moves to the top floor."""
+    n = max(1, min(5, n))
+    base = hm.levels[0]
+    hm.levels = [base]
+    keep = lambda items: [x for x in items if x.level == base.id]  # noqa: E731
+    hm.walls, hm.rooms = keep(hm.walls), keep(hm.rooms)
+    base_wall_ids = {w.id for w in hm.walls}
+    hm.openings = [o for o in hm.openings if o.wall in base_wall_ids]
+    base_walls, base_rooms, base_openings = list(hm.walls), list(hm.rooms), list(hm.openings)
+    for k in range(1, n):
+        lid = f"L{k}"
+        hm.levels.append(
+            Level(id=lid, name=f"Floor {k}", index=k, elevation=base.elevation + k * base.floorToFloor,
+                  floorToFloor=base.floorToFloor, slabThickness=base.slabThickness, isRoof=False)
+        )
+        hm.walls += [Wall(**{**w.model_dump(), "id": f"{w.id}_{lid}", "level": lid}) for w in base_walls]
+        hm.rooms += [
+            Room(**{**r.model_dump(), "id": f"{r.id}_{lid}", "level": lid,
+                    "boundaryWalls": [f"{b}_{lid}" for b in (r.boundaryWalls or [])]})
+            for r in base_rooms
+        ]
+        hm.openings += [Opening(**{**o.model_dump(), "id": f"{o.id}_{lid}", "wall": f"{o.wall}_{lid}"})
+                        for o in base_openings]
+    for rf in hm.roofs or []:
+        rf.level = hm.levels[-1].id
     return hm

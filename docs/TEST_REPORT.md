@@ -35,6 +35,22 @@ Core unit and integration tests passing across JS/TS (`@sketchforge/schema`, `@s
 ## Run history
 _(newest first)_
 
+### Run 2026-12-08 — local — project skills
+- `quick_validate` (skill-creator): 4/4 skills valid; `ruff check .claude/skills` clean
+- `floorplan-vectorize/scripts/debug_sketch.py` on `hand-2bhk.jpg` (offline): 4 rooms, 0 openings (door arc not detected: known gap), 15 questions; preprocess 246 ms, CV 172 ms, pipeline 517 ms
+- `bim-export/scripts/housemodel_to_ifc.py` (IfcOpenShell 0.9.0, throwaway uv env) on fixtures 01, 04, 06, 07, 10: all export; duplex: 2 storeys, 10 walls, 4 voids, 1 door, 3 windows, 4 spaces, **0 schema issues**, walls centred on centre-lines (w_1 y = −0.12…0.12 m), voids cut (48 faces vs 12)
+- `blender-render`: `export_glb.mjs` → 1BHK 128 KB, duplex 135 KB; `render_glb.py` via `bpy` wheel (Python 3.11), duplex 960×600, 32 samples ≈ 15 s CPU; image checked (doors, windows, parapet, plinth, shadows correct)
+- Skill eval cases written (one per skill) but not run (billed model runs)
+
+### Run 2026-12-03 — local (main, uncommitted) — hand-sketch + UI pass
+- Unit + Integration (Python): 88/88 (adds `workers/tests/test_hand_sketch.py` and `apps/api/tests/test_answer_loop.py`: offline answer loop in ft-in, client edits surviving answer + DXF)
+- Unit (JS/TS): 13/13 · `pnpm typecheck` 7/7 · `uv run ruff check .` clean · `next build` OK (/ = 288 kB, 391 kB first load)
+- Hand-drawn 2BHK sample (wobbly, overshoot, perspective, shadow; seeds 3/7/11): 4/4 rooms, 13 walls, exterior/interior kinds; with labels: names matched, LIVING 19–27 m²
+- Browser check (separate dev server :3001 + API :8002, offline mode): sample sketch → 4 rooms + 15 questions; answering `40'` rescales (plan + 3D), room type chip renames and highlights the room, Inspect shows 1149 sq ft carpet, Cutaway shows rooms in 3D, style + export panel renders; no console errors
+- Failures: none
+- Known gaps (not regressions): offline mode finds no doors/windows; 15 questions for a 4-room plan is many
+- Incident: running `next build` while the user's `next dev` was on :3000 broke that dev server (chunk 404s) until restarted; `NEXT_DIST_DIR` added to `next.config.ts` so builds/extra servers can use their own folder
+
 ### Run 2026-12-03 17:11 — local (main) — V2 Stages 0–3
 - Unit (frontend / JS+TS): 13/13 (`@sketchforge/schema`: 6, `@sketchforge/materials`: 2, `@sketchforge/geometry`: 3, `@sketchforge/web`: 2)
 - Unit + Integration (backend / Python): 82/82 (`packages/schema`: 4, `workers/dim_parser`: 64, `workers/solver`: 4, `workers/questions`: 2, `workers/pipeline`: 1, `workers/probes`: 3, `apps/api`: 3, `ml/eval_golden`: 1)

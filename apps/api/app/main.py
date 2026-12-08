@@ -24,7 +24,7 @@ from sketchforge_workers.dxf_export import export_house_model_to_dxf
 from sketchforge_workers.pipeline import run_sketch_pipeline
 from sketchforge_workers.questions import Question, apply_question_answer, generate_questions
 from sketchforge_workers.solver import solve_house_model
-from sketchforge_workers.vlm import AnthropicVisionLLM, MockVisionLLM, VisionLLM
+from sketchforge_workers.vlm import OFFLINE_RESULT, AnthropicVisionLLM, MockVisionLLM, VisionLLM
 
 APP_ENV = os.environ.get("APP_ENV", "local")
 DEV_AUTH_BYPASS = os.environ.get("DEV_AUTH_BYPASS", "true").lower() == "true"
@@ -48,6 +48,7 @@ _PROJECTS: dict[str, dict[str, Any]] = {}
 _SKETCHES: dict[str, dict[str, Any]] = {}
 _VERSIONS: dict[str, HouseModel] = {}
 _QUESTIONS: dict[str, list[Question]] = {}
+_ANSWERED: dict[str, set[str]] = {}  # question kinds/targets already answered or skipped, per project
 _WS_CLIENTS: dict[str, list[WebSocket]] = {}
 
 
@@ -55,7 +56,7 @@ def _get_vlm() -> VisionLLM:
     if os.environ.get("ANTHROPIC_API_KEY"):
         return AnthropicVisionLLM()
     if APP_ENV in ("local", "test"):
-        return MockVisionLLM()
+        return MockVisionLLM(OFFLINE_RESULT)
     raise RuntimeError("ANTHROPIC_API_KEY is required when APP_ENV is not local/test")
 
 
@@ -120,6 +121,7 @@ class CreateProjectReq(BaseModel):
 class AnswerReq(BaseModel):
     value: Any = None
     skip: bool = False
+    model: HouseModel | None = None  # the client's current model, so local edits (rename, delete, style) survive
 
 
 @app.get("/v1/health")
@@ -216,6 +218,7 @@ async def analyse_sketch(
     _VERSIONS[vid] = res.draft_model
     _PROJECTS[sk["projectId"]]["currentVersionId"] = vid
     _QUESTIONS[sk["projectId"]] = res.questions
+    _ANSWERED[sk["projectId"]] = set()
     await _broadcast(
         sk["projectId"],
         {"type": "analysis.completed", "modelVersionId": vid, "openQuestions": len(res.questions)},
@@ -225,6 +228,7 @@ async def analyse_sketch(
         "modelVersionId": vid,
         "model": res.draft_model.model_dump(),
         "questions": [q.model_dump() for q in res.questions],
+        "aiModel": res.vlm_raw.get("model", "unknown"),
     }
 
 
@@ -258,7 +262,7 @@ def solve_model_endpoint(
     out.model.id = new_vid
     _VERSIONS[new_vid] = out.model
     _PROJECTS[stored.projectId]["currentVersionId"] = new_vid
-    qs = generate_questions(out.model)
+    qs = generate_questions(out.model, answered_kinds=_ANSWERED.get(out.model.projectId, set()))
     _QUESTIONS[stored.projectId] = qs
     return {
         "modelVersionId": new_vid,
@@ -289,17 +293,28 @@ def answer_question(
     if not proj.get("currentVersionId"):
         raise HTTPException(status_code=404, detail="Model not found")
     hm = _VERSIONS[proj["currentVersionId"]]
+    if req.model is not None:
+        if req.model.projectId != project_id:
+            raise HTTPException(status_code=403, detail="Project mismatch")
+        hm = req.model
     qs = _QUESTIONS.get(project_id, [])
     target_q = next((q for q in qs if q.id == question_id), None)
     if not target_q:
         raise HTTPException(status_code=404, detail="Question not found")
 
-    updated = apply_question_answer(hm, target_q, req.value, skip=req.skip)
+    try:
+        updated = apply_question_answer(hm, target_q, req.value, skip=req.skip)
+    except (ValueError, TypeError, IndexError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc) or "Could not read that answer") from exc
     new_vid = f"hm_{uuid.uuid4().hex[:8]}"
     updated.id = new_vid
     _VERSIONS[new_vid] = updated
     proj["currentVersionId"] = new_vid
-    new_qs = generate_questions(updated)
+    done = _ANSWERED.setdefault(project_id, set())
+    done.add(target_q.kind)
+    done.update(f"{target_q.kind}:{t.split(':', 1)[-1]}" for t in target_q.targets)
+    done.update(f"el:{t.split(':', 1)[-1]}" for t in target_q.targets if target_q.kind == "element_type")
+    new_qs = generate_questions(updated, answered_kinds=done)
     _QUESTIONS[project_id] = new_qs
     return {
         "modelVersionId": new_vid,
@@ -309,14 +324,19 @@ def answer_question(
 
 
 @app.get("/v1/models/{version_id}/exports/dxf")
+@app.post("/v1/models/{version_id}/exports/dxf")
 def export_dxf(
     version_id: str,
     user_id: Annotated[str, Depends(get_current_user)],
+    body: HouseModel | None = None,
 ) -> Response:
-    hm = _VERSIONS.get(version_id)
-    if not hm:
+    stored = _VERSIONS.get(version_id)
+    if not stored:
         raise HTTPException(status_code=404, detail="Model version not found")
-    _assert_project_owner(hm.projectId, user_id)
+    _assert_project_owner(stored.projectId, user_id)
+    if body is not None and body.projectId != stored.projectId:
+        raise HTTPException(status_code=403, detail="Project mismatch")
+    hm = body or stored
     dxf_bytes = export_house_model_to_dxf(hm)
     return Response(
         content=dxf_bytes,
