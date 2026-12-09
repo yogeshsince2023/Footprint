@@ -1,6 +1,6 @@
 # TEST_REPORT.md
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-09_
 
 ## Status
 Core unit and integration tests passing across JS/TS (`@sketchforge/schema`, `@sketchforge/materials`, `@sketchforge/geometry`, `@sketchforge/web`) and Python (`packages/schema`, `workers`, `apps/api`, `ml`). Test strategy: `docs/08-TESTING-AND-QUALITY.md`.
@@ -33,6 +33,11 @@ Core unit and integration tests passing across JS/TS (`@sketchforge/schema`, `@s
 | Median time-to-correct (G+1 house) | ≤ 3 min | — |
 
 ## Run history
+
+### Run 2026-12-09 — main (uncommitted rules work)
+- Python: 104 passed (88 before + 15 `test_rules.py` + 1 `test_check_endpoint_and_analyse_findings`), ruff clean. Run with `OPENBLAS_NUM_THREADS=1` when memory is low.
+- Rules on the 10 fixtures: no structural errors. `ROOM_NO_ACCESS` fires on 4 fixtures (02, 04, 08, 10); the shop house is a true finding (living and bedroom have no door to the shop or outside). The other fixtures were not inspected, so the fixtures may be simplified.
+- After closing other apps (memory freed): `pnpm typecheck` 7/7, JS tests 13 passed. Browser check on :3001/:8002: sample sketch analysed, Inspect tab opened, `POST /check` returned 200, no console errors. The findings list stayed empty because offline mode has no room types or doors, so the list itself has not been seen with real findings.
 _(newest first)_
 
 ### Run 2026-12-08 — local — project skills

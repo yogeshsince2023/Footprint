@@ -79,3 +79,18 @@ def test_client_edits_survive_answer_and_dxf():
     edited["projectId"] = "prj_other"
     bad = client.post(f"/v1/projects/{pid}/questions/{q['id']}/answer", json={"value": "3m", "model": edited})
     assert bad.status_code in (403, 404)
+
+
+def test_check_endpoint_and_analyse_findings():
+    client = TestClient(app)
+    pid = client.post("/v1/projects", json={"name": "Check"}).json()["id"]
+    sid = client.post(f"/v1/projects/{pid}/sketches", files={"file": ("p.png", _three_room_png(), "image/png")}).json()["id"]
+    an = client.post(f"/v1/sketches/{sid}/analyse").json()
+    assert isinstance(an["findings"], list)
+
+    r = client.post(f"/v1/models/{an['modelVersionId']}/check", json=an["model"])
+    assert r.status_code == 200
+    assert r.json()["findings"] == an["findings"]
+
+    other = {**an["model"], "projectId": "prj_other"}
+    assert client.post(f"/v1/models/{an['modelVersionId']}/check", json=other).status_code == 403

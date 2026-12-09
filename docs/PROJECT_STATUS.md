@@ -25,6 +25,8 @@ _Last updated: 2026-12-03_
 
 ## Feature status
 
+_2026-12-09: design-rule checker added (backend tested; Inspect-tab UI written but unverified)._
+
 | Feature | Status | Notes |
 |---|---|---|
 | Sketch upload + preprocessing | Implemented (v1) | FastAPI `/v1/projects/{id}/sketches` + S1 OpenCV |

@@ -1,6 +1,6 @@
 # TASK_TRACKER.md
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-09_
 
 Status: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped (say why)
 Phase details: `docs/06-IMPLEMENTATION-ROADMAP.md`
@@ -18,6 +18,9 @@ Phase details: `docs/06-IMPLEMENTATION-ROADMAP.md`
 - [x] `docs/11-HOW-TO-TEST-NOW.md` — 2026-12-03
 
 - [x] Project skills: floorplan-vectorize, housemodel-3d, bim-export, blender-render (scripts tested, eval cases written) — 2026-12-08
+- [x] Design-rule checker `rules.py` + 15 tests, `POST /v1/models/{id}/check`, `findings` on analyse (D19) — 2026-12-09
+- [x] Inspect tab shows design checks (`page.tsx`, `Inspector.tsx`): typechecked, endpoint call verified in browser; list not yet seen with real findings — 2026-12-09
+- [x] Reviewed 12 third-party repos, decision D20 — 2026-12-09
 
 ## Ongoing
 - [~] P0 Discovery: owner to answer open decisions in `PROJECT_STATUS.md`

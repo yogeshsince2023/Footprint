@@ -5,6 +5,13 @@ import type { Point2D } from "@sketchforge/schema";
 import { useModelStore } from "@/store/modelStore";
 import { formatLength } from "@/lib/units";
 
+export interface Finding {
+  code: string;
+  severity: "error" | "warning";
+  message: string;
+  targets: string[];
+}
+
 function areaM2(poly: Point2D[]): number {
   let a = 0;
   for (let i = 0; i < poly.length; i++) {
@@ -42,7 +49,7 @@ function Provenance({ source, confidence }: { source?: string; confidence?: numb
   );
 }
 
-export function Inspector() {
+export function Inspector({ findings = [] }: { findings?: Finding[] }) {
   const { model, selectedId, selectElement, toggleLock, deleteElement, renameRoom } = useModelStore();
   const units = model?.displayUnits ?? "ft_in";
   const wall = model?.walls.find((w) => w.id === selectedId);
@@ -158,6 +165,28 @@ export function Inspector() {
           {rooms.length === 0 && <li className="text-sm text-ink-3">No closed rooms found yet.</li>}
         </ul>
       </section>
+
+      {findings.length > 0 && (
+        <section>
+          <h3 className="mb-2 font-mono text-[10px] tracking-wider text-ink-3 uppercase">
+            Design checks · {findings.length}
+          </h3>
+          <ul className="flex flex-col gap-1.5">
+            {findings.map((f, i) => (
+              <li key={`${f.code}-${i}`}>
+                <button
+                  onClick={() => f.targets[0] && selectElement(f.targets[0])}
+                  className={`w-full rounded border-l-2 bg-sheet/60 px-2 py-1.5 text-left text-xs text-ink-2 hover:bg-paper-2 ${
+                    f.severity === "error" ? "border-bad" : "border-warn"
+                  }`}
+                >
+                  {f.message}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="grid grid-cols-3 gap-2 text-center">
         {[

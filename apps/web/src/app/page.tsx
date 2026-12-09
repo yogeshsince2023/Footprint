@@ -22,7 +22,7 @@ import { useModelStore, type EditorTool } from "@/store/modelStore";
 import { Plan2DCanvas } from "@/components/Plan2DCanvas";
 import { Viewport3D } from "@/components/Viewport3D";
 import { QuestionPanel, type QuestionItem } from "@/components/QuestionPanel";
-import { Inspector } from "@/components/Inspector";
+import { Inspector, type Finding } from "@/components/Inspector";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const SAMPLE_SKETCH = "/samples/hand-2bhk.jpg";
@@ -166,6 +166,7 @@ export default function StudioPage() {
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
   const [answered, setAnswered] = useState(0);
   const [aiModel, setAiModel] = useState<string | null>(null);
+  const [findings, setFindings] = useState<Finding[]>([]);
   const [sketchUrl, setSketchUrl] = useState<string | null>(null);
   const [view, setView] = useState<View>("split");
   const [tab, setTab] = useState<Tab>("questions");
@@ -280,6 +281,24 @@ export default function StudioPage() {
       setBusy(false);
     }
   };
+
+  // Design checks (door access, room sizes, overlaps) re-run a moment after any model change.
+  useEffect(() => {
+    if (!model || !projectId) return;
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`${API_URL}/v1/models/${model.id}/check`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(model),
+        });
+        if (res.ok) setFindings((await res.json()).findings ?? []);
+      } catch {
+        /* checks are advice; ignore network errors */
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [model, projectId]);
 
   const resolve = async () => {
     if (!model || !projectId) return;
@@ -629,7 +648,7 @@ export default function StudioPage() {
                   This is a finished demo model, so there is nothing to ask. Upload a sketch to see the question flow.
                 </p>
               ))}
-            {tab === "inspect" && <Inspector />}
+            {tab === "inspect" && <Inspector findings={findings} />}
             {tab === "style" && (
               <div className="flex flex-col gap-6 p-5">
                 <section>

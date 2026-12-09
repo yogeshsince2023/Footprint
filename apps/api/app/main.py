@@ -23,6 +23,7 @@ from sketchforge_schema.models import HouseModel
 from sketchforge_workers.dxf_export import export_house_model_to_dxf
 from sketchforge_workers.pipeline import run_sketch_pipeline
 from sketchforge_workers.questions import Question, apply_question_answer, generate_questions
+from sketchforge_workers.rules import check_house_model
 from sketchforge_workers.solver import solve_house_model
 from sketchforge_workers.vlm import OFFLINE_RESULT, AnthropicVisionLLM, MockVisionLLM, VisionLLM
 
@@ -229,6 +230,7 @@ async def analyse_sketch(
         "model": res.draft_model.model_dump(),
         "questions": [q.model_dump() for q in res.questions],
         "aiModel": res.vlm_raw.get("model", "unknown"),
+        "findings": [f.model_dump() for f in check_house_model(res.draft_model)],
     }
 
 
@@ -321,6 +323,21 @@ def answer_question(
         "model": updated.model_dump(),
         "questions": [q.model_dump() for q in new_qs],
     }
+
+
+@app.post("/v1/models/{version_id}/check")
+def check_model(
+    version_id: str,
+    user_id: Annotated[str, Depends(get_current_user)],
+    body: HouseModel | None = None,
+) -> dict[str, Any]:
+    stored = _VERSIONS.get(version_id)
+    if not stored:
+        raise HTTPException(status_code=404, detail="Model version not found")
+    _assert_project_owner(stored.projectId, user_id)
+    if body is not None and body.projectId != stored.projectId:
+        raise HTTPException(status_code=403, detail="Project mismatch")
+    return {"findings": [f.model_dump() for f in check_house_model(body or stored)]}
 
 
 @app.get("/v1/models/{version_id}/exports/dxf")
