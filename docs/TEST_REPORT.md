@@ -34,6 +34,11 @@ Core unit and integration tests passing across JS/TS (`@sketchforge/schema`, `@s
 
 ## Run history
 
+### Run 2026-12-09 — skill `sketch-to-3d`
+- `check_model.py`: 10 fixtures OK as before; hand-sketch model rc=0 with 2 `ROOM_NO_ACCESS` findings (the sketch draws no door to Kitchen or Bed 2).
+- `build_viewer.mjs` on `04-g1-duplex` and a model Claude wrote from `hand-2bhk.jpg` (4 rooms, 26x28 ft clear, matches the written sizes): loads with no console errors; cutaway toggle, Play intro, sun slider (shadows lengthen and fall east at 16:00), Walk from the front door through the doorway and stopping at walls all worked in the in-app browser. Intro timing was not measured frame by frame.
+- Not tested: the skill's trigger/evals (`claude plugin eval`), messy sketches, mouse look (pointer lock is blocked in the test browser), other browsers, Safari/mobile.
+
 ### Run 2026-12-09 — main (uncommitted rules work)
 - Python: 104 passed (88 before + 15 `test_rules.py` + 1 `test_check_endpoint_and_analyse_findings`), ruff clean. Run with `OPENBLAS_NUM_THREADS=1` when memory is low.
 - Rules on the 10 fixtures: no structural errors. `ROOM_NO_ACCESS` fires on 4 fixtures (02, 04, 08, 10); the shop house is a true finding (living and bedroom have no door to the shop or outside). The other fixtures were not inspected, so the fixtures may be simplified.

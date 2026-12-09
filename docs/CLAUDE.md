@@ -2,6 +2,8 @@
 
 Working name: **SketchForge 3D** (rename freely). A web app for architects: upload a photo of a hand sketch (floor plan, single-line or double-line, optionally an elevation) → the system analyses walls, rooms, doors, windows and labels → shows a draft → asks for dimensions and other missing facts → builds a dimension-correct, editable, photoreal 3D house → customise → export.
 
+**Main interface (since 2026-12-09, D21):** the Claude Code skill `.claude/skills/sketch-to-3d`. The web app in `apps/web` and `apps/api` still works but is paused.
+
 ## Mandatory documentation rules
 
 Before every major context compaction, ensure that the following project documentation is updated:

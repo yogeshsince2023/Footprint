@@ -25,6 +25,8 @@ _Last updated: 2026-12-03_
 
 ## Feature status
 
+_2026-12-09: main entry point is now the Claude Code skill `sketch-to-3d` (D21). Web app and API are paused but kept._
+
 _2026-12-09: design-rule checker added (backend tested; Inspect-tab UI written but unverified)._
 
 | Feature | Status | Notes |

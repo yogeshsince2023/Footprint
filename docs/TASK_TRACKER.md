@@ -21,11 +21,19 @@ Phase details: `docs/06-IMPLEMENTATION-ROADMAP.md`
 - [x] Design-rule checker `rules.py` + 15 tests, `POST /v1/models/{id}/check`, `findings` on analyse (D19) — 2026-12-09
 - [x] Inspect tab shows design checks (`page.tsx`, `Inspector.tsx`): typechecked, endpoint call verified in browser; list not yet seen with real findings — 2026-12-09
 - [x] Reviewed 12 third-party repos, decision D20 — 2026-12-09
+- [x] Skill `sketch-to-3d`: intake + prompt rewrite, model advice, `check_model.py`, `build_viewer.mjs` (orbit, cutaway, intro, Walk, sun slider), prompt kit, quickref (D21) — 2026-12-09
 
 ## Ongoing
 - [~] P0 Discovery: owner to answer open decisions in `PROJECT_STATUS.md`
 
 ## Pending
+
+### Skill sketch-to-3d next
+- [ ] Site features in schema + viewer: pool, driveway, patio, fence, trees, lawn zones
+- [ ] Furniture with real sizes and the 20-second guided Tour
+- [ ] Measured sun hours per room / pool (today: Claude estimates in words)
+- [ ] Run the skill on 5+ real messy sketches and record accuracy; add `evals/` for it
+- [ ] Door/window leaves and glass materials look plain in the viewer; improve
 
 ### V2 — Stage 0 Safety (see `docs/10-V2-PLAN.md` §6)
 - [x] F23 Commit everything to git (local; remote push pending user repo URL)
