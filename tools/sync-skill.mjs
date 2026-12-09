@@ -42,7 +42,8 @@ const { build } = await import(pathToFileURL(path.join(root, "node_modules/.pnpm
 const entry = path.join(root, "packages/geometry/.viewer-core-entry.mjs");
 fs.writeFileSync(entry, 'export { buildScene } from "./src/index.ts";\nexport { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";\n');
 try {
-  const out = await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node", target: "node18", write: false, minify: true, legalComments: "none", logLevel: "error" });
+  const alias = { "@sketchforge/materials": path.join(root, "packages/materials/src/index.ts"), "@sketchforge/schema": path.join(root, "packages/schema/src/index.ts") }; // sources, so no prior build is needed
+  const out = await build({ alias, entryPoints: [entry], bundle: true, format: "esm", platform: "node", target: "node18", write: false, minify: true, legalComments: "none", logLevel: "error" });
   put(path.join(vendor, "viewer_core.mjs"), out.outputFiles[0].contents);
 } finally { fs.rmSync(entry, { force: true }); }
 void req;
