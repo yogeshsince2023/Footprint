@@ -74,3 +74,12 @@ test("lot features have bounded footprints in plan coordinates", () => {
   assert.throws(() => siteFromBrief(hand, { ...site, driveway: [0, 0, 1500, 2000] }), /overlaps/);
   assert.throws(() => siteFromBrief(hand, { ...site, patio: [0, 10000, 1200, 14000] }), /outside/);
 });
+test("bundled browser runtime includes every THREE symbol used by the viewer", () => {
+  const bundle = fs.readFileSync(fileURLToPath(new URL("./vendor/browser.js", import.meta.url)), "utf8");
+  const scripts = ["build_viewer.mjs", "finishes.js", "framing.js", "studio_view.mjs"]
+    .map((name) => fs.readFileSync(fileURLToPath(new URL("./" + name, import.meta.url)), "utf8"))
+    .join("\n");
+  const used = [...new Set([...scripts.matchAll(/THREE\.(\w+)/g)].map((m) => m[1]))].sort();
+  assert.ok(used.includes("CanvasTexture"));
+  for (const name of used) assert.ok(new RegExp(`\\b${name}\\b`).test(bundle), `missing THREE.${name} in vendor/browser.js`);
+});

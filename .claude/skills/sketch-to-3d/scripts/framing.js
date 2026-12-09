@@ -35,7 +35,7 @@ function panel(on){
 $("panel").onclick=()=>panel(!document.body.classList.contains("panel"));
 $("fit").onclick=()=>{
  if(xf)stopXform(); if(tour)stopTour(); if(walking)stopWalk();
- if(intro){intro=null;growers.forEach(o=>o.scale.y=1);furnGroup.visible=$("furn").classList.contains("on");}
+ if(intro){intro=null;growers.forEach(o=>o.scale.y=1);lawn.visible=true;furnGroup.visible=$("furn").classList.contains("on");}
  if(compact.matches)panel(false);
  hl.visible=false;selectedRoom=null;$("roomInfo").style.display="none";
  if($("plan").style.display==="block")showPlan();

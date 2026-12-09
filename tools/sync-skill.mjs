@@ -49,8 +49,8 @@ try {
 } finally { fs.rmSync(entry, { force: true }); }
 // Build a local browser runtime. Only include the Three exports the viewer uses.
 const geometry=path.join(root,"packages/geometry");
-const source=fs.readFileSync(path.join(skill,"scripts/build_viewer.mjs"),"utf8");
-const names=[...new Set([...source.matchAll(/THREE\.(\w+)/g)].map(m=>m[1]))].sort();
+const viewerSources=["build_viewer.mjs","finishes.js","framing.js","studio_view.mjs"].map(f=>fs.readFileSync(path.join(skill,"scripts",f),"utf8")).join("\n");
+const names=[...new Set([...viewerSources.matchAll(/THREE\.(\w+)/g)].map(m=>m[1]))].sort();
 const runtime=await build({
   stdin:{resolveDir:geometry,contents:`export { ${names.join(",")} } from "three";
     export { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
