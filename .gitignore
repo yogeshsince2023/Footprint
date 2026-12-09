@@ -34,3 +34,8 @@ playwright-report/
 test-results/
 coverage/
 debug_out/
+
+# Local-only notes (never pushed)
+PROGRESS.local.md
+docs/PROJECT_STATUS.md
+docs/TASK_TRACKER.md
