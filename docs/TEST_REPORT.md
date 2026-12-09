@@ -34,6 +34,14 @@ Core unit and integration tests passing across JS/TS (`@sketchforge/schema`, `@s
 
 ## Run history
 
+### Run 2026-12-09 — CI on GitHub (commit 511c748), all green
+- Run: https://github.com/yogeshsince2023/Footprint/actions/runs/48238845765
+- Job `sketch-to-3d skill`: installs the skill into a temp folder with `sf.mjs setup`, then `check` and `build` on `examples/hand-2bhk/model.json`, on ubuntu, **macOS** and Windows, each with Python 3.10 and 3.12 (6/6 passed).
+- Job `skill vendored copies are up to date`: `tools/sync-skill.mjs --check` passed (it failed once on a fresh checkout because workspace `dist/` was missing; fixed by aliasing to sources).
+- Python (ruff, pytest) and JS/TS (lint, typecheck, test, build) jobs passed.
+- Local: clean install into a temp dest with a fresh venv, check and build from outside the repo, then the viewer in the in-app browser (Play, Walk, sun slider).
+- Not tested by a human on a Mac: the plugin route (`/plugin marketplace add`); `claude plugin validate .` passes and finds the skill.
+
 ### Run 2026-12-09 — skill `sketch-to-3d`
 - `check_model.py`: 10 fixtures OK as before; hand-sketch model rc=0 with 2 `ROOM_NO_ACCESS` findings (the sketch draws no door to Kitchen or Bed 2).
 - `build_viewer.mjs` on `04-g1-duplex` and a model Claude wrote from `hand-2bhk.jpg` (4 rooms, 26x28 ft clear, matches the written sizes): loads with no console errors; cutaway toggle, Play intro, sun slider (shadows lengthen and fall east at 16:00), Walk from the front door through the doorway and stopping at walls all worked in the in-app browser. Intro timing was not measured frame by frame.
