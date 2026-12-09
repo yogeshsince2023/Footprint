@@ -19,6 +19,7 @@ async def main():
     parser.add_argument("--hour", type=float, default=10)
     parser.add_argument("--june", action="store_true")
     parser.add_argument("--exchange", action="store_true")
+    parser.add_argument("--interior", help="Interior JSON filename beside the GLB")
     args = parser.parse_args()
     source = args.glb.resolve(strict=True)
     params = StdioServerParameters(
@@ -38,6 +39,7 @@ async def main():
                 solar_hour=args.hour,
                 december=not args.june,
                 exchange=args.exchange,
+                interior=args.interior,
             ),
         )
         for block in result.content:

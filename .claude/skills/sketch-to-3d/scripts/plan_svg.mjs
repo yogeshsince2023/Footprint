@@ -21,6 +21,7 @@ export function planSvgs(model, furniture = [], { vastu = null } = {}) {
     const walls = model.walls.filter((w) => w.level === lv.id);
     const rooms = model.rooms.filter((r) => r.level === lv.id);
     const pts = [...walls.flatMap((w) => [w.start, w.end]), ...rooms.flatMap((r) => r.polygon)];
+    if(!pts.length)pts.push([0,0],[1000,1000]);
     const x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0])), y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
     const th = Math.max(...walls.map((w) => w.thickness), 115) / 2, M = 1800;
     const W = x1 - x0 + 2 * M, H = y1 - y0 + 2 * M;
@@ -35,7 +36,13 @@ export function planSvgs(model, furniture = [], { vastu = null } = {}) {
       void xs; void ys; void area;
     }
     for (const it of furniture.filter((i) => roomLevel.get(i.room) === lv.id && i.kind !== "pillow" && i.h > 0.05)) {
-      out.push(`<rect class="furn" x="${X(it.x0 * 1000)}" y="${Y(-it.z0 * 1000)}" width="${f1((it.x1 - it.x0) * 1000)}" height="${f1((it.z1 - it.z0) * 1000)}" fill="#ffffff" fill-opacity="0.65" stroke="#8a8372" stroke-width="12"/>`);
+      out.push(`<rect class="furn" data-owner="${esc(it.room)}" data-item="${furniture.indexOf(it)}" x="${X(it.x0 * 1000)}" y="${Y(-it.z0 * 1000)}" width="${f1((it.x1 - it.x0) * 1000)}" height="${f1((it.z1 - it.z0) * 1000)}" fill="#ffffff" fill-opacity="0.65" stroke="#8a8372" stroke-width="12"><title>${esc(it.kind)}</title></rect>`);
+      if(it.side){
+        const cx=X((it.x0+it.x1)*500),cy=Y(-(it.z0+it.z1)*500);
+        const w=(it.x1-it.x0)*1000,h=(it.z1-it.z0)*1000;
+        const size=Math.min(fs*.65,Math.max(w,h)/(it.kind.length*.72),Math.min(w,h)*.42);
+        out.push(`<text class="piece-label" pointer-events="none" transform="translate(${cx},${cy}) rotate(${h>w?-90:0})" font-size="${size}" font-family="system-ui" fill="#5a5042" dominant-baseline="central" text-anchor="middle">${esc(it.kind)}</text>`);
+      }
     }
     for (const w of walls) out.push(`<line x1="${X(w.start[0])}" y1="${Y(w.start[1])}" x2="${X(w.end[0])}" y2="${Y(w.end[1])}" stroke="#2b2b2b" stroke-width="${w.thickness}" stroke-linecap="square"/>`);
     const wallIds = new Set(walls.map((w) => w.id));
@@ -68,6 +75,7 @@ export function planSvgs(model, furniture = [], { vastu = null } = {}) {
     out.push(`<g stroke="#555" stroke-width="12" fill="#555" font-family="system-ui,sans-serif" font-size="${fs * 0.9}" text-anchor="middle">` +
       `<line x1="${X(x0 - th)}" y1="${oy}" x2="${X(x1 + th)}" y2="${oy}" fill="none"/><text class="dim" x="${X((x0 + x1) / 2)}" y="${Number(oy) + fs * 1.3}" stroke="none">${f1(dw)} m</text>` +
       `<line x1="${ox}" y1="${Y(y1 + th)}" x2="${ox}" y2="${Y(y0 - th)}" fill="none"/><text class="dim" transform="translate(${Number(ox) - fs * 0.5},${Y((y0 + y1) / 2)}) rotate(-90)" stroke="none">${f1(dh)} m</text></g>`);
+    if(vastu && !vastu.north_known) out.push(`<text x="${M}" y="620" font-family="system-ui" font-size="${fs*.75}" fill="#755125">Vastu provisional · north assumed</text>`);
     const a = ((model.north?.angle ?? 0) * Math.PI) / 180, nx = Math.sin(a), ny = -Math.cos(a), nc = [W - 900, 900], r = 520;
     out.push(`<g font-family="system-ui,sans-serif" text-anchor="middle"><circle cx="${nc[0]}" cy="${nc[1]}" r="${r}" fill="none" stroke="#555" stroke-width="12"/>` +
       `<line x1="${f1(nc[0] - nx * r * 0.7)}" y1="${f1(nc[1] - ny * r * 0.7)}" x2="${f1(nc[0] + nx * r * 0.9)}" y2="${f1(nc[1] + ny * r * 0.9)}" stroke="#b3261e" stroke-width="40"/>` +

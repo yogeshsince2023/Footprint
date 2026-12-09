@@ -112,3 +112,7 @@ _(newest first)_
 ### 2026-12-09 — Claude Code branch verification
 
 Fresh Windows install into an isolated skills folder registered seven plan commands and passed its self-test. Built the hand example using the installed /plan-design JSON example, sketch, Vastu report and solar export. Chrome verified the initial custom option, linked room details, reset and Transform start/stop. All 20 skill Node tests passed. Repository checks passed with 121 pytest cases, 13 app/package tests, two optional furniture tests, lint, typecheck, build and vendored sync. The Claude CLI validated the plugin with warnings. Live conversational generation and other operating systems were not tested locally.
+
+### 2026-12-09 — offline presentation workflow
+
+The isolated Windows skill install registered /plan-present. The original hand sketch, approved model and local example brief generated three proposals. Node passed 26 tests, optional OpenCV passed three tests, pytest passed 121 with one existing warning, and Ruff and bundle synchronization passed. The browser switched layouts, moved a sofa, undid it, rejected a wall crossing, downloaded SVG and JSON and recorded a playable 1280 × 720 WebM with networking disabled. Cycles generated four room images plus an exterior. Reopening the Blender file verified camera motion. FBX and USDC each reimported with 111 meshes. See [MVP validation](MVP_VALIDATION.md) for assumptions and the scope of local testing.

@@ -7,10 +7,12 @@ description: Turn a hand sketch, floor-plan photo or builder brochure into a dim
 
 You are the vision model. You read the image, talk to the user, write one JSON file (the HouseModel, millimetres), then scripts check it and turn it into a 3D page. The HouseModel is the only source of truth: never build 3D any other way.
 
+For a full design request, follow **commands/plan-present.md** from this skill folder. It takes the confirmed reading through a personalized proposal, interactive furniture editing, optional Vastu alternative, downloadable plans and video. The user can attach a drawing directly in Claude Code. Use the single build command below for a basic preview only.
+
 ## 0. First message of a session: setup advice (once, brief)
 
 Say this once, then move on:
-- **Model:** reading a sketch is the hardest step and needs strong vision. Ask the user to run `/model` and pick the most capable model available (today Opus 5.5 or Fable 5.2). A smaller model is fine for later edits. If the current model is already that, say nothing.
+- **Model:** reading a sketch is the hardest step and needs strong vision. For difficult drawings suggest a capable vision model available under `/model`. A smaller model is fine for later edits. If the current model is already that, say nothing.
 - **Effort:** high for the first read of a sketch; lower is fine for small edits.
 - **Needs on the machine:** Node 18+ and Python 3.10+ (macOS: `brew install python@3.12`). If the first `check` fails with "Python env missing", run `node <skill-dir>/scripts/sf.mjs setup --here` yourself; it creates the skill's own Python env and self-tests. `<skill-dir>` is this skill's folder (shown as the base directory when the skill loads).
 - **Allow:** the user may need to approve Bash for `node` once.
@@ -71,7 +73,7 @@ When the user asks for an interior proposal or revisions, follow `commands/plan-
 
 Use **2D plan** to switch floors and select a room. Click a visible floor in 3D to locate it on the plan. Compare Warm modern, Minimal white and Classic traditional. These are design suggestions. **Original** resets the finishes.
 
-For **Transform**, add `--sketch "<path to PNG or JPEG>"` to the build when available. Otherwise the animation opens with the generated plan. **Record video** runs the 26-second sequence and offers a silent WebM download in supported browsers. The viewer loads Three.js from a CDN.
+For **Transform**, add `--sketch "<path to PNG or JPEG>"` to the build when available. Otherwise the animation opens with the generated plan. **Record video** runs the 26-second sequence and offers a silent WebM download in supported browsers. The generated viewer embeds Three.js and works offline.
 
 For a requested Vastu review, follow /plan-vastu and confirm north first. Run the normal model check separately. Generate the report with `node <skill-dir>/scripts/sf.mjs check out/<name>.json --vastu --report out/<name>.vastu.json` and append `--vastu-json out/<name>.vastu.json` to the build. Regenerate the report whenever the model changes.
 
@@ -90,4 +92,4 @@ Review the candidates against the sketch. Save confirmed items as a JSON array, 
 
 ## Not built yet (say so instead of faking it)
 
-Custom plot boundaries, automatic landscaping extraction and reliable recognition of arbitrary hand-drawn furniture remain open. Site extras are illustrative.
+Only rectangular custom plots and manually confirmed outdoor features are supported. Furniture detection needs human review. A single room-use swap cannot validate building services or guarantee a better layout.

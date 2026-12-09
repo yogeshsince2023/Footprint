@@ -47,5 +47,17 @@ try {
   const out = await build({ alias, entryPoints: [entry], bundle: true, format: "esm", platform: "node", target: "node18", write: false, minify: true, legalComments: "none", logLevel: "error" });
   put(path.join(vendor, "viewer_core.mjs"), out.outputFiles[0].contents);
 } finally { fs.rmSync(entry, { force: true }); }
+// Build a local browser runtime. Only include the Three exports the viewer uses.
+const geometry=path.join(root,"packages/geometry");
+const source=fs.readFileSync(path.join(skill,"scripts/build_viewer.mjs"),"utf8");
+const names=[...new Set([...source.matchAll(/THREE\.(\w+)/g)].map(m=>m[1]))].sort();
+const runtime=await build({
+  stdin:{resolveDir:geometry,contents:`export { ${names.join(",")} } from "three";
+    export { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+    export { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";`},
+  bundle:true,format:"iife",globalName:"THREE",platform:"browser",target:"es2020",write:false,minify:true,legalComments:"inline"
+});
+const license=fs.readFileSync(path.join(geometry,"node_modules/three/LICENSE"),"utf8");
+put(path.join(vendor,"browser.js"),"/*!\n"+license+"\n*/\n"+runtime.outputFiles[0].text.replace(/[ \t]+$/gm,""));
 void req;
 if (stale) { console.error(`${stale} file(s) stale. Run: node tools/sync-skill.mjs`); process.exit(1); }

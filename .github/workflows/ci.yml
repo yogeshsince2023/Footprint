@@ -60,6 +60,9 @@ jobs:
           node "$S" check examples/hand-2bhk/model.json --vastu --report "${{ runner.temp }}/review.json"
           node "$S" build examples/hand-2bhk/model.json "${{ runner.temp }}/example.html" --city Pune --lat 18.5 --vastu-json "${{ runner.temp }}/review.json" --sun-json "${{ runner.temp }}/sun.json"
           test -s "${{ runner.temp }}/sun.json"
+          node "$S" present examples/hand-2bhk/model.json examples/hand-2bhk/sketch.jpg "${{ runner.temp }}/presentation" "${{ runner.temp }}/skills/sketch-to-3d/assets/examples/hand-brief.json"
+          test -s "${{ runner.temp }}/presentation/interior-3.json"
+          test -s "${{ runner.temp }}/presentation/plan-2-floor-1.svg"
           test "$(wc -c < "${{ runner.temp }}/example.html")" -gt 50000
 
   skill-sync:

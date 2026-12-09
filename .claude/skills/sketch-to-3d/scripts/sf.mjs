@@ -75,6 +75,10 @@ function setup(args) {
 
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === "setup") setup(rest);
+else if (cmd === "present") {
+  const {present} = await import("./present.mjs");
+  try { present(rest); } catch(error) { die(error.message); }
+}
 else if (cmd === "check" || cmd === "build") {
   const script = cmd === "check" ? path.join(here, "scripts", "check_model.py") : path.join(here, "scripts", "build_viewer.mjs");
   let r;
@@ -84,4 +88,4 @@ else if (cmd === "check" || cmd === "build") {
     r = run(p, [script, ...rest], { stdio: "inherit" });
   } else r = run(process.execPath, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
-} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);
+} else die("usage: node sf.mjs setup [--dest DIR] [--here] | present <model.json> <image> <new-folder> <brief.json> | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);

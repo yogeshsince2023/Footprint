@@ -24,6 +24,8 @@ def detect(image, model, crops):
         mask = cv2.threshold(
             image[y:bottom, x:right], 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU
         )[1]
+        # Bridge short pen breaks while keeping separate furniture outlines distinct.
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
         contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
         boxes = []
         for contour in contours:

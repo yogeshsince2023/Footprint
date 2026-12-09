@@ -9,7 +9,8 @@ from mathutils import Vector
 
 
 def main():
-    source, folder, lat, north, hour, day, samples, exchange = sys.argv[1:]
+    source, folder, lat, north, hour, day, samples, exchange = sys.argv[1:9]
+    interior = sys.argv[9] if len(sys.argv) > 9 else ""
     out = Path(folder)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=source)
@@ -20,10 +21,17 @@ def main():
     high = Vector([max(p[i] for p in corners) for i in range(3)])
     centre = (low + high) / 2
     radius = max(1, (high - low).length / 2)
+    cameras = []
+    if interior:
+        from interiors import furnish
+
+        cameras = furnish(interior)
     if int(exchange):
         bpy.ops.export_scene.fbx(filepath=str(out / "house.fbx"), bake_anim=False)
         bpy.ops.wm.usd_export(filepath=str(out / "house.usdc"), export_animation=False)
-    bpy.ops.mesh.primitive_plane_add(size=radius * 100, location=(centre.x, centre.y, low.z - 0.002))
+    bpy.ops.mesh.primitive_plane_add(
+        size=radius * 100, location=(centre.x, centre.y, low.z - 0.002)
+    )
     ground = bpy.context.object
     mat = bpy.data.materials.new("Sandstone")
     mat.diffuse_color = (0.36, 0.34, 0.29, 1)
@@ -63,6 +71,11 @@ def main():
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = str(out / "view.png")
     bpy.ops.render.render(write_still=True)
+    for i, room_camera in enumerate(cameras, 1):
+        scene.camera = room_camera
+        scene.render.filepath = str(out / f"room-{i}.png")
+        bpy.ops.render.render(write_still=True)
+    scene.camera = cam
     scene.render.filepath = "//turntable/"
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "house.blend"))
 

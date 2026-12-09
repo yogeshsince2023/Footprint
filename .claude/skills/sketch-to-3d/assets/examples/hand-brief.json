@@ -1,0 +1,44 @@
+{
+  "title": "Courtyard palette · 2BHK",
+  "city": "Pune",
+  "latitude": 18.52,
+  "requirements": "Demonstration only. Compare three arrangements for a family of three, keep both bedrooms and leave the middle of the living room open. Favour washable finishes.",
+  "clearance": 900,
+  "vastu": {"strict": true, "entrance": "E"},
+  "designs": [
+    {
+      "base": "warm-modern", "name": "Clay and linen",
+      "reason": "A north-wall sofa keeps the west entry open. Pale tile ties the kitchen and lounge together.",
+      "preferredSides": {"r_1":"N","r_2":"S","r_3":"W","r_4":"S"},
+      "furnitureColors":{"sofa":"#657D73","wood":"#956C49","wardrobe":"#C1A27C","counter":"#B7B6A7"},
+      "rooms": {
+        "r_1":{"floor":"Sandstone-look tile","floorColor":"#DFCDB6","accentColor":"#B66344","lightColor":"#FFE7C6","notes":"Washable olive upholstery and a slim timber console. Keep the route between doors open."},
+        "r_2":{"floor":"Slip-resistant porcelain","floorColor":"#C7BBA7","accentColor":"#7A877A","lightColor":"#FFF4E3","notes":"Use a wipe-clean splashback and task lighting above both worktops."},
+        "r_3":{"floor":"Light oak laminate","floorColor":"#D2B493","accentColor":"#8FABA0","lightColor":"#FFEBD2","notes":"Soft green behind the bed and dimmable reading lights."},
+        "r_4":{"floor":"Warm oak laminate","floorColor":"#C19773","accentColor":"#995E48","lightColor":"#FFDBB1","notes":"Use a compact bedside table and full-height storage."}
+      }
+    },
+    {
+      "base":"minimal-white","name":"Rain garden","reason":"Turn the lounge toward the east wall and keep a clear strip for play. Cool grey porcelain tolerates wet shoes.",
+      "preferredSides":{"r_1":"E","r_2":"W","r_3":"N","r_4":"E"},
+      "furnitureColors":{"sofa":"#456F7A","wood":"#C4A077","wardrobe":"#E3DED3","counter":"#809A93"},
+      "rooms":{
+        "r_1":{"floor":"Pearl porcelain","floorColor":"#D9DBD7","accentColor":"#69928C","lightColor":"#FFFAEE","notes":"Blue-green sofa with washable covers. Keep the centre free of loose rugs."},
+        "r_2":{"floor":"Speckled grey tile","floorColor":"#BFC3C1","accentColor":"#79908C","lightColor":"#FFFDF4","notes":"Pale green cabinets and sealed worktops resist splashes."},
+        "r_3":{"floor":"Ash laminate","floorColor":"#DED1BE","accentColor":"#8DABBA","lightColor":"#FFEED5","notes":"Use light-filtering blinds if a window is added."},
+        "r_4":{"floor":"Bleached oak","floorColor":"#E8DAC4","accentColor":"#789785","lightColor":"#FFE4C2","notes":"Use a quiet sage wall with warm bedside lights."}
+      }
+    },
+    {
+      "base":"classic-traditional","name":"Walnut and indigo","reason":"A south-facing seating arrangement and deeper timber tones for evening use. Use durable tile in shared spaces.",
+      "preferredSides":{"r_1":"S","r_2":"N","r_3":"E","r_4":"W"},
+      "furnitureColors":{"sofa":"#344B68","wood":"#70482D","wardrobe":"#835D45","counter":"#A18A6C"},
+      "rooms":{
+        "r_1":{"floor":"Ivory vitrified tile","floorColor":"#E9D9BA","accentColor":"#405977","lightColor":"#FFD6AE","notes":"Indigo upholstery and warm wall lighting balance dark walnut."},
+        "r_2":{"floor":"Terracotta-look porcelain","floorColor":"#BF8D6B","accentColor":"#9A654B","lightColor":"#FFEACB","notes":"Use brighter task lights over the counter and washable grout."},
+        "r_3":{"floor":"Honey oak","floorColor":"#C79462","accentColor":"#A67855","lightColor":"#FFDCB4","notes":"Use warm bedside lights and closed storage."},
+        "r_4":{"floor":"Walnut laminate","floorColor":"#926C4F","accentColor":"#4C617A","lightColor":"#FFD7B0","notes":"A low-glare reading light offsets the dark headboard wall."}
+      }
+    }
+  ]
+}

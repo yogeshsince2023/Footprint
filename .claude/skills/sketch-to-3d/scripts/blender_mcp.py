@@ -20,6 +20,7 @@ def render_house(
     december: bool = True,
     exchange: bool = False,
     samples: int = 16,
+    interior: str | None = None,
 ) -> list[str]:
     """Render a GLB with Blender Cycles, save an animated .blend, optionally export FBX and USD.
     Pass filenames relative to the configured directory. North is clockwise from plan up.
@@ -36,6 +37,12 @@ def render_house(
         and 1 <= samples <= 256
     ):
         raise ValueError("Invalid latitude, north, solar time or sample count")
+    details = ""
+    if interior:
+        candidate = (root / interior).resolve(strict=True)
+        if candidate.parent != root or candidate.suffix.lower() != ".json":
+            raise ValueError("Interior JSON must be in the render root")
+        details = str(candidate)
     out.mkdir()
     with (out / "render.log").open("w", encoding="utf8") as log:
         process = subprocess.run(
@@ -51,6 +58,7 @@ def render_house(
                 str(355 if december else 172),
                 str(samples),
                 str(int(exchange)),
+                details,
             ],
             stdin=subprocess.DEVNULL,
             stdout=log,
@@ -63,7 +71,7 @@ def render_house(
         not (out / f).is_file() or not (out / f).stat().st_size for f in expected
     ):
         raise RuntimeError(f"Blender failed. See {out / 'render.log'}")
-    return [str(out / f) for f in expected]
+    return [str(out / f) for f in expected] + [str(f) for f in sorted(out.glob("room-*.png"))]
 
 
 if __name__ == "__main__":

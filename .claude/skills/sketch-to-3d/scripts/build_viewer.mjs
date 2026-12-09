@@ -1,4 +1,4 @@
-// HouseModel JSON -> ONE self-contained HTML file (three.js from a CDN, house embedded as a GLB).
+// HouseModel JSON -> ONE self-contained HTML file (bundled Three.js, house embedded as a GLB).
 //   node build_viewer.mjs model.json house.html [--lat 28.6] [--city "Delhi"] [--title "My house"]
 // Needs only Node 18+: the geometry core and three.js are bundled in vendor/viewer_core.mjs (see tools/sync-skill.mjs).
 // Viewer: orbit, roof cutaway, Play/Replay intro, Walk (arrows + mouse, no walking through walls),
@@ -9,9 +9,12 @@
 // Flags: --pool  --no-site (plain lawn)  --no-furniture  --trees N  --sketch <image>  --vastu-json <file>
 import {sunlight, solarVector} from "./sunlight.mjs";
 import {sketchFurniture} from "./sketch_furniture.mjs";
+import path from "node:path";
 import fs from "node:fs";
 import { entryPoint, planSite, planFurniture, planTour } from "./site_plan.mjs";
 import { planConcepts, personalize } from "./concepts.mjs";
+import { siteFromBrief } from "./plot.mjs";
+import { propose, checkLayout, components } from "./layout.mjs";
 import { planSvgs } from "./plan_svg.mjs";
 
 globalThis.FileReader ??= class {
@@ -37,8 +40,9 @@ const { GLTFExporter, buildScene } = await import(new URL("./vendor/viewer_core.
 const building = buildScene(model);
 const glb = await new Promise((res, rej) => new GLTFExporter().parse(building, res, rej, { binary: true }));
 if (has("glb")) fs.writeFileSync(opt("glb"), Buffer.from(glb), {flag:"wx"});
+const brief=has("brief-json")?JSON.parse(fs.readFileSync(opt("brief-json"),"utf8")):{};
 const entry = entryPoint(model);
-const site = has("no-site") ? null : planSite(model, entry, { pool: has("pool"), trees: Number(opt("trees", 6)) });
+const site = has("no-site") ? null : brief.site ? siteFromBrief(model,brief.site) : planSite(model, entry, { pool: has("pool"), trees: Number(opt("trees", 6)) });
 const furniture = has("no-furniture") ? { items: [], notes: [] } : has("furniture-json")
   ? sketchFurniture(model, JSON.parse(fs.readFileSync(opt("furniture-json"), "utf8")))
   : planFurniture(model);
@@ -47,9 +51,34 @@ const assumptions = [!has("lat") && "20° latitude assumed", (!model.north || mo
 if(has("sun-json")) fs.writeFileSync(opt("sun-json"), JSON.stringify({latitude:Number(opt("lat",20)),north:model.north,assumptions,exposure},null,2),{flag:"wx"});
 const tour = planTour(model, entry);
 const defaults = planConcepts(model, furniture.items);
-const design = has("design-json")
-  ? personalize(defaults, JSON.parse(fs.readFileSync(opt("design-json"), "utf8")))
-  : defaults;
+const choices=has("design-json")? JSON.parse(fs.readFileSync(opt("design-json"),"utf8")):null;
+const design=choices?personalize(defaults,choices):defaults;
+
+if(brief.clearance!=null && (!Number.isFinite(brief.clearance)||brief.clearance<600||brief.clearance>2000))throw Error("clearance must be 600–2000 mm");
+const options=design.concepts.map((concept,i)=>{
+ const choice=choices?.[i];
+ const fixed=has("no-furniture")?[]:(has("furniture-json")?JSON.parse(fs.readFileSync(opt("furniture-json"),"utf8")):choice?.layout);
+ const option=fixed!=null?{layout:fixed,notes:[]}:propose(model,i,{...brief,preferredSides:{...brief.preferredSides,...choice?.preferredSides}});
+ const items=checkLayout(model,option.layout);
+ const variant=planConcepts(model,items);
+ const updated=choice?personalize(variant,[choice]).concepts[0]:variant.concepts[i];
+ concept.rooms=updated.rooms;
+ return option;
+});
+if(has("package-dir")){
+ const dir=opt("package-dir");
+ const write=(name,data)=>fs.writeFileSync(path.join(dir,name),typeof data==="string"?data:JSON.stringify(data,null,2),{flag:"wx"});
+ options.forEach((option,i)=>{
+  const items=checkLayout(model,option.layout);
+  const c=design.concepts[i];
+  write("layout-"+(i+1)+".json",option.layout);
+  write("interior-"+(i+1)+".json",{concept:c,rooms:design.rooms,parts:components(items),notes:option.notes});
+  planSvgs(model,items,{vastu}).forEach((level,k)=>write("plan-"+(i+1)+"-floor-"+(k+1)+".svg",level.svg));
+ });
+}
+const studioCode=["sunlight","sketch_furniture","layout","plan_svg","studio_view"].map(name=>
+ fs.readFileSync(new URL("./"+name+".mjs",import.meta.url),"utf8").replace(/^import .*;$/gm,"").replace(/^export /gm,"")).join("\n");
+
 const plans = planSvgs(model, furniture.items, { vastu }).map((p) => ({ level: p.level, name: p.name, svg: p.svg }));
 const cfg = {
   entry, site, furniture: furniture.items, concepts: design.concepts, roomsGeo: design.rooms, plans, vastu, sketch, tour: tour.pts, floorY: (model.levels.find((l) => l.index === 0) ?? model.levels[0]).elevation / 1000,
@@ -81,10 +110,22 @@ button.on{background:#222;color:#fff}
 #ov{pointer-events:none;position:fixed;inset:0;background:#fdfbf5;display:none;align-items:center;justify-content:center;z-index:5}#ov img{max-width:92%;max-height:92%}
 #cap{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;background:#000b;color:#fff;padding:8px 16px;border-radius:20px;display:none}
 #sun input{width:100%}
+#edit{order:-2}#edit summary{cursor:pointer;font-weight:600}#edit select{width:100%;padding:5px;margin-top:6px}
+#moves{border:0;margin:5px 0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+#editNote{font-size:12px;margin:6px 0}#edit button{font-size:12px;padding:5px 7px}
+#plan svg .furn{pointer-events:all;cursor:pointer}#plan svg .furn:hover{fill:#ffda86}
+@media(max-width:720px){#bar{max-width:calc(100% - 46px);top:5px;left:6px;max-height:24vh;overflow:auto}#side{top:auto;bottom:6px;right:6px;width:min(260px,46vw);max-height:45vh}#plan{left:5px;bottom:6px;width:40vw;max-height:45vh}}
 </style></head><body>
 <div id="bar"><b>${cfg.title.replace(/</g, "&lt;")}</b>
 <button id="play">Play</button><button id="cut" class="on">Roof cutaway</button><button id="walk">Walk</button><button id="tour">Tour</button><button id="furn" class="on">Furniture</button><button id="plan2d">2D plan</button><button id="vbtn">Vastu</button><button id="xform">Transform</button><button id="rec">Record video</button><a id="dl" style="display:none;margin-left:6px" download="transformation.webm">Download video</a></div>
-<div id="side"><div id="sun" class="card"><div id="clock">12:00</div><input id="time" type="range" min="6" max="21" step="0.25" value="12">
+<div id="side">
+<details class="card" id="edit" hidden><summary>Refine layout</summary>
+<select id="piece" aria-label="Furniture"></select>
+<fieldset id="moves"><select id="step" aria-label="Move by"><option value="100">10 cm</option><option value="25">2.5 cm</option><option value="500">50 cm</option></select>
+<button data-delta="-1,0" aria-label="Move left">←</button><button data-delta="0,1" aria-label="Move up">↑</button><button data-delta="0,-1" aria-label="Move down">↓</button><button data-delta="1,0" aria-label="Move right">→</button><button id="rotatePiece">Rotate</button></fieldset>
+<div id="editNote" role="status"></div>
+<button id="undoMove">Undo</button> <button id="restoreLayout">Reset</button>
+<button id="saveLayout">Save layout</button> <button id="savePlan">Save SVG</button></details><div id="sun" class="card"><div id="clock">12:00</div><input id="time" type="range" min="6" max="21" step="0.25" value="12">
 <div style="margin-top:6px"><button id="summer" class="on">Summer</button> <button id="winter">Winter</button></div>
 <div id="sunInfo" style="margin-top:6px;color:#555"></div>
 <details id="exposure"><summary style="cursor:pointer;margin-top:8px">Direct sun hours</summary>
@@ -95,12 +136,10 @@ button.on{background:#222;color:#fff}
 <div id="plan" class="card"><div id="planTabs"></div><div id="planSvg"></div></div>
 <div id="ov"><img id="ovImg" alt="original layout"></div><div id="cap"></div>
 <div id="hint">Click to look · arrows move · Esc exits</div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-const CFG = ${JSON.stringify({ exposure, assumptions, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
+${fs.readFileSync(new URL("./vendor/browser.js",import.meta.url),"utf8").replaceAll(/<\/script/gi,"<\\/script")}
+const { OrbitControls, GLTFLoader } = THREE;
+const CFG = ${JSON.stringify({ model, options, exposure, assumptions, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
 const GLB = "${cfg.glb}";
 const $ = (id) => document.getElementById(id);
 
@@ -151,7 +190,7 @@ if (S) {
   slab(S.plot, 0, 0.01, 0x7ea65a);
   if (S.drive) slab(S.drive, 0, 0.025, 0xb9b4a8);
   if (S.patio) slab(S.patio, 0, 0.04, 0xc9b99a);
-  if (S.pool) { const r = S.pool, e = 0.3; slab({ x0: r.x0 - e, x1: r.x1 + e, z0: r.z0 - e, z1: r.z1 + e }, 0, 0.1, 0xe8e2d4); slab(r, 0, 0.09, 0x3aa6c9, siteGroup, mat(0x3aa6c9, 0.1, { metalness: 0.2 })); }
+  if (S.pool) { const r = S.pool, e = 0.3; slab({ x0: r.x0 - e, x1: r.x1 + e, z0: r.z0 - e, z1: r.z1 + e }, 0, 0.1, 0xe8e2d4); slab(r, 0, 0.105, 0x3aa6c9, siteGroup, mat(0x3aa6c9, 0.1, { metalness: 0.2 })); }
   for (const f of S.fence) {
     const dx = f.x1 - f.x0, dz = f.z1 - f.z0, len = Math.hypot(dx, dz);
     const b = new THREE.Mesh(new THREE.BoxGeometry(len, 1.0, 0.04), mat(0xf7f6f2));
@@ -167,11 +206,16 @@ if (S) {
   const px = Math.max(Math.abs(S.plot.x0 - mid.x), Math.abs(S.plot.x1 - mid.x)), pz = Math.max(Math.abs(S.plot.z0 - mid.z), Math.abs(S.plot.z1 - mid.z));
   reach = Math.max(span, Math.hypot(px, pz));
 }
-const furnMeshes = [];
-for (const f of CFG.furniture) {
+const furnMeshes = [], staticSolids=solid.length;
+function mountFurniture(parts) {
+ for(const {o} of furnMeshes){o.geometry.dispose();o.material.dispose();}
+ furnGroup.clear();solid.length=staticSolids;furnMeshes.length=0;
+ $("furn").style.display=parts.length?"":"none";
+ for (const f of parts) {
   const o = slab({ x0: f.x0, x1: f.x1, z0: f.z0, z1: f.z1 }, f.y0 - gy, f.h, f.color, furnGroup, new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.85 }));
-  if (f.h > 0.3) solid.push(o);
+  if (f.h > 0.3 || f.index!=null) solid.push(o);
   furnMeshes.push({ o, f, base: o.position.y - f.h / 2 });
+}
 }
 $("furn").onclick = () => { const on = $("furn").classList.toggle("on"); furnGroup.visible = on; };
 if (!CFG.furniture.length) $("furn").style.display = "none";
@@ -192,12 +236,21 @@ const WOODS = [0x8b6b4a, 0xa77b50];
 function furnColour(it, c) {
   const k = it.kind, o = it.color;
   if (k === "sofa") return c.furn.sofa; if (k === "wardrobe") return c.furn.wardrobe; if (k === "chair") return c.furn.chair;
-  if (k === "counter" && o === 0xe8e4da) return c.furn.counter;
+  if (k === "counter") return c.furn.counter;
   if (["table", "desk", "bed"].includes(k) && WOODS.includes(o)) return c.furn.wood;
   return o;
 }
-let conIdx = -1, conFade = 1, selectedRoom = null;
+let conIdx = -1, conFade = 1, selectedRoom = null, planLevel=0;
+const originalPlans=CFG.plans;
+const studio=(()=>{
+${studioCode}
+return editor({model:CFG.model,options:CFG.options,report:CFG.vastu,$,blocked:()=>!!(xf||intro||tour||walking),refresh:applyConcept,
+ draw(parts,plans){mountFurniture(parts);CFG.plans=plans;}});
+})();
 function applyConcept(i, fade = 1) {
+  studio.show(i);
+  if(i<0){mountFurniture(CFG.furniture);CFG.plans=originalPlans;}
+  if($("plan").style.display==="block")showPlan();
   conIdx = i; conFade = fade; const c = CFG.concepts[i];
   for (const mesh of conGroup.children) { mesh.geometry.dispose(); mesh.material.dispose(); }
   conGroup.clear(); lightGroup.clear(); conGroup.visible = fade >= 0.99;
@@ -214,14 +267,21 @@ function applyConcept(i, fade = 1) {
   if (selectedRoom) updateRoomInfo(selectedRoom);
 }
 $("conBtns").innerHTML = ["Original", ...CFG.concepts.map((c) => c.name)].map((n) => "<button>" + escapeHtml(n) + "</button>").join(" ");
-document.querySelectorAll("#conBtns button").forEach((b, k) => (b.onclick = () => applyConcept(k - 1)));
-applyConcept(CFG.concepts[0]?.id.startsWith("custom-") ? 0 : -1);
+document.querySelectorAll("#conBtns button").forEach((b, k) => (b.onclick = () => {
+ if(xf || walking || intro || tour)return;
+ applyConcept(k - 1);
+}));
+applyConcept(CFG.concepts.length ? 0 : -1);
 
 // 2D plan: one SVG per level, click a room to find it in 3D (and click a floor in 3D to find it in the plan).
-let planLevel = 0;
+
 function showPlan() {
   $("planTabs").innerHTML = CFG.plans.length > 1 ? CFG.plans.map((p, k) => '<button data-k="' + k + '"' + (k === planLevel ? ' class="on"' : "") + ">" + escapeHtml(p.name) + "</button>").join(" ") : "";
   $("planSvg").innerHTML = CFG.plans[planLevel].svg;
+  $("planSvg").querySelectorAll(".furn").forEach(el=>el.onclick=()=>{
+   selectRoom(el.dataset.owner,true);
+   if(conIdx>=0)studio.pick(Number(el.dataset.item));
+  });
   $("planSvg").querySelectorAll(".room").forEach((p) => p.classList.toggle("sel", p.dataset.room === selectedRoom?.id));
   $("planTabs").querySelectorAll("button").forEach((b) => (b.onclick = () => { planLevel = Number(b.dataset.k); showPlan(); }));
   $("planSvg").querySelectorAll(".room").forEach((p) => (p.onclick = () => selectRoom(p.dataset.room, true)));
@@ -356,10 +416,13 @@ function startXform(record) {
   cutters.forEach((o) => (o.visible = false)); $("cut").classList.add("on"); doors.forEach((o) => (o.visible = false));
   $("xform").classList.add("on"); $("xform").textContent = "Stop"; $("dl").style.display = "none";
   if (CFG.concepts.length) applyConcept(conIdx < 0 ? 0 : conIdx, 0);
+  document.querySelectorAll("#conBtns button").forEach(b=>b.disabled=true);
   if (record) startRec();
 }
 function stopXform() {
-  if (!xf) return; hl.visible = !!selectedRoom; xf = null; orbit.enabled = true;
+  if (!xf) return;
+  document.querySelectorAll("#conBtns button").forEach(b=>b.disabled=false);
+  hl.visible = !!selectedRoom; xf = null; orbit.enabled = true;
   growers.forEach((o) => (o.scale.y = 1)); doors.forEach((o) => (o.visible = true));
   for (const m of furnMeshes) { m.o.scale.y = 1; m.o.position.y = m.base + m.f.h / 2; }
   lawn.visible = siteGroup.visible = true; furnGroup.visible = $("furn").classList.contains("on"); applyConcept(conIdx < 0 && CFG.concepts.length ? 0 : conIdx, 1);
@@ -466,6 +529,7 @@ fs.writeFileSync(output, html);
 console.log(`wrote ${output} (${(html.length / 1e6).toFixed(2)} MB, lat ${cfg.lat}, north ${cfg.north}°)`);
 console.log(`concepts: ${design.concepts.map((c) => c.name).join(", ")}; 2D plans: ${plans.length}${vastu ? "; vastu: on" : ""}${sketch ? "; sketch embedded" : ""}`);
 const extras = site ? ["lawn", site.drive && "driveway", site.patio && "patio", site.pool && "pool", site.fence.length && "white fence", site.trees.length && `${site.trees.length} trees`].filter(Boolean).join(", ") : "none (--no-site)";
-console.log(`site extras (defaults, not from the sketch): ${extras}`);
-console.log(`furniture (${has("no-furniture")?"off":has("furniture-json")?"sketch":"suggested"}): ${furniture.items.length} boxes in ${new Set(furniture.items.map((i) => i.room)).size} rooms; tour: ${tour.length.toFixed(1)} m through ${tour.rooms.length} room(s)`);
+console.log(`site extras (${brief.site?"from brief":"suggested defaults"}): ${extras}`);
+console.log(`proposed furniture counts: ${options.map(o=>o.layout.length).join(", ")}`);
+console.log(`original furniture (${has("no-furniture")?"off":has("furniture-json")?"sketch":"suggested"}): ${furniture.items.length} boxes in ${new Set(furniture.items.map((i) => i.room)).size} rooms; tour: ${tour.length.toFixed(1)} m through ${tour.rooms.length} room(s)`);
 for (const n of furniture.notes) console.log(`note: ${n}`);
