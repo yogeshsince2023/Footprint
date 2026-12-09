@@ -22,6 +22,7 @@ Phase details: `docs/06-IMPLEMENTATION-ROADMAP.md`
 - [x] Inspect tab shows design checks (`page.tsx`, `Inspector.tsx`): typechecked, endpoint call verified in browser; list not yet seen with real findings — 2026-12-09
 - [x] Reviewed 12 third-party repos, decision D20 — 2026-12-09
 - [x] Skill `sketch-to-3d`: intake + prompt rewrite, model advice, `check_model.py`, `build_viewer.mjs` (orbit, cutaway, intro, Walk, sun slider), prompt kit, quickref (D21) — 2026-12-09
+- [x] Skill made self-contained + installable: `sf.mjs`, vendored core, plugin manifest, README, example, CI matrix Win/Mac/Linux (D22) — 2026-12-09
 
 ## Ongoing
 - [~] P0 Discovery: owner to answer open decisions in `PROJECT_STATUS.md`

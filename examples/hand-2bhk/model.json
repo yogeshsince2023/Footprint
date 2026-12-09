@@ -1,0 +1,311 @@
+{
+ "schemaVersion": "1.0",
+ "id": "hm_hand_2bhk",
+ "projectId": "prj_hand_2bhk",
+ "region": "IN",
+ "displayUnits": "ft_in",
+ "conventions": {
+  "roomSizes": "clear"
+ },
+ "north": {
+  "angle": 0,
+  "source": "default"
+ },
+ "levels": [
+  {
+   "id": "L0",
+   "name": "Ground Floor",
+   "index": 0,
+   "elevation": 450,
+   "floorToFloor": 3050,
+   "slabThickness": 150,
+   "isRoof": false
+  }
+ ],
+ "walls": [
+  {
+   "id": "w_1",
+   "level": "L0",
+   "start": [
+    0,
+    0
+   ],
+   "end": [
+    8270,
+    0
+   ],
+   "thickness": 230,
+   "kind": "exterior",
+   "source": "ai",
+   "confidence": 0.8
+  },
+  {
+   "id": "w_2",
+   "level": "L0",
+   "start": [
+    8270,
+    0
+   ],
+   "end": [
+    8270,
+    8879
+   ],
+   "thickness": 230,
+   "kind": "exterior",
+   "source": "ai",
+   "confidence": 0.8
+  },
+  {
+   "id": "w_3",
+   "level": "L0",
+   "start": [
+    8270,
+    8879
+   ],
+   "end": [
+    0,
+    8879
+   ],
+   "thickness": 230,
+   "kind": "exterior",
+   "source": "ai",
+   "confidence": 0.8
+  },
+  {
+   "id": "w_4",
+   "level": "L0",
+   "start": [
+    0,
+    8879
+   ],
+   "end": [
+    0,
+    0
+   ],
+   "thickness": 230,
+   "kind": "exterior",
+   "source": "ai",
+   "confidence": 0.8
+  },
+  {
+   "id": "w_5",
+   "level": "L0",
+   "start": [
+    4439.5,
+    0
+   ],
+   "end": [
+    4439.5,
+    8879
+   ],
+   "thickness": 115,
+   "kind": "interior",
+   "source": "ai",
+   "confidence": 0.8
+  },
+  {
+   "id": "w_6",
+   "level": "L0",
+   "start": [
+    0,
+    3220.5
+   ],
+   "end": [
+    4439.5,
+    3220.5
+   ],
+   "thickness": 115,
+   "kind": "interior",
+   "source": "ai",
+   "confidence": 0.8
+  },
+  {
+   "id": "w_7",
+   "level": "L0",
+   "start": [
+    4439.5,
+    4439.5
+   ],
+   "end": [
+    8270,
+    4439.5
+   ],
+   "thickness": 115,
+   "kind": "interior",
+   "source": "ai",
+   "confidence": 0.8
+  }
+ ],
+ "openings": [
+  {
+   "id": "o_1",
+   "wall": "w_5",
+   "kind": "door",
+   "subtype": "single",
+   "offset": 6700,
+   "offsetMode": "absolute",
+   "width": 800,
+   "height": 2100,
+   "sill": 0,
+   "swing": "left_in",
+   "source": "ai",
+   "confidence": 0.7
+  },
+  {
+   "id": "o_2",
+   "wall": "w_4",
+   "kind": "door",
+   "subtype": "single",
+   "offset": 2429,
+   "offsetMode": "absolute",
+   "width": 900,
+   "height": 2100,
+   "sill": 0,
+   "swing": "right_in",
+   "source": "ai",
+   "confidence": 0.3,
+   "tags": [
+    "assumed entrance"
+   ]
+  }
+ ],
+ "rooms": [
+  {
+   "id": "r_1",
+   "level": "L0",
+   "name": "Living",
+   "type": "living",
+   "polygon": [
+    [
+     115,
+     3278
+    ],
+    [
+     4382,
+     3278
+    ],
+    [
+     4382,
+     8764
+    ],
+    [
+     115,
+     8764
+    ]
+   ],
+   "labelText": "LIVING",
+   "source": "ai",
+   "confidence": 0.9
+  },
+  {
+   "id": "r_2",
+   "level": "L0",
+   "name": "Kitchen",
+   "type": "kitchen",
+   "polygon": [
+    [
+     115,
+     115
+    ],
+    [
+     4382,
+     115
+    ],
+    [
+     4382,
+     3163
+    ],
+    [
+     115,
+     3163
+    ]
+   ],
+   "labelText": "KIT",
+   "source": "ai",
+   "confidence": 0.9
+  },
+  {
+   "id": "r_3",
+   "level": "L0",
+   "name": "Bed 2",
+   "type": "bedroom",
+   "polygon": [
+    [
+     4497,
+     115
+    ],
+    [
+     8155,
+     115
+    ],
+    [
+     8155,
+     4382
+    ],
+    [
+     4497,
+     4382
+    ]
+   ],
+   "labelText": "BED 2",
+   "source": "ai",
+   "confidence": 0.9
+  },
+  {
+   "id": "r_4",
+   "level": "L0",
+   "name": "Master Bed",
+   "type": "bedroom",
+   "polygon": [
+    [
+     4497,
+     4497
+    ],
+    [
+     8155,
+     4497
+    ],
+    [
+     8155,
+     8764
+    ],
+    [
+     4497,
+     8764
+    ]
+   ],
+   "labelText": "M.BED",
+   "source": "ai",
+   "confidence": 0.9
+  }
+ ],
+ "roofs": [
+  {
+   "id": "rf_1",
+   "level": "L0",
+   "kind": "flat",
+   "polygon": [
+    [
+     -115,
+     -115
+    ],
+    [
+     8385,
+     -115
+    ],
+    [
+     8385,
+     8994
+    ],
+    [
+     -115,
+     8994
+    ]
+   ],
+   "parapetHeight": 1000
+  }
+ ],
+ "style": {
+  "preset": "contemporary_indian"
+ }
+}

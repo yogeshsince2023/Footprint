@@ -12,8 +12,8 @@ You are the vision model. You read the image, talk to the user, write one JSON f
 Say this once, then move on:
 - **Model:** reading a sketch is the hardest step and needs strong vision. Ask the user to run `/model` and pick the most capable model available (today Opus 5.5 or Fable 5.2). A smaller model is fine for later edits. If the current model is already that, say nothing.
 - **Effort:** high for the first read of a sketch; lower is fine for small edits.
-- **Needs on the machine:** Node + `pnpm install` + `pnpm --filter @sketchforge/geometry build` (once), and the project `.venv` for the checker. If `packages/geometry/dist/index.js` is missing, run the build yourself.
-- **Allow:** the user may need to approve Bash for `node` and `.venv/Scripts/python.exe` once.
+- **Needs on the machine:** Node 18+ and Python 3.10+ (macOS: `brew install python@3.12`). If the first `check` fails with "Python env missing", run `node <skill-dir>/scripts/sf.mjs setup --here` yourself; it creates the skill's own Python env and self-tests. `<skill-dir>` is this skill's folder (shown as the base directory when the skill loads).
+- **Allow:** the user may need to approve Bash for `node` once.
 
 You cannot switch the model yourself. Ask, then continue with what is running.
 
@@ -36,16 +36,16 @@ Look at the image closely (zoom if you can). Then list, in this order, and stop 
 - stairs, balconies, levels, north arrow, scale bar, anything else drawn,
 - **Guessed:** everything you assumed, one line each.
 
-For a hard image, run `.claude/skills/floorplan-vectorize/scripts/debug_sketch.py` for measured wall segments in pixels and use them as hints, not truth.
+For a hard image, if the SketchForge repo is present, `.claude/skills/floorplan-vectorize/scripts/debug_sketch.py` gives measured wall segments in pixels; use them as hints, not truth.
 
 ## 3. Write the model
 
-Copy `tests/fixtures/models/01-1bhk.json` (single storey) or `04-g1-duplex.json` (two storeys) to `out/<name>.json` and edit. Rules in `references/housemodel-quickref.md`. Every element Claude invents gets `"source": "ai"` and a `confidence`; user-stated facts get `"source": "user"`, standard defaults `"default"`.
+Copy `<skill-dir>/assets/templates/single-storey.json` or `two-storey.json` to `out/<name>.json` in the user's working folder and edit. Rules in `references/housemodel-quickref.md`. Every element Claude invents gets `"source": "ai"` and a `confidence`; user-stated facts get `"source": "user"`, standard defaults `"default"`.
 
 Then check it and fix every error before showing anything:
 
 ```
-.venv/Scripts/python.exe .claude/skills/sketch-to-3d/scripts/check_model.py out/<name>.json
+node <skill-dir>/scripts/sf.mjs check out/<name>.json
 ```
 
 Exit 0 = the model is valid. Findings (including `ROOM_NO_ACCESS`, a room with no door) are advice about the drawing and do not fail the run: tell the user in plain words ("Bedroom 2 is 6.1 m², under the usual 7.5") and let them decide; never auto-fix what they locked.
@@ -53,18 +53,18 @@ Exit 0 = the model is valid. Findings (including `ROOM_NO_ACCESS`, a room with n
 ## 4. Build the 3D page
 
 ```
-node .claude/skills/sketch-to-3d/scripts/build_viewer.mjs out/<name>.json out/<name>.html --city "<city>" --lat <latitude> --title "<name>"
+node <skill-dir>/scripts/sf.mjs build out/<name>.json out/<name>.html --city "<city>" --lat <latitude> --title "<name>"
 ```
 
 Open `out/<name>.html` in a browser (serve with `python -m http.server` if `file://` is blocked). It has: orbit and zoom, roof cutaway toggle, **Play/Replay** intro (walls grow from the plan lines, then a slow turn), **Walk** (starts at the front door, arrows move, mouse looks, walls stop you, Esc exits), and a **sun slider 6 am to 9 pm** with Summer/Winter and real shadows. North comes from `north.angle` in the model.
 
-Look at it before reporting. If it is blank, open the browser console; most failures are a missing `dist/` build or a model that fails `check_model.py`.
+Look at it before reporting. If it is blank, open the browser console; most failures are a model that fails `check`.
 
 ## 5. After the build
 
 - Sun report in plain words (which rooms get morning sun, hot afternoon sun): reason from room positions, `north.angle`, window walls and latitude. Say it is an estimate from the model, not a simulation of the neighbours.
 - Home-inspector style review: use the findings from `check_model.py` plus your own read (see the last stage in `references/prompt-kit.md`).
-- Exports: DXF `workers/sketchforge_workers/dxf_export.py`, IFC `bim-export` skill, Blender stills `blender-render` skill.
+- Exports (when the SketchForge repo is present): DXF `workers/sketchforge_workers/dxf_export.py`, IFC `bim-export` skill, Blender stills `blender-render` skill.
 - Fix mistakes by editing the JSON and rebuilding; never edit the HTML.
 
 ## Not built yet (say so instead of faking it)

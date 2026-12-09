@@ -19,6 +19,7 @@ Read in this order the first time. After that, jump to what you need.
 | 08 | `08-TESTING-AND-QUALITY.md` | Test pyramid, golden set, metrics, release gates | Every change |
 | 09 | `09-DEPLOYMENT-SECURITY.md` | Environments, infra, costs, security, privacy, monitoring | Deploy/ops |
 | 10 | `10-V2-PLAN.md` | Audit of V1, all flaws with fixes, pending work, V2 plan, testing, market-ready checklist | Planning V2 / before selling |
+| — | `README.md` | Install (Windows/macOS/Linux) and how to check the skill works | Anyone setting up |
 | — | `.claude/skills/*/SKILL.md` | Project skills for Claude Code: **`sketch-to-3d` (main entry point)**, `floorplan-vectorize`, `housemodel-3d`, `bim-export`, `blender-render` (each with scripts, prior-art repo list, eval cases) | Working on that area with Claude |
 | 11 | `11-HOW-TO-TEST-NOW.md` | Start the servers, try the sample sketch, what to click, known limits | Trying the product locally |
 

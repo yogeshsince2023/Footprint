@@ -1,14 +1,9 @@
 // HouseModel JSON -> ONE self-contained HTML file (three.js from a CDN, house embedded as a GLB).
-//   pnpm --filter @sketchforge/geometry build      (once)
-//   node .claude/skills/sketch-to-3d/scripts/build_viewer.mjs model.json house.html [--lat 28.6] [--city "Delhi"] [--title "My house"]
+//   node build_viewer.mjs model.json house.html [--lat 28.6] [--city "Delhi"] [--title "My house"]
+// Needs only Node 18+: the geometry core and three.js are bundled in vendor/viewer_core.mjs (see tools/sync-skill.mjs).
 // Viewer: orbit, roof cutaway, Play/Replay intro, Walk (arrows + mouse, no walking through walls),
 // sun slider 6am-9pm with Summer/Winter and real shadows. North comes from model.north.angle (deg clockwise from plan +y).
 import fs from "node:fs";
-import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
-
-const geometryPkg = new URL("../../../../packages/geometry/package.json", import.meta.url);
-const require = createRequire(geometryPkg);
 
 globalThis.FileReader ??= class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then((b) => { this.result = b; this.onloadend?.(); }); }
@@ -21,8 +16,7 @@ const [input, output] = args.filter((a, i) => !a.startsWith("--") && !args[i - 1
 if (!input || !output) { console.error('usage: node build_viewer.mjs <model.json> <out.html> [--lat 28.6] [--city "Delhi"] [--title "..."]'); process.exit(2); }
 
 const model = JSON.parse(fs.readFileSync(input, "utf8"));
-const { GLTFExporter } = await import(pathToFileURL(require.resolve("three/examples/jsm/exporters/GLTFExporter.js")).href);
-const { buildScene } = await import(new URL("../../../../packages/geometry/dist/index.js", import.meta.url).href);
+const { GLTFExporter, buildScene } = await import(new URL("./vendor/viewer_core.mjs", import.meta.url).href);
 
 const glb = await new Promise((res, rej) => new GLTFExporter().parse(buildScene(model), res, rej, { binary: true }));
 // Walk start: 1.4 m outside the first ground-floor door on an exterior wall, facing it (three coords: x, -plan y).

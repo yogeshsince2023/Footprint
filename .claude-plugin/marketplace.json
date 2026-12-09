@@ -1,0 +1,12 @@
+{
+  "name": "footprint",
+  "owner": { "name": "Yogesh Taparia" },
+  "description": "Footprint: sketch-to-3d house skills for Claude Code.",
+  "plugins": [
+    {
+      "name": "sketch-to-3d",
+      "source": "./",
+      "description": "Sketch or floor-plan photo to a dimension-correct 3D house, in Claude Code."
+    }
+  ]
+}

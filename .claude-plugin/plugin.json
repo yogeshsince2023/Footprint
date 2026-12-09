@@ -1,0 +1,9 @@
+{
+  "name": "sketch-to-3d",
+  "version": "0.1.0",
+  "description": "Turn a floor-plan sketch or brochure into a dimension-correct 3D house inside Claude Code, with a walk-through and sun/shadow viewer.",
+  "author": { "name": "Yogesh Taparia" },
+  "repository": "https://github.com/yogeshsince2023/Footprint",
+  "license": "UNLICENSED",
+  "skills": "./.claude/skills/sketch-to-3d"
+}

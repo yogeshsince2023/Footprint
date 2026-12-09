@@ -1,11 +1,16 @@
 """Validate a HouseModel JSON and run the design-rule checks. Exit 1 on errors.
 
-    .venv/Scripts/python.exe .claude/skills/sketch-to-3d/scripts/check_model.py model.json
+    python3 check_model.py model.json        (Windows: python check_model.py model.json)
+
+Needs Python 3.10+ with `pydantic` and `jsonschema`; everything else is vendored next to this file.
 """
 from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "vendor"))
 
 from sketchforge_schema.models import HouseModel
 from sketchforge_schema.validate import validate_house_model

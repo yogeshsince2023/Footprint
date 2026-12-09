@@ -9,8 +9,8 @@ Truth is `packages/schema/housemodel.schema.json`; `check_model.py` enforces it 
 - **Rooms:** `{id, level, name, type, polygon (clear interior), boundaryWalls, labelText}`. Types: bedroom, kitchen, living, dining, toilet, bath, wc, puja, store, utility, passage, lobby, balcony, sitout, porch, parking, staircase, duct, study, shop, unknown.
 - **Levels:** `{id, name, index, elevation, floorToFloor, slabThickness, isRoof}`. Ground: elevation 450, floorToFloor 3050, slab 150 (India defaults; 2700-3050 is normal).
 - **Roofs:** `[{id, level, kind:"flat", polygon (outer edge, 115 past the wall centre), parapetHeight:1000}]` on the top level.
-- **Stairs** (multi-storey): see `04-g1-duplex.json`.
-- **Style:** `{"preset":"contemporary_indian"}`; other presets in `packages/materials/manifest.json`.
+- **Stairs** (multi-storey): see `assets/templates/two-storey.json` (it has a staircase and two levels).
+- **Style:** `{"preset":"contemporary_indian"}`; presets: `contemporary_indian`, `modern`, `minimal_white`, `traditional`, `kerala`, `mediterranean`, `industrial`.
 - **North:** `"north": {"angle": 0, "source": "default"}`, degrees clockwise from plan +y. Use `"source":"sketch"` only if drawn.
 - **Provenance:** element `source` is `ai | user | default | solver`: facts the user stated are `user`, things you read or assume from the image are `ai` with `confidence` 0-1, standard defaults are `default`. (`ocr` is only valid on Dimension entries.) Never set `locked` yourself.
 - Every id is unique and every `wall`/`level` reference must exist.

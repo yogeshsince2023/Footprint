@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// One cross-platform entry point (Windows, macOS, Linux). Needs Node 18+ and Python 3.10+.
+//   node sf.mjs setup [--dest <skills-dir>] [--here] [--self-test]   install the skill and its Python env
+//   node sf.mjs check <model.json>                                   validate + design-rule findings
+//   node sf.mjs build <model.json> <out.html> [--city X --lat N --title T]
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const win = process.platform === "win32";
+const venvPy = (dir) => path.join(dir, ".venv", win ? "Scripts" : "bin", win ? "python.exe" : "python");
+const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: "utf8", ...opts });
+const die = (msg, code = 1) => { console.error(msg); process.exit(code); };
+
+function pyVersion(cmd, pre = []) {
+  const r = run(cmd, [...pre, "-c", "import sys;print('%d.%d' % sys.version_info[:2])"]);
+  if (r.status !== 0) return null;
+  const [maj, min] = r.stdout.trim().split(".").map(Number);
+  return maj === 3 && min >= 10 ? { cmd, pre, ver: r.stdout.trim() } : null;
+}
+function findPython() {
+  const candidates = [["python3", []], ["python", []], ["py", ["-3"]], ["python3.13", []], ["python3.12", []], ["python3.11", []], ["python3.10", []]];
+  for (const [c, pre] of candidates) { const p = pyVersion(c, pre); if (p) return p; }
+  return null;
+}
+
+function setup(args) {
+  const major = Number(process.versions.node.split(".")[0]);
+  if (major < 18) die(`Node ${process.versions.node} is too old. Install Node 18 or newer (https://nodejs.org).`);
+  const destIdx = args.indexOf("--dest");
+  const skillsDir = destIdx >= 0 ? path.resolve(args[destIdx + 1]) : path.join(os.homedir(), ".claude", "skills");
+  const target = args.includes("--here") ? here : path.join(skillsDir, "sketch-to-3d");
+
+  if (path.resolve(target) !== here) {
+    fs.mkdirSync(target, { recursive: true });
+    fs.cpSync(here, target, { recursive: true, filter: (s) => !s.split(path.sep).includes(".venv") && !s.includes("__pycache__") });
+    console.log(`Copied skill to ${target}`);
+  }
+
+  const py = findPython();
+  const uv = run("uv", ["--version"]).status === 0;
+  const venv = path.join(target, ".venv");
+  if (!fs.existsSync(venvPy(target))) {
+    let r;
+    if (py) r = run(py.cmd, [...py.pre, "-m", "venv", venv], { stdio: "inherit" });
+    else if (uv) r = run("uv", ["venv", "--python", "3.12", venv], { stdio: "inherit" });
+    else die("No Python 3.10+ found.\n  macOS:   brew install python@3.12\n  Windows: winget install Python.Python.3.12\n  Linux:   sudo apt install python3 python3-venv\nThen run this again.");
+    if (r.status !== 0) die("Could not create the Python environment (on Debian/Ubuntu: sudo apt install python3-venv).");
+  }
+  console.log(`Python: ${py ? py.ver : "via uv"}; installing pydantic and jsonschema...`);
+  let r = run(venvPy(target), ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", "pydantic>=2.10", "jsonschema>=4.23"], { stdio: "inherit" });
+  if (r.status !== 0 && uv) r = run("uv", ["pip", "install", "--python", venvPy(target), "pydantic>=2.10", "jsonschema>=4.23"], { stdio: "inherit" });
+  if (r.status !== 0) die("pip install failed. Check your internet connection and run setup again.");
+
+  // Self-test: validate a template, then build a viewer from it.
+  const tmpl = path.join(target, "assets", "templates", "two-storey.json");
+  const out = path.join(os.tmpdir(), `sketch-to-3d-selftest-${process.pid}.html`);
+  const c = run(venvPy(target), [path.join(target, "scripts", "check_model.py"), tmpl], { stdio: "pipe" });
+  if (c.status !== 0) die(`Self-test failed (check):\n${c.stdout}${c.stderr}`);
+  const b = run(process.execPath, [path.join(target, "scripts", "build_viewer.mjs"), tmpl, out]);
+  if (b.status !== 0 || !fs.existsSync(out) || fs.statSync(out).size < 50_000) die(`Self-test failed (build):\n${b.stdout}${b.stderr}`);
+  fs.rmSync(out, { force: true });
+  console.log(`\nOK. Skill ready at ${target}\nOpen Claude Code in any folder and share a sketch, or type /sketch-to-3d.`);
+}
+
+const [cmd, ...rest] = process.argv.slice(2);
+if (cmd === "setup") setup(rest);
+else if (cmd === "check" || cmd === "build") {
+  const script = cmd === "check" ? path.join(here, "scripts", "check_model.py") : path.join(here, "scripts", "build_viewer.mjs");
+  let r;
+  if (cmd === "check") {
+    const p = fs.existsSync(venvPy(here)) ? venvPy(here) : findPython()?.cmd;
+    if (!p) die("Python env missing. Run: node sf.mjs setup --here");
+    r = run(p, [script, ...rest], { stdio: "inherit" });
+  } else r = run(process.execPath, [script, ...rest], { stdio: "inherit" });
+  process.exit(r.status ?? 1);
+} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);

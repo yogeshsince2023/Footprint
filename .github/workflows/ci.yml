@@ -32,3 +32,42 @@ jobs:
       - run: uv sync --all-packages
       - run: uv run ruff check .
       - run: uv run pytest
+
+  skill:
+    name: sketch-to-3d skill (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # Installs the skill into a throwaway folder and self-tests it, exactly what a user does.
+      - run: node .claude/skills/sketch-to-3d/scripts/sf.mjs setup --dest "${{ runner.temp }}/skills"
+      - name: Check and build the example from the installed copy
+        shell: bash
+        run: |
+          S="${{ runner.temp }}/skills/sketch-to-3d/scripts/sf.mjs"
+          node "$S" check examples/hand-2bhk/model.json
+          node "$S" build examples/hand-2bhk/model.json "${{ runner.temp }}/example.html" --city Pune --lat 18.5
+          test "$(wc -c < "${{ runner.temp }}/example.html")" -gt 50000
+
+  skill-sync:
+    name: skill vendored copies are up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile || pnpm install
+      - run: node tools/sync-skill.mjs --check
