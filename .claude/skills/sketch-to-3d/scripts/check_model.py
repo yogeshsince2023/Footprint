@@ -11,7 +11,6 @@ from sketchforge_schema.models import HouseModel
 from sketchforge_schema.validate import validate_house_model
 from sketchforge_workers.rules import check_house_model
 
-
 # Missing doors describe the drawing, not a broken model: report them, do not fail the run.
 ADVICE_ONLY = {"ROOM_NO_ACCESS"}
 
@@ -20,7 +19,8 @@ def main() -> int:
     if len(sys.argv) != 2:
         print("usage: check_model.py <model.json>")
         return 2
-    raw = json.load(open(sys.argv[1], encoding="utf-8"))
+    with open(sys.argv[1], encoding="utf-8") as fh:
+        raw = json.load(fh)
     res = validate_house_model(raw)
     for kind, items in (("ERROR", res.errors), ("WARN", res.warnings)):
         for i in items:
