@@ -38,6 +38,13 @@ function setup(args) {
     fs.mkdirSync(target, { recursive: true });
     fs.cpSync(here, target, { recursive: true, filter: (s) => !s.split(path.sep).includes(".venv") && !s.includes("__pycache__") });
     console.log(`Copied skill to ${target}`);
+    // Slash commands live in ~/.claude/commands (a sibling of the skills folder).
+    const cmdSrc = path.join(here, "commands"), cmdDest = path.join(path.dirname(skillsDir), "commands");
+    if (fs.existsSync(cmdSrc)) {
+      fs.mkdirSync(cmdDest, { recursive: true });
+      for (const f of fs.readdirSync(cmdSrc)) fs.copyFileSync(path.join(cmdSrc, f), path.join(cmdDest, f));
+      console.log(`Installed commands: ${fs.readdirSync(cmdSrc).map((f) => "/" + f.replace(/\.md$/, "")).join(", ")}`);
+    }
   }
 
   const py = findPython();

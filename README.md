@@ -40,6 +40,18 @@ The first time you use it, Claude runs the same setup for you.
 3. Claude lists every room, door and window it sees and what it had to guess, and waits for your OK. Answer its few questions (a real dimension, units, floors, city for sun).
 4. It writes `out/<name>.json`, checks it, and builds `out/<name>.html`. Open the HTML file.
 
+## Commands
+
+Setup also installs these slash commands (the plugin route ships them too):
+
+| Command | Does |
+|---|---|
+| `/sketch-to-3d <image>` | the full flow |
+| `/plan-read <image>` | list rooms, doors, windows and guesses, then wait for your OK |
+| `/plan-build [image or name] [city]` | write the model, check it, build the HTML viewer |
+| `/plan-sun <city>` | plain-words sun report |
+| `/plan-inspect` | one-page buyer report with 5 builder questions |
+
 ## Check that it works
 
 | What | How | Where to see it |

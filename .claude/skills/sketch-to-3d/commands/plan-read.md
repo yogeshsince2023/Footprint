@@ -1,0 +1,18 @@
+---
+description: Read a floor plan or sketch image and list every room, door, window and guess. Waits for your OK before building.
+argument-hint: <image path> [known dimension, e.g. "overall width 40 ft"]
+---
+
+Use the sketch-to-3d skill on this input: $ARGUMENTS
+
+Do only stage 1, reading. Look at the image carefully (zoom into labels and small marks). If I gave no image path, ask for one. If my request is vague, rewrite it with the brief template from the skill first and show the short brief.
+
+Then list:
+- lot size and house size if shown, and the units used;
+- every room with its label, its size (written, or estimated and say so);
+- every door and window and which wall it is on;
+- stairs, balconies, garage, driveway, patio, pool, fence line, levels;
+- which way is north if the plan shows it;
+- a "Guessed" list: everything you had to assume, one line each, with how sure you are.
+
+If you need a real dimension to fix the scale, ask for it. Do not write any model file yet. End by asking me to say OK or correct you.

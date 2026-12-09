@@ -5,5 +5,6 @@
   "author": { "name": "Yogesh Taparia" },
   "repository": "https://github.com/yogeshsince2023/Footprint",
   "license": "UNLICENSED",
-  "skills": "./.claude/skills/sketch-to-3d"
+  "skills": "./.claude/skills/sketch-to-3d",
+  "commands": "./.claude/skills/sketch-to-3d/commands"
 }
