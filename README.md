@@ -49,7 +49,10 @@ Setup also installs these slash commands (the plugin route ships them too):
 | `/sketch-to-3d <image>` | the full flow |
 | `/plan-read <image>` | list rooms, doors, windows and guesses, then wait for your OK |
 | `/plan-build [image or name] [city]` | write the model, check it, build the HTML viewer |
-| `/plan-sun <city>` | plain-words sun report |
+| `/plan-sun <city>` | sampled direct sun by room for June and December |
+| `/plan-design` | generate or refine up to three personalized finish and lighting options |
+| `/plan-vastu` | optional compass-based guidance, entrance preferences and room swaps |
+| `/plan-blender` | optional local Cycles render, animated Blender scene and FBX/USD exports |
 | `/plan-inspect` | one-page buyer report with 5 builder questions |
 
 ## Check that it works
@@ -74,4 +77,6 @@ Setup also installs these slash commands (the plugin route ships them too):
 
 The viewer adds a lawn, driveway, patio, white fence, trees, furniture and a 20 s Tour **as defaults, not read from your sketch**. A pool needs `--pool`. Switch off with `--no-site` or `--no-furniture`.
 
-Not built yet: lot features read from the drawing, furniture read from the drawing, measured hours of sun.
+The viewer links the 2D plan and 3D rooms. Transform animates the sketch or plan into a walkthrough. Record video saves a silent WebM in supported browsers. Claude can supply room choices through /plan-design. Options in a single viewer share the same furniture layout.
+
+The optional OpenCV helper detects simple bed, sofa and dining symbols in cropped rooms. Review its output before use. Direct sun estimates assume clear sky and building shadows only. Site features remain illustrative. Blender requires a separate optional environment and exports building geometry. See [skill instructions](.claude/skills/sketch-to-3d/SKILL.md) for details.

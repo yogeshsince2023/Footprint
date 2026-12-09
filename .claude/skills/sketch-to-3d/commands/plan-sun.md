@@ -7,9 +7,8 @@ Use the sketch-to-3d skill. Make a sun report for: $ARGUMENTS
 
 Use the model in `out/` (or the path I gave). If I gave no city, ask for it and get its latitude. Use `north.angle` from the model (degrees clockwise from plan +y; if it is the default 0, say north is assumed to be the top of the drawing and ask me to confirm).
 
-Work from the room polygons, which wall each window is on, and latitude. Tell me in plain words:
-- which rooms get morning sun (east side), which get hot afternoon sun (west side), which stay shaded (north side in the northern hemisphere, south in the southern);
-- how summer (Jun 21) and winter (Dec 21) differ for this city;
-- one or two practical suggestions (shade, window size, where to put the living area).
+Build a separate viewer and report with fresh paths. Use `node <skill-dir>/scripts/sf.mjs build out/house.json out/daylight.html --city "<city>" --lat <latitude> --sun-json out/daylight.json`. Add --pool only for a requested illustrative pool.
 
-If the house has no windows in the model, say the report is about walls and rooms only. State clearly that this is an estimate from the model's geometry and does not include neighbouring buildings or trees. Offer to rebuild the viewer with `--city` and `--lat` so I can see the shadows with the slider.
+Compare exposure.summer (June 21) and exposure.winter (December 21) by date, including morning and afternoon. The keys follow the viewer labels even in the southern hemisphere. Each value is the average daily direct sunlight duration over sampled floor points, in hours. One hour over half a floor contributes 0.5 hours. The calculation uses a 9 by 9 grid clipped to the room, 10-minute solar-time intervals and opaque model triangles including the roof, frames and closed doors. Glass transmits light. Only building shadows count. Trees, furnishings, neighbours, weather and indirect light are excluded.
+
+Report missing windows and unconfirmed north. A zero does not establish darkness or discomfort. Avoid heat claims. Suggest shading or window changes only where supported by the model. Show how to open Direct sun hours and switch dates.

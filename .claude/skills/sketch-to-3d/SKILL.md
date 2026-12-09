@@ -33,6 +33,7 @@ If a sketch has written dimensions, they beat drawn lengths (product rule 2). Cl
 Look at the image closely (zoom if you can). Then list, in this order, and stop for the user's OK before building:
 - every room with its label, size (written or estimated) and where the estimate came from,
 - every door and window and which wall it is on,
+- furniture symbols by room, distinguishing drawn items from suggestions and ambiguous marks,
 - stairs, balconies, levels, north arrow, scale bar, anything else drawn,
 - **Guessed:** everything you assumed, one line each.
 
@@ -62,13 +63,31 @@ Open `out/<name>.html` in a browser (serve with `python -m http.server` if `file
 
 Look at it before reporting. If it is blank, open the browser console; most failures are a model that fails `check`.
 
+### Personalized designs
+
+When the user asks for an interior proposal or revisions, follow `commands/plan-design.md` in this skill. Use Claude to generate room choices from the confirmed brief and pass the JSON through `--design-json`. The built-in three presets are the fallback for a basic build. Do not present them as personalized options.
+
+### Interactive viewer and optional Vastu review
+
+Use **2D plan** to switch floors and select a room. Click a visible floor in 3D to locate it on the plan. Compare Warm modern, Minimal white and Classic traditional. These are design suggestions. **Original** resets the finishes.
+
+For **Transform**, add `--sketch "<path to PNG or JPEG>"` to the build when available. Otherwise the animation opens with the generated plan. **Record video** runs the 26-second sequence and offers a silent WebM download in supported browsers. The viewer loads Three.js from a CDN.
+
+For a requested Vastu review, follow /plan-vastu and confirm north first. Run the normal model check separately. Generate the report with `node <skill-dir>/scripts/sf.mjs check out/<name>.json --vastu --report out/<name>.vastu.json` and append `--vastu-json out/<name>.vastu.json` to the build. Regenerate the report whenever the model changes.
+
+### Furniture from the plan
+
+After the reading is confirmed, use visual interpretation or the optional OpenCV helper on a straightened image. For rectangular rooms write a JSON object mapping room IDs to clear inside pixel bounds [left, top, right, bottom] from the top-left, e.g. `{"r_1":[234,174,790,683]}`. Run `uv run --no-project --with opencv-python-headless python <skill-dir>/scripts/read_furniture.py sketch.jpg out/house.json out/crops.json out/candidates.json`. It detects simple rectangular beds with pillows, sofas with backrests and tables surrounded by chairs. Labels, perspective and broken outlines may confuse it.
+
+Review the candidates against the sketch. Save confirmed items as a JSON array, e.g. `[{"room":"r_1","kind":"sofa","rect":[300,3400,2300,4200]}]`. The rectangle is [minX,minY,maxX,maxY] in absolute plan millimetres with Y up. Supported kinds are bed, sofa, wardrobe, desk, table, chair, counter and tv. Check door clearance manually. Use `--furniture-json out/confirmed.json` on build to replace all automatic furniture with these footprints. Use an empty list for an unfurnished plan. Heights and finishes are suggestions. Do not silently fill omissions.
+
 ## 5. After the build
 
-- Sun report in plain words (which rooms get morning sun, hot afternoon sun): reason from room positions, `north.angle`, window walls and latitude. Say it is an estimate from the model, not a simulation of the neighbours.
+- For direct sun, see /plan-sun. Add `--sun-json out/house-sun.json` for the calculated per-room report. For local Blender MCP rendering use /plan-blender and `--glb out/house.glb`. Both optional output files require fresh names.
 - Home-inspector style review: use the findings from `check_model.py` plus your own read (see the last stage in `references/prompt-kit.md`).
 - Exports (when the SketchForge repo is present): DXF `workers/sketchforge_workers/dxf_export.py`, IFC `bim-export` skill, Blender stills `blender-render` skill.
 - Fix mistakes by editing the JSON and rebuilding; never edit the HTML.
 
 ## Not built yet (say so instead of faking it)
 
-A measured "hours of sun" figure (the slider shows shadows but the report is estimated from geometry), per-user plot size and lot features read from the drawing (the schema has no site type, so the extras are defaults), and furniture read from the drawing. Offer these as next steps.
+Custom plot boundaries, automatic landscaping extraction and reliable recognition of arbitrary hand-drawn furniture remain open. Site extras are illustrative.

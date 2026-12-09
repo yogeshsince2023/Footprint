@@ -50,14 +50,16 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       # Installs the skill into a throwaway folder and self-tests it, exactly what a user does.
-      - run: node --test .claude/skills/sketch-to-3d/scripts/site_plan.test.mjs
+      - run: node --test ".claude/skills/sketch-to-3d/scripts/*.test.mjs"
       - run: node .claude/skills/sketch-to-3d/scripts/sf.mjs setup --dest "${{ runner.temp }}/skills"
       - name: Check and build the example from the installed copy
         shell: bash
         run: |
           S="${{ runner.temp }}/skills/sketch-to-3d/scripts/sf.mjs"
           node "$S" check examples/hand-2bhk/model.json
-          node "$S" build examples/hand-2bhk/model.json "${{ runner.temp }}/example.html" --city Pune --lat 18.5
+          node "$S" check examples/hand-2bhk/model.json --vastu --report "${{ runner.temp }}/review.json"
+          node "$S" build examples/hand-2bhk/model.json "${{ runner.temp }}/example.html" --city Pune --lat 18.5 --vastu-json "${{ runner.temp }}/review.json" --sun-json "${{ runner.temp }}/sun.json"
+          test -s "${{ runner.temp }}/sun.json"
           test "$(wc -c < "${{ runner.temp }}/example.html")" -gt 50000
 
   skill-sync:

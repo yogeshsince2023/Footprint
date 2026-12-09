@@ -12,6 +12,7 @@ Then list:
 - every room with its label, its size (written, or estimated and say so);
 - every door and window and which wall it is on;
 - stairs, balconies, garage, driveway, patio, pool, fence line, levels;
+- furniture symbols and their positions by room, flagging uncertain marks for confirmation,
 - which way is north if the plan shows it;
 - a "Guessed" list: everything you had to assume, one line each, with how sure you are.
 

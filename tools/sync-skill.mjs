@@ -30,6 +30,7 @@ const copy = (src, dest) => put(path.join(skill, dest), fs.readFileSync(path.joi
 for (const f of ["__init__.py", "models.py", "validate.py"]) copy(`packages/schema/sketchforge_schema/${f}`, `scripts/vendor/sketchforge_schema/${f}`);
 copy("packages/schema/housemodel.schema.json", "scripts/vendor/housemodel.schema.json");
 copy("workers/sketchforge_workers/rules.py", "scripts/vendor/sketchforge_workers/rules.py");
+copy("workers/sketchforge_workers/vastu.py", "scripts/vendor/sketchforge_workers/vastu.py");
 put(path.join(vendor, "sketchforge_workers/__init__.py"), '"""Vendored subset: rules only."""\n');
 
 // Templates the skill copies and edits.

@@ -1,5 +1,9 @@
 # TEST_REPORT.md
 
+### Viewer integration — 2026-12-09
+
+121 Python tests passed with one Starlette deprecation warning. All 16 skill JS tests passed. Chrome loaded the two-storey SVG fallback, switched levels, updated selected room details, displayed Vastu and produced a full 8,951,794-byte WebM. The hand-drawn 2BHK loaded its JPEG and produced a 1,445,362-byte WebM on early stop. Both samples use assumed north.
+
 _Last updated: 2026-12-09_
 
 ## Status
@@ -99,3 +103,12 @@ _(newest first)_
 - Build + Typecheck: `pnpm build` (4/4 packages incl. Next.js 15), `pnpm typecheck` (7/7 tasks), `uv run ruff check .` (0 errors)
 - Failures: none
 - Regressions vs previous run: none
+
+### 2026-12-09 — furniture, direct sunlight and Blender MCP (D25)
+
+- 121 pytest cases passed with the existing Starlette warning. Two optional OpenCV tests passed for three clean symbols and an ambiguous rectangle. The unfurnished hand sketch yielded zero candidates. No real furnished sketch was available.
+- 19 skill Node tests passed, including open sky, sealed building, glazing, pool, north rotation, footprint collisions and levels. Chrome verified both viewers, seasonal switching and the empty furniture list. Ruff, sync-skill --check and git diff --check passed.
+- A local stdio MCP call with mcp 1.30.0 and bpy 5.3.1 produced a Cycles PNG, animated Blender scene and exchange files. Reopened the scene and verified camera motion from frame 1 to 61. FBX and USDC each reimported with 72 meshes. The two-storey template assumes north up and the demo uses 28.6 degrees latitude. The existing missing kitchen access and living window findings remain. No desktop add-on was used.
+### 2026-12-09 — Claude Code branch verification
+
+Fresh Windows install into an isolated skills folder registered seven plan commands and passed its self-test. Built the hand example using the installed /plan-design JSON example, sketch, Vastu report and solar export. Chrome verified the initial custom option, linked room details, reset and Transform start/stop. All 20 skill Node tests passed. Repository checks passed with 121 pytest cases, 13 app/package tests, two optional furniture tests, lint, typecheck, build and vendored sync. The Claude CLI validated the plugin with warnings. Live conversational generation and other operating systems were not tested locally.

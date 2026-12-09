@@ -13,4 +13,4 @@ Then:
 3. Run `node <skill-dir>/scripts/sf.mjs build out/<name>.json out/<name>.html --city "<city>" --lat <latitude> --title "<name>"`. If I gave no city, leave the sun at the default and say so.
 4. Open the HTML to confirm it loads, then tell me the file path and what the buttons do: Play (intro), Roof cutaway, Walk (arrows and mouse), the sun slider and Summer/Winter.
 
-Say what is not built (pool, fence, driveway, patio, trees, furniture, guided tour) instead of faking it.
+Use --furniture-json for confirmed furniture as described in SKILL.md. Include the source sketch with `--sketch "<image path>"` for Transform. Explain the linked 2D plan, three interior concepts and Record video. Describe the lot and furniture as suggested defaults, mention Tour, and include a pool only when requested. For an optional Vastu review follow /plan-vastu and use the report from this model.
