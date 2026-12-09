@@ -34,6 +34,10 @@ Core unit and integration tests passing across JS/TS (`@sketchforge/schema`, `@s
 
 ## Run history
 
+### Run 2026-12-09 — viewer extras (D23)
+- `node --test .claude/skills/sketch-to-3d/scripts/site_plan.test.mjs`: 8/8 (furniture inside rooms and clear of door swings on 3 models, lot extras deterministic and pool only on request, tour starts at the entry door at eye height, no-door model does not crash).
+- In-app browser: example viewer loads with no console errors; Tour ran (flyaround, through the door into the living room, rise to top view); lawn, fence, trees, patio and TV unit visible. Not checked on a second browser or a Mac by eye; CI covers install and build only.
+
 ### Run 2026-12-09 — CI on GitHub (commit 511c748), all green
 - Run: https://github.com/yogeshsince2023/Footprint/actions/runs/48238845765
 - Job `sketch-to-3d skill`: installs the skill into a temp folder with `sf.mjs setup`, then `check` and `build` on `examples/hand-2bhk/model.json`, on ubuntu, **macOS** and Windows, each with Python 3.10 and 3.12 (6/6 passed).

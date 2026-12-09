@@ -53,8 +53,10 @@ Exit 0 = the model is valid. Findings (including `ROOM_NO_ACCESS`, a room with n
 ## 4. Build the 3D page
 
 ```
-node <skill-dir>/scripts/sf.mjs build out/<name>.json out/<name>.html --city "<city>" --lat <latitude> --title "<name>"
+node <skill-dir>/scripts/sf.mjs build out/<name>.json out/<name>.html --city "<city>" --lat <latitude> --title "<name>" [--pool] [--no-site] [--no-furniture] [--trees N]
 ```
+
+The viewer adds these **by default, not from the sketch**: lawn, driveway at the entry door, patio at the back, white fence with a gate gap, 6 trees, auto-placed furniture (beds, wardrobes, sofa, TV unit, dining set, kitchen counter, desk) and a 20 s **Tour** button (outside, through the entry door, connected ground-floor rooms, then a top view). A pool is added only with `--pool`, only when the sketch or the user asks for one. The build prints the extras and any room too small for its furniture: repeat that to the user, call furniture a suggested layout, and mention `--no-site` / `--no-furniture`.
 
 Open `out/<name>.html` in a browser (serve with `python -m http.server` if `file://` is blocked). It has: orbit and zoom, roof cutaway toggle, **Play/Replay** intro (walls grow from the plan lines, then a slow turn), **Walk** (starts at the front door, arrows move, mouse looks, walls stop you, Esc exits), and a **sun slider 6 am to 9 pm** with Summer/Winter and real shadows. North comes from `north.angle` in the model.
 
@@ -69,4 +71,4 @@ Look at it before reporting. If it is blank, open the browser console; most fail
 
 ## Not built yet (say so instead of faking it)
 
-Pool, lawn zones, driveway, patio, fence, trees, furniture, the 20-second guided tour, and a measured "hours of sun". The schema has no site-features type yet; the viewer draws only a plain lawn. Offer to add them as a next step.
+A measured "hours of sun" figure (the slider shows shadows but the report is estimated from geometry), per-user plot size and lot features read from the drawing (the schema has no site type, so the extras are defaults), and furniture read from the drawing. Offer these as next steps.

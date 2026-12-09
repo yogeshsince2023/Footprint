@@ -70,6 +70,8 @@ Setup also installs these slash commands (the plugin route ships them too):
 - `apps/web`, `apps/api`, `packages/`, `workers/` the earlier web studio and engine (paused, still tested)
 - `tools/sync-skill.mjs` rebuilds the skill's bundled copies from the sources; CI fails if they drift
 
-## Not built yet
+## Defaults and limits
 
-Pool, driveway, patio, fence, trees, furniture and the guided tour. The viewer draws the house on a plain lawn.
+The viewer adds a lawn, driveway, patio, white fence, trees, furniture and a 20 s Tour **as defaults, not read from your sketch**. A pool needs `--pool`. Switch off with `--no-site` or `--no-furniture`.
+
+Not built yet: lot features read from the drawing, furniture read from the drawing, measured hours of sun.
