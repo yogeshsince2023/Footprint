@@ -6,6 +6,8 @@ No web app and no API key needed. Claude itself reads the image.
 
 **See it first, no setup:** open [`examples/hand-2bhk/viewer.html`](examples/hand-2bhk/viewer.html) in a browser (the older example requires internet for Three.js, newly built viewers work offline). It was built from [`sketch.jpg`](examples/hand-2bhk/sketch.jpg).
 
+A fuller example, a 3-bedroom villa with dressing rooms, temple, parking and verandah: [`examples/villa-3bhk/viewer.html`](examples/villa-3bhk/viewer.html), built from [`sketch.png`](examples/villa-3bhk/sketch.png) with three room-by-room design options, a Vastu review and the 2D plan. Written room sizes differ from the drawn ones in places, so every dimension is the drawn one (26 px per foot); confirm real sizes before using it for anything.
+
 ## Install (Windows, macOS, Linux)
 
 You need [Claude Code](https://claude.com/claude-code), **Node 18+** and **Python 3.10+**.

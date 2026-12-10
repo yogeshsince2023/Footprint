@@ -56,7 +56,7 @@ def main() -> int:
     for kind, items in (("ERROR", res.errors), ("WARN", res.warnings)):
         for i in items:
             print(
-                f"{kind} schema {i.path}: {i.message}", file=sys.stderr if args.json else sys.stdout
+                f"{kind} schema {i.code} {i.element_id or ''}: {i.message}", file=sys.stderr if args.json else sys.stdout
             )
     if res.errors:
         print("Fix the schema errors first; design checks need a valid model.")

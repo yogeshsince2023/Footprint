@@ -1,0 +1,353 @@
+{
+ "title": "Villa 3BHK \u00b7 Footprint",
+ "city": "Pune",
+ "latitude": 18.52,
+ "requirements": "Family villa from the supplied floor plan: two bedrooms with dressing rooms and attached baths, open living and dining, kitchen, temple, parking and verandah. Washable finishes, calm temple corner. North is assumed to be the top of the sheet.",
+ "clearance": 900,
+ "vastu": {
+  "strict": false,
+  "entrance": "S",
+  "alignFurniture": true
+ },
+ "site": {
+  "plot": [
+   0,
+   0,
+   14138,
+   13986
+  ],
+  "driveway": [
+   6014,
+   0,
+   7831,
+   1641
+  ],
+  "trees": [
+   [
+    1090,
+    821,
+    4200,
+    1300
+   ],
+   [
+    5135,
+    703,
+    3800,
+    1100
+   ],
+   [
+    8886,
+    762,
+    4600,
+    1400
+   ],
+   [
+    1207,
+    10668,
+    5000,
+    1600
+   ]
+  ],
+  "fence": [
+   [
+    0,
+    0,
+    5414,
+    0
+   ],
+   [
+    8431,
+    0,
+    14138,
+    0
+   ],
+   [
+    14138,
+    0,
+    14138,
+    13986
+   ],
+   [
+    14138,
+    13986,
+    0,
+    13986
+   ],
+   [
+    0,
+    13986,
+    0,
+    0
+   ]
+  ]
+ },
+ "designs": [
+  {
+   "base": "warm-modern",
+   "name": "Sandstone and teak",
+   "reason": "Warm, family-friendly finishes: stone-look tile in shared rooms, teak accents, soft indirect light for evenings with the temple corner kept calm.",
+   "furnitureColors": {
+    "sofa": "#6B7C6A",
+    "wood": "#9A6B45",
+    "wardrobe": "#C2A47E",
+    "counter": "#BDB5A4"
+   },
+   "preferredSides": {
+    "r_liv": "N",
+    "r_b1": "W",
+    "r_b2": "E",
+    "r_kit": "N"
+   },
+   "rooms": {
+    "r_liv": {
+     "floor": "Sandstone-look vitrified tile",
+     "floorColor": "#DCCBB1",
+     "accentColor": "#B05F3F",
+     "lightColor": "#FFE2BD",
+     "notes": "Long sofa against the north wall faces the entry; keep the centre open for the route to both bedrooms."
+    },
+    "r_din": {
+     "floor": "Matching sandstone tile",
+     "floorColor": "#D5C3A8",
+     "accentColor": "#8A6A4A",
+     "lightColor": "#FFE9CC",
+     "notes": "Six-seat table in the open dining bay; warm pendant above."
+    },
+    "r_kit": {
+     "floor": "Anti-skid porcelain",
+     "floorColor": "#C9BEAA",
+     "accentColor": "#7F8E73",
+     "lightColor": "#FFF3E0",
+     "notes": "Sage lower cabinets, wipe-clean splashback, task light over the counter."
+    },
+    "r_b1": {
+     "floor": "Light oak laminate",
+     "floorColor": "#D3B592",
+     "accentColor": "#9B7A5A",
+     "lightColor": "#FFE6C8",
+     "notes": "Bed headboard on the west wall, wardrobe toward the dressing room side."
+    },
+    "r_b2": {
+     "floor": "Light oak laminate",
+     "floorColor": "#D0B38F",
+     "accentColor": "#A5684F",
+     "lightColor": "#FFE6C8",
+     "notes": "Mirror of bedroom 1 with a terracotta feature wall."
+    },
+    "r_dr1": {
+     "floor": "Matte beige tile",
+     "floorColor": "#D9CCB8",
+     "accentColor": "#B9A68C",
+     "lightColor": "#FFF1DC",
+     "notes": "Full-height storage and a vanity mirror."
+    },
+    "r_dr2": {
+     "floor": "Matte beige tile",
+     "floorColor": "#D9CCB8",
+     "accentColor": "#B9A68C",
+     "lightColor": "#FFF1DC",
+     "notes": "Full-height storage and a vanity mirror."
+    },
+    "r_ba1": {
+     "floor": "Anti-skid grey tile",
+     "floorColor": "#C2C2BA",
+     "accentColor": "#8CA399",
+     "lightColor": "#FFFFFF",
+     "notes": "Light wall tiles; keep ventilation window clear."
+    },
+    "r_ba2": {
+     "floor": "Anti-skid grey tile",
+     "floorColor": "#C2C2BA",
+     "accentColor": "#8CA399",
+     "lightColor": "#FFFFFF",
+     "notes": "Light wall tiles; keep ventilation window clear."
+    },
+    "r_tmp": {
+     "floor": "White marble-look tile",
+     "floorColor": "#EBE5D8",
+     "accentColor": "#C8923B",
+     "lightColor": "#FFD9A0",
+     "notes": "Small wooden mandir on the east wall with a warm lamp."
+    }
+   }
+  },
+  {
+   "base": "minimal-white",
+   "name": "Pearl and sage",
+   "reason": "Bright, low-maintenance and airy: pale floors, white walls, sage accents and cool daylight white light.",
+   "furnitureColors": {
+    "sofa": "#5E7F7A",
+    "wood": "#C9A97F",
+    "wardrobe": "#E6E0D4",
+    "counter": "#8FA39B"
+   },
+   "preferredSides": {
+    "r_liv": "E",
+    "r_b1": "N",
+    "r_b2": "N",
+    "r_kit": "W"
+   },
+   "rooms": {
+    "r_liv": {
+     "floor": "Pearl porcelain",
+     "floorColor": "#DEDFDA",
+     "accentColor": "#6F9A93",
+     "lightColor": "#FFFAEE",
+     "notes": "Compact sofa on the east wall leaves a wide walking zone from the entry to the bedroom doors."
+    },
+    "r_din": {
+     "floor": "Pearl porcelain",
+     "floorColor": "#D9DAD5",
+     "accentColor": "#7C9B94",
+     "lightColor": "#FFFDF4",
+     "notes": "Round table keeps the passage to the kitchen opening clear."
+    },
+    "r_kit": {
+     "floor": "Speckled grey tile",
+     "floorColor": "#BFC3C1",
+     "accentColor": "#7F9A91",
+     "lightColor": "#FFFDF4",
+     "notes": "Pale green cabinets and sealed counters."
+    },
+    "r_b1": {
+     "floor": "Ash laminate",
+     "floorColor": "#DDD0BD",
+     "accentColor": "#8FADBA",
+     "lightColor": "#FFEED6",
+     "notes": "Bed on the north wall under the window with light-filtering curtains."
+    },
+    "r_b2": {
+     "floor": "Ash laminate",
+     "floorColor": "#DDD0BD",
+     "accentColor": "#8FADBA",
+     "lightColor": "#FFEED6",
+     "notes": "Bed on the north wall under the window with light-filtering curtains."
+    },
+    "r_dr1": {
+     "floor": "Pale grey tile",
+     "floorColor": "#D8D8D3",
+     "accentColor": "#A9B9B1",
+     "lightColor": "#FFFFFF",
+     "notes": "Open shelving and a mirror wall."
+    },
+    "r_dr2": {
+     "floor": "Pale grey tile",
+     "floorColor": "#D8D8D3",
+     "accentColor": "#A9B9B1",
+     "lightColor": "#FFFFFF",
+     "notes": "Open shelving and a mirror wall."
+    },
+    "r_ba1": {
+     "floor": "White anti-skid tile",
+     "floorColor": "#E4E4E0",
+     "accentColor": "#7FA3A0",
+     "lightColor": "#FFFFFF",
+     "notes": "Sage accent tile band."
+    },
+    "r_ba2": {
+     "floor": "White anti-skid tile",
+     "floorColor": "#E4E4E0",
+     "accentColor": "#7FA3A0",
+     "lightColor": "#FFFFFF",
+     "notes": "Sage accent tile band."
+    },
+    "r_tmp": {
+     "floor": "Cream marble-look tile",
+     "floorColor": "#EFE9DC",
+     "accentColor": "#C9A04E",
+     "lightColor": "#FFE2B0",
+     "notes": "Wall-mounted shrine with brass details."
+    }
+   }
+  },
+  {
+   "base": "classic-traditional",
+   "name": "Walnut and indigo",
+   "reason": "Rich, traditional look: darker timber, ivory tile and indigo upholstery with warm lamps for formal family evenings.",
+   "furnitureColors": {
+    "sofa": "#34496A",
+    "wood": "#6E452B",
+    "wardrobe": "#7F5A43",
+    "counter": "#9F8868"
+   },
+   "preferredSides": {
+    "r_liv": "S",
+    "r_b1": "S",
+    "r_b2": "S",
+    "r_kit": "E"
+   },
+   "rooms": {
+    "r_liv": {
+     "floor": "Ivory vitrified tile",
+     "floorColor": "#E8D8B8",
+     "accentColor": "#405977",
+     "lightColor": "#FFD6A8",
+     "notes": "Indigo sofa group on the south wall under the large window; keep the entry route clear."
+    },
+    "r_din": {
+     "floor": "Ivory vitrified tile",
+     "floorColor": "#E2D2B2",
+     "accentColor": "#6E452B",
+     "lightColor": "#FFD9AF",
+     "notes": "Walnut table and sideboard; warm hanging light."
+    },
+    "r_kit": {
+     "floor": "Terracotta-look porcelain",
+     "floorColor": "#BE8D6C",
+     "accentColor": "#8E5D45",
+     "lightColor": "#FFE8C8",
+     "notes": "Brighter task lights over the counter and washable grout."
+    },
+    "r_b1": {
+     "floor": "Honey oak",
+     "floorColor": "#C79763",
+     "accentColor": "#A57852",
+     "lightColor": "#FFDCB4",
+     "notes": "Deep wood headboard wall and closed storage."
+    },
+    "r_b2": {
+     "floor": "Honey oak",
+     "floorColor": "#C79763",
+     "accentColor": "#A57852",
+     "lightColor": "#FFDCB4",
+     "notes": "Deep wood headboard wall and closed storage."
+    },
+    "r_dr1": {
+     "floor": "Walnut-look laminate",
+     "floorColor": "#93705A",
+     "accentColor": "#B88C5A",
+     "lightColor": "#FFDCB8",
+     "notes": "Closed walnut wardrobes."
+    },
+    "r_dr2": {
+     "floor": "Walnut-look laminate",
+     "floorColor": "#93705A",
+     "accentColor": "#B88C5A",
+     "lightColor": "#FFDCB8",
+     "notes": "Closed walnut wardrobes."
+    },
+    "r_ba1": {
+     "floor": "Slate-look tile",
+     "floorColor": "#9AA0A3",
+     "accentColor": "#556B80",
+     "lightColor": "#FFFFFF",
+     "notes": "Dark floor, light walls."
+    },
+    "r_ba2": {
+     "floor": "Slate-look tile",
+     "floorColor": "#9AA0A3",
+     "accentColor": "#556B80",
+     "lightColor": "#FFFFFF",
+     "notes": "Dark floor, light walls."
+    },
+    "r_tmp": {
+     "floor": "Cream marble-look tile",
+     "floorColor": "#EDE4D2",
+     "accentColor": "#B7852F",
+     "lightColor": "#FFCF90",
+     "notes": "Carved wooden mandir and a brass lamp."
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,121 @@
+{
+  "north_known": false,
+  "north_angle": 0.0,
+  "entrance_facing": "S",
+  "entrance_verdict": "avoid",
+  "rooms": [
+    {
+      "room": "r_dr1",
+      "name": "Dressing Room",
+      "type": "utility",
+      "zone": "NW",
+      "verdict": "unknown",
+      "advice": ""
+    },
+    {
+      "room": "r_ba1",
+      "name": "Attached Bath",
+      "type": "bath",
+      "zone": "W",
+      "verdict": "good",
+      "advice": ""
+    },
+    {
+      "room": "r_b1",
+      "name": "Bedroom 1",
+      "type": "bedroom",
+      "zone": "NW",
+      "verdict": "good",
+      "advice": ""
+    },
+    {
+      "room": "r_b2",
+      "name": "Bedroom 2",
+      "type": "master bedroom",
+      "zone": "NE",
+      "verdict": "avoid",
+      "advice": "Bedroom 2 is in the NE. Preferred: SW. The master bedroom is preferred in the south-west; the head of the bed to the south."
+    },
+    {
+      "room": "r_dr2",
+      "name": "Dressing Room 2",
+      "type": "utility",
+      "zone": "NE",
+      "verdict": "unknown",
+      "advice": ""
+    },
+    {
+      "room": "r_ba2",
+      "name": "Attached Bath 2",
+      "type": "bath",
+      "zone": "E",
+      "verdict": "ok",
+      "advice": ""
+    },
+    {
+      "room": "r_kit",
+      "name": "Kitchen",
+      "type": "kitchen",
+      "zone": "W",
+      "verdict": "ok",
+      "advice": ""
+    },
+    {
+      "room": "r_din",
+      "name": "Dining",
+      "type": "dining",
+      "zone": "SW",
+      "verdict": "avoid",
+      "advice": "Dining is in the SW. Preferred: E, N, W. Place the dining table to the west or east of the kitchen, ideally next to it."
+    },
+    {
+      "room": "r_liv",
+      "name": "Living Room",
+      "type": "living",
+      "zone": "SW",
+      "verdict": "avoid",
+      "advice": "Living Room is in the SW. Preferred: E, N, NE, NW. Keep the heavy furniture on the south and west walls and leave the north-east light and open."
+    },
+    {
+      "room": "r_tmp",
+      "name": "Temple",
+      "type": "puja",
+      "zone": "E",
+      "verdict": "good",
+      "advice": ""
+    },
+    {
+      "room": "r_sto",
+      "name": "Unlabelled room",
+      "type": "store",
+      "zone": "E",
+      "verdict": "ok",
+      "advice": ""
+    },
+    {
+      "room": "r_pk",
+      "name": "Parking",
+      "type": "parking",
+      "zone": "SE",
+      "verdict": "unknown",
+      "advice": ""
+    },
+    {
+      "room": "r_por",
+      "name": "Porch / Verandah",
+      "type": "porch",
+      "zone": "S",
+      "verdict": "ok",
+      "advice": ""
+    }
+  ],
+  "suggestions": [
+    "The main entrance faces S. North, north-east or east are preferred; if the door cannot move, a porch or a door on a better side can help.",
+    "Swapping Dining (SW) with Unlabelled room (E) would put both in a preferred zone.",
+    "Swapping Living Room (SW) with Bedroom 1 (NW) would put both in a preferred zone."
+  ],
+  "notes": [
+    "North is only assumed (top of the drawing). Ask the owner for the real north or a compass photo; every verdict below is provisional until then.",
+    "These are traditional guidelines that sources disagree on: suggestions for the owner and architect, not a certification."
+  ]
+}

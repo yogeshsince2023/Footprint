@@ -1,0 +1,11 @@
+ERROR ROOM_NO_ACCESS [r_sto] Unlabelled room has no door path from outside. Check for a missing door.
+16 walls, 23 openings, 13 rooms (147.4 m2 net), 1 level(s); 1 finding(s)
+
+
+
+wrote O:\Projects\3d TECH\out\villa-present\viewer.html (1.85 MB, lat 18.52, north 0°)
+concepts: Sandstone and teak, Pearl and sage, Walnut and indigo; 2D plans: 1; vastu: on; sketch embedded
+site extras (from brief): lawn, driveway, white fence, 4 trees
+proposed furniture counts: 14, 14, 14
+original furniture (suggested): 17 boxes in 4 rooms; tour: 29.2 m through 8 room(s)
+note: Dining: no clear space for a dining table

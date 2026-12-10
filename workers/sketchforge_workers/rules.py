@@ -97,19 +97,43 @@ def _check_openings(walls: dict[str, Wall], ops: list[Opening], out: list[Findin
                                    message=f"Openings {o1.id} and {o2.id} overlap on wall {wid}."))
 
 
+OPEN_AIR = {"parking", "porch", "sitout", "balcony"}  # no door needed to reach these from outside
+
+
+def _open_boundary(a: Room, b: Room, walls: list[Wall]) -> bool:
+    """True when two rooms share an edge stretch that no wall covers (open-plan living and dining)."""
+    shared = 0
+    for i in range(len(a.polygon)):
+        p, q = a.polygon[i], a.polygon[(i + 1) % len(a.polygon)]
+        n = max(2, int(math.dist(p, q) / 100))
+        for k in range(n + 1):
+            pt = (p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n)
+            if _dist_to_poly_edge(pt, b.polygon) <= 60 and all(
+                _dist_to_poly_edge(pt, [w.start, w.end]) > w.thickness / 2 + 60 for w in walls
+            ):
+                shared += 1
+    return shared >= 5  # about 0.5 m or more of open boundary
+
+
 def _check_access(model: HouseModel, level_id: str, rooms: list[Room], walls: dict[str, Wall],
                   out: list[Finding]) -> None:
-    doors = [o for o in model.openings if o.kind in ("door", "french_door", "sliding_door")
+    doors = [o for o in model.openings if o.kind in ("door", "french_door", "sliding_door", "opening")
              and o.wall in walls and walls[o.wall].level == level_id]
-    if not doors:
+    if not any(o.kind != "opening" for o in doors):
         return  # offline mode finds no doors: do not flag every room
     adj: dict[str, set[str]] = {r.id: set() for r in rooms}
-    outside: set[str] = set()
+    outside: set[str] = {r.id for r in rooms if r.type in OPEN_AIR}
+    level_walls = [w for w in walls.values() if w.level == level_id]
+    for i, a in enumerate(rooms):
+        for b in rooms[i + 1:]:
+            if _open_boundary(a, b, level_walls):
+                adj[a.id].add(b.id)
+                adj[b.id].add(a.id)
     for d in doors:
         w = walls[d.wall]
         c = _centre(d, w)
         touching = [r.id for r in rooms if _dist_to_poly_edge(c, r.polygon) <= TOUCH_MM + w.thickness / 2]
-        if w.kind == "exterior":
+        if w.kind == "exterior" and d.kind != "opening":
             outside.update(touching)
         for i, a in enumerate(touching):
             for b in touching[i + 1:]:

@@ -84,7 +84,7 @@ else if (cmd === "check" || cmd === "build") {
   let r;
   if (cmd === "check") {
     const p = fs.existsSync(venvPy(here)) ? venvPy(here) : findPython()?.cmd;
-    if (!p) die("Python env missing. Run: node sf.mjs setup --here");
+    if (!p || (p !== venvPy(here) && run(p, ["-c", "import pydantic, jsonschema"], { stdio: "pipe" }).status !== 0)) die("Python env missing. Run: node sf.mjs setup --here");
     r = run(p, [script, ...rest], { stdio: "inherit" });
   } else r = run(process.execPath, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
