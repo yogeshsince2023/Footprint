@@ -449,6 +449,8 @@ $("xform").onclick = () => (xf ? stopXform() : startXform(false));
 function startRec() {
   if (!window.MediaRecorder) { stopXform(); setCap("Recording is not supported in this browser"); return; }
   const c = document.createElement("canvas"); c.width = 1280; c.height = 720;
+  // Render the live canvas at 1280x720 while recording (shown letterboxed), so the video is always 16:9.
+  renderer.setPixelRatio(1); renderer.setSize(1280, 720, false); camera.aspect = 16 / 9; camera.updateProjectionMatrix(); document.body.classList.add("recording");
   const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
   if (!mime || !c.captureStream) { stopXform(); setCap("WebM recording is unavailable in this browser"); return; }
   const session = rec = { c, g: c.getContext("2d"), chunks: [], mr: new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6e6 }) };
@@ -460,10 +462,9 @@ function startRec() {
     const blob = new Blob(session.chunks, { type: "video/webm" }); window.__lastVideo = { size: blob.size, type: blob.type }; $("dl").href = URL.createObjectURL(blob); $("dl").textContent = "Download video (" + (blob.size / 1e6).toFixed(1) + " MB)"; $("dl").style.display = "inline"; $("more").open=true; $("dl").scrollIntoView({block:"nearest"}); };
   rec.mr.start(250); $("rec").classList.add("on");
 }
-function stopRec() { if (!rec) return; rec.mr.state !== "inactive" && rec.mr.stop(); rec = null; $("rec").classList.remove("on"); }
+function stopRec() { if (!rec) return; rec.mr.state !== "inactive" && rec.mr.stop(); rec = null; document.body.classList.remove("recording"); renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, innerWidth < 800 ? 1.75 : 1), 2)); resizeView(); $("rec").classList.remove("on"); }
 function composeRec() { // WebGL canvas + original-layout overlay + caption -> 1280x720
-  const { g, c } = rec, W = renderer.domElement.width, H = renderer.domElement.height, k = Math.min(c.width / W, c.height / H);
-  g.fillStyle = "#fdfbf5"; g.fillRect(0, 0, c.width, c.height); g.drawImage(renderer.domElement, (c.width - W * k) / 2, (c.height - H * k) / 2, W * k, H * k);
+  const { g, c } = rec; g.drawImage(renderer.domElement, 0, 0, c.width, c.height);
   if (ovAlpha > 0.01 && ovImg.naturalWidth > 0) { g.globalAlpha = ovAlpha; g.fillStyle = "#fdfbf5"; g.fillRect(0, 0, c.width, c.height); const s = Math.min((c.width * 0.92) / ovImg.naturalWidth, (c.height * 0.92) / ovImg.naturalHeight); g.drawImage(ovImg, (c.width - ovImg.naturalWidth * s) / 2, (c.height - ovImg.naturalHeight * s) / 2, ovImg.naturalWidth * s, ovImg.naturalHeight * s); g.globalAlpha = 1; }
   if (capText) { g.font = "600 26px system-ui,sans-serif"; const tw = g.measureText(capText).width; g.fillStyle = "#000b"; g.beginPath(); g.roundRect((c.width - tw) / 2 - 20, c.height - 70, tw + 40, 44, 22); g.fill(); g.fillStyle = "#fff"; g.fillText(capText, (c.width - tw) / 2, c.height - 40); }
 }

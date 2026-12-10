@@ -22,6 +22,7 @@ function fitScene(){
   home.copy(camera.position);
 }
 function resizeView(){
+ if(typeof rec!=="undefined"&&rec)return;
  const stage=$("stage"),w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
  camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);
  if(!playing())fitScene();

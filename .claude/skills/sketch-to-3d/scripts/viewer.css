@@ -45,3 +45,5 @@ body.panel #stage{right:0}#plan{width:46vw}body.planning #stage{left:46vw}
 }
 @media(max-width:540px){#bar>button,#more summary{padding:9px 8px}#bar>button{flex:1}#bar>#tour{display:none}#plan{width:100%;bottom:auto;height:42dvh}body.planning #stage{left:0;top:calc(var(--header) + 42dvh)}#plan svg{max-height:calc(42dvh - 55px)}#plan{padding:6px}}
 @media(max-width:360px){#bar>button,#more summary{padding:9px 5px;font-size:12px}}
+
+body.recording canvas{width:100%!important;height:100%!important;object-fit:contain}
