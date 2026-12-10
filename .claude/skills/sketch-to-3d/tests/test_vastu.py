@@ -5,7 +5,7 @@ import pytest
 from sketchforge_schema.models import HouseModel, North
 from sketchforge_workers.vastu import RULES, _zone_of, vastu_report
 
-FIX = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "models"
+FIX = Path(__file__).resolve().parent / "fixtures" / "models"
 
 
 def load(name: str) -> HouseModel:

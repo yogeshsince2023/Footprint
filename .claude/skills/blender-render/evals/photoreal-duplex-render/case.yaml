@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: photoreal-duplex-render
-expected_outcome: |
-  Exports the fixture to GLB with the Node script, renders it with Cycles via render_glb.py (Blender or the bpy wheel), inspects the image and reports the file path, settings and any visible problems.

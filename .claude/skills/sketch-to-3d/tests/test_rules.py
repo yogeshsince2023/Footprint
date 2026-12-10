@@ -5,7 +5,7 @@ import pytest
 from sketchforge_schema.models import HouseModel
 from sketchforge_workers.rules import check_house_model
 
-FIXTURES = sorted((Path(__file__).parents[2] / "tests" / "fixtures" / "models").glob("*.json"))
+FIXTURES = sorted((Path(__file__).parent / "fixtures" / "models").glob("*.json"))
 
 
 def _load(p: Path) -> HouseModel:
@@ -70,7 +70,7 @@ def test_open_plan_and_arch_opening_count_as_access():
 
 
 def test_villa_example_only_flags_the_unlabelled_room():
-    raw = json.loads((Path(__file__).parents[2] / "examples/villa-3bhk/model.json").read_text(encoding="utf-8"))
+    raw = json.loads((Path(__file__).parents[4] / "examples/villa-3bhk/model.json").read_text(encoding="utf-8"))
     m = HouseModel.model_validate(raw)
     errs = {t for f in check_house_model(m) if f.severity == "error" for t in f.targets}
     assert errs == {"r_sto"}  # open-plan dining, arch to kitchen and open-air parking count as reachable

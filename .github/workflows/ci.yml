@@ -6,35 +6,8 @@ on:
   pull_request:
 
 jobs:
-  js:
-    name: JS / TS (lint, typecheck, test, build)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile || pnpm install
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-
-  python:
-    name: Python (ruff, pytest)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv python install 3.12
-      - run: uv sync --all-packages
-      - run: uv run ruff check .
-      - run: uv run pytest
-
   skill:
-    name: sketch-to-3d skill (${{ matrix.os }}, Python ${{ matrix.python }})
+    name: skill (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -49,31 +22,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      # Installs the skill into a throwaway folder and self-tests it, exactly what a user does.
       - run: node --test ".claude/skills/sketch-to-3d/scripts/*.test.mjs"
+      - run: python -m pip install pytest "pydantic>=2.10" "jsonschema>=4.23"
+      - run: python -m pytest -q .claude/skills/sketch-to-3d/tests
+      # Install the skill into a throwaway folder and run the examples from it, exactly what a user does.
       - run: node .claude/skills/sketch-to-3d/scripts/sf.mjs setup --dest "${{ runner.temp }}/skills"
-      - name: Check and build the example from the installed copy
+      - name: Check, build and present both examples from the installed copy
         shell: bash
         run: |
           S="${{ runner.temp }}/skills/sketch-to-3d/scripts/sf.mjs"
+          B="${{ runner.temp }}/skills/sketch-to-3d/assets/examples/hand-brief.json"
           node "$S" check examples/hand-2bhk/model.json
           node "$S" check examples/hand-2bhk/model.json --vastu --report "${{ runner.temp }}/review.json"
           node "$S" build examples/hand-2bhk/model.json "${{ runner.temp }}/example.html" --city Pune --lat 18.5 --vastu-json "${{ runner.temp }}/review.json" --sun-json "${{ runner.temp }}/sun.json"
           test -s "${{ runner.temp }}/sun.json"
-          node "$S" present examples/hand-2bhk/model.json examples/hand-2bhk/sketch.jpg "${{ runner.temp }}/presentation" "${{ runner.temp }}/skills/sketch-to-3d/assets/examples/hand-brief.json"
+          test "$(wc -c < "${{ runner.temp }}/example.html")" -gt 50000
+          node "$S" present examples/hand-2bhk/model.json examples/hand-2bhk/sketch.jpg "${{ runner.temp }}/presentation" "$B"
           test -s "${{ runner.temp }}/presentation/interior-3.json"
           test -s "${{ runner.temp }}/presentation/plan-2-floor-1.svg"
-          test "$(wc -c < "${{ runner.temp }}/example.html")" -gt 50000
-
-  skill-sync:
-    name: skill vendored copies are up to date
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile || pnpm install
-      - run: node tools/sync-skill.mjs --check
+          node "$S" present examples/villa-3bhk/model.json examples/villa-3bhk/sketch.png "${{ runner.temp }}/villa" examples/villa-3bhk/brief.json
+          test -s "${{ runner.temp }}/villa/viewer.html"

@@ -1,6 +1,6 @@
 # HouseModel quick reference (millimetres)
 
-Truth is `packages/schema/housemodel.schema.json`; `check_model.py` enforces it and mirrors the Pydantic model. Extra keys are rejected.
+Truth is `scripts/vendor/housemodel.schema.json`; `check_model.py` enforces it and mirrors the Pydantic model. Extra keys are rejected.
 
 - **Plan axes:** x right, y up on the paper. Origin anywhere (usually the outer corner). Levels stack in z.
 - **Walls** are centre-lines: `{id, level, start:[x,y], end:[x,y], thickness, kind}`. `kind`: `exterior | interior | partition | parapet | compound`. Typical thickness 230 exterior, 115 interior. Closed rooms need walls that meet at their ends; T-junctions are fine.

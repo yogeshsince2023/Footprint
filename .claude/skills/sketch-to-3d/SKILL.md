@@ -39,7 +39,7 @@ Look at the image closely (zoom if you can). Then list, in this order, and stop 
 - stairs, balconies, levels, north arrow, scale bar, anything else drawn,
 - **Guessed:** everything you assumed, one line each.
 
-For a hard image, if the SketchForge repo is present, `.claude/skills/floorplan-vectorize/scripts/debug_sketch.py` gives measured wall segments in pixels; use them as hints, not truth.
+For a hard image, zoom into each room and read the written dimensions first. Drawn lengths are only hints; written dimensions win.
 
 ## 3. Write the model
 
@@ -87,7 +87,7 @@ Review the candidates against the sketch. Save confirmed items as a JSON array, 
 
 - For direct sun, see /plan-sun. Add `--sun-json out/house-sun.json` for the calculated per-room report. For local Blender MCP rendering use /plan-blender and `--glb out/house.glb`. Both optional output files require fresh names.
 - Home-inspector style review: use the findings from `check_model.py` plus your own read (see the last stage in `references/prompt-kit.md`).
-- Exports (when the SketchForge repo is present): DXF `workers/sketchforge_workers/dxf_export.py`, IFC `bim-export` skill, Blender stills `blender-render` skill.
+- Exports: the viewer saves the plan as SVG and the layout as JSON, `--glb` writes a GLB, and /plan-blender renders stills with Blender. IFC and DXF export are not included.
 - Fix mistakes by editing the JSON and rebuilding; never edit the HTML.
 
 ## Not built yet (say so instead of faking it)

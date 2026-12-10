@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: add-balcony-element
-expected_outcome: |
-  Notices Balcony already exists in the schema and plans only what is missing: a geometry builder that sets userData and works in mm under the 0.001 root scale, a fixture + geometry test, the 2D canvas and DXF export.
