@@ -3345,6 +3345,9 @@
     {
       "id": "S1",
       "level": "L0",
+      "levels": [
+        "L0"
+      ],
       "rooms": [
         "r_ba1"
       ]
@@ -3352,6 +3355,9 @@
     {
       "id": "S2",
       "level": "L0",
+      "levels": [
+        "L0"
+      ],
       "rooms": [
         "r_ba2"
       ]

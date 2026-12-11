@@ -196,8 +196,9 @@ export function planServices(model, opts = {}) {
   // stacks: merge wet rooms within 3 m (same level) into one soil stack; kitchen drains separately into its own gully
   const stacks = [];
   for (const s of stackSites.filter((x) => !x.kitchen)) {
-    const hit = stacks.find((k) => k.level === s.level && dist(k.p, s.p) < 3000);
-    if (hit) hit.rooms.push(s.room); else stacks.push({ id: "S" + (stacks.length + 1), level: s.level, p: s.p, rooms: [s.room] });
+    // same floor: baths within 3 m share a stack. Other floor: a bath right above joins the same vertical stack.
+    const hit = stacks.find((k) => k.levels.includes(s.level) && dist(k.p, s.p) < 3000) ?? stacks.find((k) => !k.levels.includes(s.level) && dist(k.p, s.p) < 900);
+    if (hit) { hit.rooms.push(s.room); if (!hit.levels.includes(s.level)) hit.levels.push(s.level); } else stacks.push({ id: "S" + (stacks.length + 1), level: s.level, levels: [s.level], p: s.p, rooms: [s.room] });
   }
   const topExternal = [];
   const g0 = model.levels.find((l) => l.index === 0) ?? model.levels[0];
@@ -206,7 +207,7 @@ export function planServices(model, opts = {}) {
 
   const outfalls = [];
   for (const s of stacks) {
-    addI({ room: s.rooms[0], level: s.level, kind: "stack", x: Math.round(s.p[0]), y: Math.round(s.p[1]), label: `${s.id} stack` });
+    for (const lv of s.levels) addI({ room: s.rooms[0], level: lv, kind: "stack", x: Math.round(s.p[0]), y: Math.round(s.p[1]), label: `${s.id} stack` });
     const near = topExternal.slice().sort((x, y) => dist(x.mid, s.p) - dist(y.mid, s.p))[0];
     if (near) {
       const chamber = near.e.at(near.e.len / 2, -1200); outfalls.push({ stack: s.id, p: chamber, from: s.p });
@@ -215,7 +216,7 @@ export function planServices(model, opts = {}) {
       s.toChamberM = rm(path); runs.push({ kind: "drain", path, label: `${s.id} to chamber`, level: g0.id, m: s.toChamberM });
     }
   }
-  const stackFor = (f) => stacks.find((k) => k.level === f.level && k.rooms.includes(f.room)) ?? stacks.filter((k) => k.level === f.level).sort((a, b2) => dist(a.p, [f.x, f.y]) - dist(b2.p, [f.x, f.y]))[0];
+  const stackFor = (f) => stacks.find((k) => k.levels.includes(f.level) && k.rooms.includes(f.room)) ?? stacks.filter((k) => k.levels.includes(f.level)).sort((a, b2) => dist(a.p, [f.x, f.y]) - dist(b2.p, [f.x, f.y]))[0];
   // fixture branches to their stack
   for (const f of items.filter((i) => ["wc", "shower", "tap", "sink"].includes(i.kind) && WET.has(model.rooms.find((r) => r.id === i.room)?.type) || (["sink", "tap"].includes(i.kind) && model.rooms.find((r) => r.id === i.room)?.type === "kitchen"))) {
     const s = stackFor(f); if (!s) continue;
@@ -244,8 +245,8 @@ export function planServices(model, opts = {}) {
   const risers = new Map();
   for (const f of fixtures) {
     const st = stackFor(f), at = st ? [Math.round(st.p[0]), Math.round(st.p[1])] : [tank.x, tank.y], key = st ? st.id : "T";
-    if (!risers.has(key + f.level)) { risers.set(key + f.level, { at, level: f.level, stack: st?.id ?? null, fixtures: 0, m: 0 }); if (st) runs.push({ kind: "riser", path: [[tank.x, tank.y], [at[0], tank.y], at], level: topLv.id, roof: true, label: `${st.id} riser`, m: rm([[tank.x, tank.y], [at[0], tank.y], at]) }); }
-    const rs = risers.get(key + f.level), path = R(f.level).route("supply", rs.at, [f.x, f.y], "supply-" + key);
+    if (!risers.has(key)) { risers.set(key, { at, level: f.level, stack: st?.id ?? null, fixtures: 0, m: 0 }); if (st) runs.push({ kind: "riser", path: [[tank.x, tank.y], [at[0], tank.y], at], level: topLv.id, roof: true, label: `${st.id} riser`, m: rm([[tank.x, tank.y], [at[0], tank.y], at]) }); }
+    const rs = risers.get(key), path = R(f.level).route("supply", rs.at, [f.x, f.y], "supply-" + key);
     rs.fixtures++; rs.m += rm(path); runs.push({ kind: "supply", path, level: f.level, label: "", m: rm(path) });
   }
   const sumpAt = topExternal.length ? (() => { const taken = outfalls.map((o) => o.p), c = topExternal.map((x) => ({ x, p: x.e.at(x.e.len / 2, -1500) })).sort((a, b) => Math.min(...taken.map((t) => dist(t, b.p)), 1e9) - Math.min(...taken.map((t) => dist(t, a.p)), 1e9))[0]; return c.p; })() : null;
@@ -286,9 +287,22 @@ export function planServices(model, opts = {}) {
   let cable = 0;
   const lfOrder = (start, pts) => { const left = pts.slice(), out = []; let cur = start; while (left.length) { left.sort((a, b2) => dist(cur, [a.x, a.y]) - dist(cur, [b2.x, b2.y])); cur = [left[0].x, left[0].y]; out.push(left.shift()); } return out; };
   const ortho = (a, b2) => (a[0] === b2[0] || a[1] === b2[1] ? [a, b2] : [a, [b2[0], a[1]], b2]);
+  // Upper floors are fed by a rising main next to the stair (or at the DB when there is no stair): DB -> rising main on the ground floor, then up.
+  const stair = (model.stairs ?? [])[0], rise = (() => {
+    if (!db || !stair) return db ? [db.x, db.y] : null;
+    const b = bbox(stair.box), c = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], side = [[b.x0 - 300, c[1]], [b.x1 + 300, c[1]]].sort((p, q) => dist(p, [db.x, db.y]) - dist(q, [db.x, db.y]))[0];
+    return side;
+  })();
+  const upper = [...new Set(items.filter((i) => i.kind === "switchboard" && i.level !== db?.level).map((i) => i.level))];
+  if (db && rise && upper.length) {
+    const rp = R(db.level).route("wire", [db.x, db.y], rise, "trunk-" + db.level);
+    cable += pathLength(rp) / 1000 * 1.15; runs.push({ kind: "wire", sub: "trunk", path: rp, level: db.level, label: "rising main", m: rm(rp) });
+    for (const lv of upper) runs.push({ kind: "wire", sub: "rise", path: [rise, rise], level: db.level, toLevel: lv, label: "rising main", m: 0 });
+  }
   if (db) for (const sb of items.filter((i) => i.kind === "switchboard")) {
-    const trunk = sb.x === db.x && sb.y === db.y && sb.level === db.level ? [[db.x, db.y], [sb.x, sb.y]] : R(sb.level).route("wire", [db.x, db.y], [sb.x, sb.y], "trunk-" + sb.level);
-    cable += pathLength(trunk) / 1000 * 1.15 + (sb.level === db.level ? 0 : 3.5); runs.push({ kind: "wire", sub: "trunk", path: trunk, level: sb.level, label: "", m: rm(trunk) });
+    const from = sb.level === db.level ? [db.x, db.y] : rise;
+    const trunk = sb.x === from[0] && sb.y === from[1] ? [from, [sb.x, sb.y]] : R(sb.level).route("wire", from, [sb.x, sb.y], "trunk-" + sb.level);
+    cable += pathLength(trunk) / 1000 * 1.15 + (sb.level === db.level ? 0 : 0.2); runs.push({ kind: "wire", sub: "trunk", path: trunk, level: sb.level, label: "", m: rm(trunk) });
     const own = (kinds) => items.filter((i) => i.room === sb.room && i.level === sb.level && kinds.includes(i.kind));
     let cur = [sb.x, sb.y], path = [cur];
     for (const p of lfOrder(cur, own(["light", "fan", "exhaust"]))) { const seg = ortho(cur, [p.x, p.y]); path.push(...seg.slice(1)); cur = [p.x, p.y]; }
@@ -313,13 +327,14 @@ export function planServices(model, opts = {}) {
   const design = [];
   if (db) design.push({ k: "elec", title: "Where the board goes", text: `The distribution board (DB) is in ${model.rooms.find((r) => r.id === db.room)?.name}, the dry room nearest the entrance, so the incoming cable is short and the board is easy to reach.` });
   if (runs.some((r) => r.sub === "trunk")) design.push({ k: "elec", title: "How cables run", text: `One trunk per room leaves the DB and goes through doors and corridors (each door is a free crossing, a wall is not). Lights and fans in a room are joined in a loop from its switchboard (ceiling). Sockets are fed low along the walls. About ${Math.round(cable)} m of cable in total.` });
-  for (const s of stacks) design.push({ k: "water", title: `${s.id}: shaft for ${s.rooms.length > 1 ? "shared " : ""}wet room${s.rooms.length > 1 ? "s" : ""}`, text: `${s.rooms.map((id) => model.rooms.find((r) => r.id === id)?.name).join(" and ")} ${s.rooms.length > 1 ? "sit close together, so they share" : "gets"} one vertical shaft: the cold-water riser comes down from the tank and the soil stack goes down to the drain. Fixtures are fed along the wall at about 0.3 m, so pipes stay out of the floor space.` });
+  for (const s of stacks) design.push({ k: "water", title: `${s.id}: ${s.levels.length > 1 ? "one shaft through " + s.levels.length + " floors" : "shaft for " + (s.rooms.length > 1 ? "shared " : "") + "wet room" + (s.rooms.length > 1 ? "s" : "")}`, text: `${s.rooms.map((id) => model.rooms.find((r) => r.id === id)?.name).join(" and ")} ${s.rooms.length > 1 ? (s.levels.length > 1 ? "sit one above the other, so they share" : "sit close together, so they share") : "gets"} one vertical shaft: the cold-water riser comes down from the tank and the soil stack goes down to the drain. Fixtures are fed along the wall at about 0.3 m, so pipes stay out of the floor space.` });
+  if (upper.length) design.push({ k: "elec", title: "Feeding the upper floor", text: `A rising main goes from the DB to a point beside the stair and up to the ${upper.length > 1 ? "upper floors" : "first floor"}, so no cable crosses a room. Each upper room then gets its own trunk from the top of the rising main. Water goes up the same way: the tank on the top roof feeds every floor by gravity, so no extra pump is needed upstairs.` });
   design.push({ k: "water", title: "Water path", text: `Pump from the ${sump} L sump to the ${oht} L overhead tank on the ${tankZone} side of the roof. From the tank one pipe runs along the roof to each riser, drops down the shaft, then branches to each tap, shower and toilet. About ${sumM((r) => r.kind === "supply" || r.kind === "riser")} m of supply pipe.` });
   const longest = Math.max(0, ...stacks.map((s) => s.toChamberM ?? 0));
   design.push({ k: "water", title: "Drains fall by gravity", text: `Every drain slopes at least 1 in 40 (25 mm per metre) to its stack, then to an inspection chamber outside. Longest stack to chamber run is ${longest} m${longest > 12 ? ", longer than the 12 m a chamber should be from the stack: add an intermediate chamber" : ""}. About ${sumM((r) => r.kind === "drain")} m of drain pipe.` });
   const count = (k) => items.filter((i) => i.kind === k).length;
   return {
-    items, runs, design, rooms: perRoom, stacks: stacks.map((s) => ({ id: s.id, level: s.level, rooms: s.rooms })), circuits, notes, tips,
+    items, runs, design, rooms: perRoom, stacks: stacks.map((s) => ({ id: s.id, level: s.level, levels: s.levels, rooms: s.rooms })), circuits, notes, tips,
     water: { occupants, litresPerDay: daily, overheadTank: oht, sump, tankZone, tankAt: [tank.x, tank.y] },
     electrical: { connectedW: connected, maxDemandKw: r1(maxDemand / 1000), sanctionKw: kw, phase, cableM: Math.round(cable), db: db ? [db.x, db.y] : null },
     totals: { supplyM: sumM((r) => r.kind === "supply" || r.kind === "riser"), drainM: sumM((r) => r.kind === "drain"), acPipeM: sumM((r) => r.kind === "pipe"), lights: count("light"), fans: count("fan"), ac: count("ac"), coolers: count("cooler"), sockets6: count("socket6"), sockets16: count("socket16"), geysers: count("geyser"), exhausts: count("exhaust"), taps: count("tap") + count("sink") + count("shower") + count("ro"), wcs: count("wc") },

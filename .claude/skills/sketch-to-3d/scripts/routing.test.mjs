@@ -27,3 +27,14 @@ test("villa services: every run is orthogonal, drains reach a chamber, water has
   assert.ok(s.runs.some((x) => x.kind === "wire" && x.sub === "lf") && s.runs.some((x) => x.kind === "wire" && x.sub === "sock"));
   assert.ok(s.design.length >= 4 && s.totals.supplyM > 0 && s.totals.drainM > 0);
 });
+
+test("two storeys: one stack through both floors, one riser per stack, rising main beside the stair, upper runs on the upper floor", () => {
+  const duplex = JSON.parse(fs.readFileSync(new URL("../../../../examples/duplex-3bhk/model.json", import.meta.url)));
+  const s = planServices(duplex, {});
+  assert.ok(s.stacks.length && s.stacks.every((k) => k.levels.length === 2), "stacks run through both floors");
+  assert.equal(s.runs.filter((r) => r.kind === "riser").length, s.stacks.length);
+  assert.ok(s.runs.some((r) => r.sub === "rise" && r.toLevel === "L1"));
+  for (const k of ["supply", "drain", "wire"]) assert.ok(s.runs.some((r) => r.kind === k && r.level === "L1"), k + " on L1");
+  assert.equal(s.items.find((i) => i.kind === "tank").level, "L1", "tank on the top roof");
+  assert.ok(s.items.filter((i) => i.kind === "chamber").length <= s.stacks.length);
+});

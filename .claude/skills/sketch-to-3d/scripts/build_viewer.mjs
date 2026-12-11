@@ -86,7 +86,7 @@ const studioCode=["sunlight","sketch_furniture","layout","plan_svg","studio_view
 
 const plans = planSvgs(model, furniture.items, { vastu, services }).map((p) => ({ level: p.level, name: p.name, svg: p.svg }));
 const cfg = {
-  entry, site, services, exterior, legend: services && { elec: legendHtml("elec"), cool: legendHtml("cool"), water: legendHtml("water") }, furniture: furniture.items, concepts: design.concepts, roomsGeo: design.rooms, plans, vastu, sketch, tour: tour.pts, floorY: (model.levels.find((l) => l.index === 0) ?? model.levels[0]).elevation / 1000,
+  entry, site, services, exterior, legend: services && { elec: legendHtml("elec"), cool: legendHtml("cool"), water: legendHtml("water"), drain: legendHtml("drain") }, furniture: furniture.items, concepts: design.concepts, roomsGeo: design.rooms, plans, vastu, sketch, tour: tour.pts, floorY: (model.levels.find((l) => l.index === 0) ?? model.levels[0]).elevation / 1000,
   doorIds: model.openings.filter((o) => ["door", "french_door", "sliding_door"].includes(o.kind)).map((o) => o.id),
   windowIds: model.openings.filter((o) => ["window", "ventilator"].includes(o.kind)).map((o) => o.id),
   lat: Number(opt("lat", 20)),
@@ -382,19 +382,20 @@ if (EX) {
 }
 
 // Services: three layers (electrical, cooling, water and drains). Plan layer + 3D markers + a plain-language card, all from CFG.services.
-const SV = CFG.services, svcGroups = { elec: new THREE.Group(), cool: new THREE.Group(), water: new THREE.Group() };
+const SV = CFG.services, svcGroups = { elec: new THREE.Group(), cool: new THREE.Group(), water: new THREE.Group(), drain: new THREE.Group() };
 Object.values(svcGroups).forEach((g) => { g.visible = false; scene.add(g); });
 if (SV) {
   const lvl = new Map(CFG.model.levels.map((l) => [l.id, l])), top = CFG.model.levels.reduce((a, l) => (l.index > a.index ? l : a));
   const roofY = (top.elevation + top.floorToFloor) / 1000 + 0.15;
-  const M = { yellow: mat(0xf2c200, 0.5, { emissive: 0x8a6a00 }), white: mat(0xf4f8fb, 0.6), blue: mat(0x1f6fa5, 0.5), brown: mat(0x6b4a2b), red: mat(0xb3261e), green: mat(0x2f7d32), tank: mat(0x2b5c8a, 0.4), grey: mat(0x8a8f96), teal: mat(0x0f766e), ac: mat(0x3d9be0, 0.4, { emissive: 0x0a3a60 }) };
+  const M = { yellow: mat(0xf2c200, 0.5, { emissive: 0x8a6a00 }), white: mat(0xf4f8fb, 0.6), blue: mat(0x1f6fa5, 0.5), brown: mat(0x6b4a2b), red: mat(0xb3261e), green: mat(0x2f7d32), tank: mat(0x2b5c8a, 0.4), cyan: mat(0x00b7ff, 0.3, { emissive: 0x007aa8 }), grey: mat(0x8a8f96), teal: mat(0x0f766e), ac: mat(0x3d9be0, 0.4, { emissive: 0x0a3a60 }) };
+  const BOTH = new Set(["wc", "shower", "tap", "sink", "basin"]);
   const GROUP = { light: "elec", socket6: "elec", socket16: "elec", switchboard: "elec", db: "elec", exhaust: "elec", ev: "elec", bell: "elec", fan: "cool", ac: "cool", ac_out: "cool", cooler: "cool" };
   let G = svcGroups.water;
   const put = (g, m, x, y, z, ry) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = true; G.add(o); return o; };
   const box = (w, h, d, m, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry), cyl = (r, h, m, x, y, z) => put(new THREE.CylinderGeometry(r, r, h, 20), m, x, y, z);
   // Runs follow the planned routes: cables on the ceiling (sockets low), water pipes low on the wall, AC pipes high, drains under the floor.
   // Short vertical legs join each run to its fixtures and the roof tank pipe drops down its shaft.
-  const RUN = { wire: ["elec", 0xf2a900, 0.07], supply: ["water", 0x1f6fa5, 0.09], riser: ["water", 0x1f6fa5, 0.11], pipe: ["cool", 0x3d9be0, 0.09], drain: ["water", 0x7a4b2a, 0.13] };
+  const RUN = { wire: ["elec", 0xf2a900, 0.07], supply: ["water", 0x1f6fa5, 0.09], riser: ["water", 0x1f6fa5, 0.11], pipe: ["cool", 0x3d9be0, 0.09], drain: ["drain", 0x7a4b2a, 0.13] };
   const seg = (g, m, a, b, y, w) => { const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz); if (len < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(len + w, w, w), m); o.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); o.rotation.y = -Math.atan2(dz, dx); g.add(o); };
   const leg = (g, m, p, y0, y1, w) => { if (Math.abs(y1 - y0) < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(w, Math.abs(y1 - y0), w), m); o.position.set(p[0], (y0 + y1) / 2, p[1]); g.add(o); };
   for (const r of SV.runs) {
@@ -402,6 +403,7 @@ if (SV) {
     const y = r.kind === "wire" ? (r.sub === "sock" ? fy + 0.3 : ceil) : r.kind === "supply" ? fy + 0.35 : r.kind === "pipe" ? fy + 2.55 : r.kind === "riser" ? roofY - 0.1 : fy + 0.05;
     const m = mat(spec[1], 0.5, r.kind === "wire" ? { emissive: 0x7a5200 } : undefined), w = r.sub === "lf" || r.sub === "sock" ? spec[2] * 0.7 : spec[2], g = svcGroups[spec[0]];
     const pts = r.path.map((p) => [p[0] / 1000, -p[1] / 1000]);
+    if (r.sub === "rise") { const up = lvl.get(r.toLevel); if (up) leg(g, m, pts[0], ceil, up.elevation / 1000 + up.floorToFloor / 1000 - 0.25, w * 1.3); continue; }
     for (let i = 0; i + 1 < pts.length; i++) seg(g, m, pts[i], pts[i + 1], y, w);
     const e = pts[pts.length - 1], s0 = pts[0];
     if (r.kind === "wire" && r.sub === "trunk") leg(g, m, s0, fy + 1.2, ceil, w), leg(g, m, e, fy + 1.2, ceil, w);
@@ -411,7 +413,8 @@ if (SV) {
     else if (r.kind === "riser") leg(g, m, e, fy + 0.35, roofY - 0.1, w);
   }
   for (const it of SV.items) {
-    G = svcGroups[GROUP[it.kind] ?? "water"];
+    for (const gk of (BOTH.has(it.kind) ? ["water", "drain"] : [it.kind === "stack" || it.kind === "chamber" ? "drain" : GROUP[it.kind] ?? "water"])) {
+    G = svcGroups[gk];
     const l = lvl.get(it.level), fy = l.elevation / 1000, ch = l.floorToFloor / 1000 - 0.15, x = it.x / 1000, z = -it.y / 1000, ry = it.n ? Math.atan2(it.n[0], -it.n[1]) : 0;
     if (it.kind === "light") cyl(0.14, 0.04, M.yellow, x, fy + ch - 0.02, z);
     else if (it.kind === "fan") { cyl(0.06, 0.16, M.grey, x, fy + ch - 0.1, z); for (let k = 0; k < 3; k++) box(1.2, 0.03, 0.16, M.white, x, fy + ch - 0.2, z, (k * Math.PI) / 3); }
@@ -425,12 +428,13 @@ if (SV) {
     else if (it.kind === "exhaust") box(0.3, 0.3, 0.08, M.grey, x, fy + 2.2, z);
     else if (it.kind === "wc") box(0.42, 0.42, 0.58, M.white, x, fy + 0.21, z);
     else if (it.kind === "shower") { cyl(0.025, 1.0, M.grey, x, fy + 1.5, z); cyl(0.11, 0.04, M.grey, x, fy + 2.0, z); }
-    else if (["tap", "sink", "ro", "basin"].includes(it.kind)) { box(0.26, 0.26, 0.26, M.blue, x, fy + 0.9, z); cyl(0.05, 0.9, M.blue, x, fy + 0.45, z); }
+    else if (["tap", "sink", "ro", "basin"].includes(it.kind)) { box(0.55, 0.1, 0.42, M.white, x, fy + 0.8, z, ry); cyl(0.04, 0.8, M.grey, x, fy + 0.4, z); cyl(0.03, 0.22, M.grey, x, fy + 0.97, z); put(new THREE.IcosahedronGeometry(0.17, 1), M.cyan, x, fy + 1.2, z); }
     else if (it.kind === "stack") cyl(0.09, roofY + 0.4 - fy, M.brown, x, (fy + roofY + 0.4) / 2, z);
     else if (it.kind === "chamber") box(0.7, 0.06, 0.7, M.brown, x, 0.04, z);
     else if (it.kind === "sump") box(0.9, 0.06, 0.7, M.tank, x, 0.04, z);
     else if (it.kind === "db") box(0.4, 0.55, 0.14, M.red, x, fy + 1.5, z);
     else if (it.kind === "tank") { const r = Math.sqrt(it.litres / 1000 / (Math.PI * 1.1)); cyl(r, 1.1, M.tank, x, roofY + 1.75, z); box(2 * r + 0.2, 0.1, 2 * r + 0.2, M.grey, x, roofY + 1.15, z); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box(0.1, 1.1, 0.1, M.grey, x + a * r * 0.8, roofY + 0.6, z + b * r * 0.8); }
+    }
   }
   const T = SV.totals, W = SV.water, E = SV.electrical, P = (h) => "<p>" + h + "</p>", li = (a) => "<ul>" + a.map((t) => "<li>" + t + "</li>").join("") + "</ul>";
   const roomName = (id) => escapeHtml(CFG.model.rooms.find((r) => r.id === id)?.name ?? id);
@@ -441,31 +445,37 @@ if (SV) {
       "<details open><summary>" + SV.circuits.length + " circuits on the board</summary><table class='tb'><tr><th>Circuit</th><th>MCB</th><th>Wire</th></tr>" + SV.circuits.map((c) => "<tr><td>" + escapeHtml(c.name) + "</td><td>" + c.mcb + " A</td><td>" + c.wire + "</td></tr>").join("") + "</table></details>",
     cool: P("Bedrooms get an <b>AC</b> sized by floor area (about 1 ton per 110 sq ft, more under the roof slab or with a west window). The outdoor unit sits on an outside wall so the pipe stays short. Fans and coolers are placed by room size.") +
       "<table class='tb'><tr><th>Room</th><th>Cooling</th></tr>" + SV.rooms.filter((r) => r.ac || r.cooler || r.fans).map((r) => "<tr><td>" + escapeHtml(r.name) + "</td><td>" + [r.ac && "AC " + r.ac.tr + " TR, outdoor unit faces " + r.ac.zone + ", pipe " + r.ac.pipeM + " m", r.cooler && "air cooler", r.fans && r.fans + " fan" + (r.fans > 1 ? "s" : "")].filter(Boolean).join("<br>") + "</td></tr>").join("") + "</table>",
-    water: P("Water goes <b>up once</b> to an overhead tank on the roof, then <b>falls by gravity</b> to taps, showers and the kitchen. Used water leaves through soil stacks to an inspection chamber outside.") +
+    water: P("Water goes <b>up once</b> to an overhead tank on the roof, then <b>falls by gravity</b> to every tap, shower and toilet, on every floor. Pipes run along the walls from the riser in each shaft.") +
       P("<b>" + W.occupants + "</b> people use about <b>" + W.litresPerDay + " L</b> a day. Overhead tank <b>" + W.overheadTank + " L</b> (half a day) on the " + W.tankZone + " side of the roof. Underground sump <b>" + W.sump + " L</b> (one day).") +
-      P("<b>" + SV.stacks.length + "</b> soil stack" + (SV.stacks.length === 1 ? "" : "s") + " serve " + SV.stacks.reduce((n, s) => n + s.rooms.length, 0) + " bathroom" + (SV.stacks.reduce((n, s) => n + s.rooms.length, 0) === 1 ? "" : "s") + ": " + SV.stacks.map((s) => s.rooms.map(roomName).join(" + ")).join("; ") + "."),
+      P("About <b>" + T.supplyM + " m</b> of supply pipe. Taps, basins, showers and toilets are drawn with a bright blue ball so you can find them."),
+    drain: P("Used water leaves each fixture by a sloping pipe to a vertical <b>soil stack</b>, then to an <b>inspection chamber</b> outside. Gravity does the work, so the pipes only run downhill.") +
+      P("<b>" + SV.stacks.length + "</b> soil stack" + (SV.stacks.length === 1 ? "" : "s") + " serve " + SV.stacks.reduce((n, s) => n + s.rooms.length, 0) + " bathroom" + (SV.stacks.reduce((n, s) => n + s.rooms.length, 0) === 1 ? "" : "s") + ": " + SV.stacks.map((s) => s.rooms.map(roomName).join(" + ")).join("; ") + ".") + P("About <b>" + T.drainM + " m</b> of drain pipe."),
   };
   const why = (k) => { const d = (SV.design || []).filter((x) => x.k === k); return d.length ? "<div class='whyh'>Why it is planned this way</div>" + d.map((x) => "<div class='why'><b>" + escapeHtml(x.title) + "</b><br>" + escapeHtml(x.text) + "</div>").join("") : ""; };
-  const NAMES = { elec: "Wiring", cool: "AC and fans", water: "Water and drains" };
+  const NAMES = { elec: "Wiring", cool: "AC and fans", water: "Water pipes", drain: "Drains" };
   $("svc").innerHTML = "<b style='font-size:17px'>Services plan</b><div class='sub'>Where the wiring, cooling and plumbing go. Pick a layer, then look at the 2D plan and the 3D model.</div>" +
-    "<div id='svcTabs'>" + Object.keys(NAMES).map((k) => "<button data-l='" + k + "'>" + NAMES[k] + "</button>").join("") + "</div>" +
+    "<div id='svcTabs'>" + Object.keys(NAMES).map((k) => "<button data-l='" + k + "' class='c-" + k + "'>" + NAMES[k] + "</button>").join("") + "</div>" +
     Object.keys(NAMES).map((k) => "<div class='lay' data-l='" + k + "'><div class='lgd'>" + CFG.legend[k] + "</div>" + plain[k] + why(k) + "</div>").join("") +
     (SV.tips.length || SV.notes.length ? "<div class='fix'><b>Things to know</b>" + li([...SV.tips.map((t) => "<span class='good'>" + escapeHtml(t) + "</span>"), ...SV.notes.map((t) => "<span class='avoid'>" + escapeHtml(t) + "</span>")]) + "</div>" : "") +
     "<div class='sub'>" + SV.assumptions.map(escapeHtml).join(" · ") + ".</div>";
-  let layer = null;
-  const setLayer = (k) => {
-    layer = k;
-    for (const [n, g] of Object.entries(svcGroups)) g.visible = n === k;
-    $("svc").querySelectorAll("#svcTabs button").forEach((b) => b.classList.toggle("on", b.dataset.l === k));
-    $("svc").querySelectorAll(".lay").forEach((d) => (d.style.display = d.dataset.l === k ? "block" : "none"));
-    $("plan").classList.remove("layer-elec", "layer-cool", "layer-water"); if (k) $("plan").classList.add("layer-" + k);
-    document.body.classList.toggle("svcMode", !!k);
-    if (k && $("plan").style.display !== "block") $("plan2d").click();
-    if (k && !$("cut").classList.contains("on")) $("cut").click();
+  const ALL = Object.keys(NAMES), on = new Set();
+  const chips = document.createElement("div"); chips.id = "svcChips"; chips.style.display = "none";
+  chips.innerHTML = ALL.map((k) => "<button data-l='" + k + "' class='c-" + k + "'>" + NAMES[k] + "</button>").join("") + "<button data-l='all' class='c-all'>All</button>";
+  $("stage").appendChild(chips);
+  const apply = () => {
+    for (const [n, g] of Object.entries(svcGroups)) g.visible = on.has(n);
+    document.querySelectorAll("#svcTabs button, #svcChips button").forEach((b) => b.classList.toggle("on", b.dataset.l === "all" ? on.size === ALL.length : on.has(b.dataset.l)));
+    $("svc").querySelectorAll(".lay").forEach((d) => (d.style.display = on.has(d.dataset.l) ? "block" : "none"));
+    ALL.forEach((k) => $("plan").classList.toggle("layer-" + k, on.has(k)));
+    document.body.classList.toggle("svcMode", on.size > 0);
+    chips.style.display = $("svc").style.display === "block" ? "flex" : "none";
+    if (on.size && $("plan").style.display !== "block") $("plan2d").click();
+    if (on.size && !$("cut").classList.contains("on")) $("cut").click();
     resizeView();
   };
-  $("svc").querySelectorAll("#svcTabs button").forEach((b) => (b.onclick = () => setLayer(b.dataset.l)));
-  $("svcbtn").onclick = () => { const on = $("svc").style.display !== "block"; $("svc").style.display = on ? "block" : "none"; $("svcbtn").classList.toggle("on", on); if (on) { panel(true); setLayer(layer ?? "elec"); $("svc").scrollIntoView({ block: "start" }); } else setLayer(null); };
+  const toggle = (k) => { if (k === "all") { if (on.size === ALL.length) on.clear(); else ALL.forEach((x) => on.add(x)); } else if (on.has(k)) on.delete(k); else on.add(k); apply(); };
+  document.querySelectorAll("#svcTabs button, #svcChips button").forEach((b) => (b.onclick = () => toggle(b.dataset.l)));
+  $("svcbtn").onclick = () => { const open = $("svc").style.display !== "block"; $("svc").style.display = open ? "block" : "none"; $("svcbtn").classList.toggle("on", open); if (open) { panel(true); if (!on.size) on.add("elec"); apply(); $("svc").scrollIntoView({ block: "start" }); } else { on.clear(); apply(); } };
 } else $("svcbtn").style.display = "none";
 if (!CFG.concepts.length) $("concept").style.display = "none";
 

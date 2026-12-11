@@ -51,11 +51,11 @@ body.recording canvas{width:100%!important;height:100%!important;object-fit:cont
 
 /* services layers */
 #plan svg .svc .L{display:none}
-#plan.layer-elec svg .L-elec,#plan.layer-cool svg .L-cool,#plan.layer-water svg .L-water{display:inline}
+#plan.layer-elec svg .L-elec,#plan.layer-cool svg .L-cool,#plan.layer-water svg .L-water,#plan.layer-drain svg .L-drain{display:inline}
 #plan[class*=layer-] svg .furn,#plan[class*=layer-] svg .piece-label{opacity:.22}
 body.svcMode #plan{width:min(54vw,780px)}body.svcMode.planning #stage{left:min(54vw,780px)}
 #svc .sub{color:#5a665f;font-size:13px;margin:4px 0 10px}
-#svcTabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}#svcTabs button{font-size:13px;padding:8px 4px;white-space:normal}
+#svcTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}#svcTabs button{font-size:13px;padding:8px 4px;white-space:normal}
 #svc .lay{display:none}#svc p{margin:8px 0;font-size:14px;line-height:1.45;color:#2d3a34}
 #svc .lgd{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;background:#f7f4ea;border:1px solid #e7e0cc;border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px}
 #svc .lg{display:flex;align-items:center;gap:6px}#svc .lg svg{flex:none;background:#fff;border-radius:5px}
@@ -66,3 +66,9 @@ body.svcMode #plan{width:min(54vw,780px)}body.svcMode.planning #stage{left:min(5
 
 #svc .whyh{margin:14px 0 6px;font-weight:700;font-size:13px;color:#0f766e;text-transform:none}
 #svc .why{font-size:13px;line-height:1.45;background:#f3efe6;border-left:3px solid #0f766e;border-radius:6px;padding:8px 10px;margin:6px 0}
+
+#svcChips{position:absolute;left:12px;bottom:14px;z-index:6;gap:8px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+#svcChips button,#svcTabs button{display:flex;align-items:center;gap:7px;border:2px solid var(--c,#cfc8b5);background:#fffdf7;border-radius:999px;padding:9px 15px;font-weight:700;font-size:14px;cursor:pointer;color:#2d3a34}
+#svcChips button:before,#svcTabs button:before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c,#999)}
+.c-elec{--c:#d98e04}.c-cool{--c:#3d9be0}.c-water{--c:#1f6fa5}.c-drain{--c:#7a4b2a}.c-all{--c:#555}
+#svcChips button.on,#svcTabs button.on{background:var(--c);color:#fff}#svcChips button.on:before,#svcTabs button.on:before{background:#fff}

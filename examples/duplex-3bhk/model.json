@@ -1,0 +1,2023 @@
+{
+  "schemaVersion": "1.0",
+  "id": "hm_duplex3bhk",
+  "projectId": "prj_villa3bhk",
+  "region": "IN",
+  "displayUnits": "ft_in",
+  "conventions": {
+    "roomSizes": "clear"
+  },
+  "north": {
+    "angle": 0,
+    "source": "default"
+  },
+  "levels": [
+    {
+      "id": "L0",
+      "name": "Ground Floor",
+      "index": 0,
+      "elevation": 450,
+      "floorToFloor": 3050,
+      "slabThickness": 150,
+      "isRoof": false
+    },
+    {
+      "id": "L1",
+      "name": "First Floor",
+      "index": 1,
+      "elevation": 3500,
+      "floorToFloor": 3050,
+      "slabThickness": 150,
+      "isRoof": false
+    }
+  ],
+  "walls": [
+    {
+      "id": "w_top",
+      "level": "L0",
+      "start": [
+        340,
+        13657
+      ],
+      "end": [
+        13833,
+        13657
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_left",
+      "level": "L0",
+      "start": [
+        340,
+        13657
+      ],
+      "end": [
+        340,
+        3493
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_bottom",
+      "level": "L0",
+      "start": [
+        340,
+        3493
+      ],
+      "end": [
+        9847,
+        3493
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_right",
+      "level": "L0",
+      "start": [
+        13833,
+        13657
+      ],
+      "end": [
+        13833,
+        7057
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_pk_top",
+      "level": "L0",
+      "start": [
+        13833,
+        7057
+      ],
+      "end": [
+        9847,
+        7057
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_pk_left",
+      "level": "L0",
+      "start": [
+        9847,
+        3493
+      ],
+      "end": [
+        9847,
+        7057
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_tmp_w",
+      "level": "L0",
+      "start": [
+        9847,
+        7057
+      ],
+      "end": [
+        9847,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_div",
+      "level": "L0",
+      "start": [
+        340,
+        9355
+      ],
+      "end": [
+        13833,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_cen",
+      "level": "L0",
+      "start": [
+        7046,
+        13657
+      ],
+      "end": [
+        7046,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_b1e",
+      "level": "L0",
+      "start": [
+        2661,
+        13657
+      ],
+      "end": [
+        2661,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_b2w",
+      "level": "L0",
+      "start": [
+        11489,
+        13657
+      ],
+      "end": [
+        11489,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_d1",
+      "level": "L0",
+      "start": [
+        340,
+        11723
+      ],
+      "end": [
+        2661,
+        11723
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_d2",
+      "level": "L0",
+      "start": [
+        11489,
+        11723
+      ],
+      "end": [
+        13833,
+        11723
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_kite",
+      "level": "L0",
+      "start": [
+        4197,
+        9355
+      ],
+      "end": [
+        4197,
+        6073
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_kits",
+      "level": "L0",
+      "start": [
+        340,
+        6073
+      ],
+      "end": [
+        4197,
+        6073
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_tmp_st",
+      "level": "L0",
+      "start": [
+        12426,
+        9355
+      ],
+      "end": [
+        12426,
+        7057
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_top_u",
+      "level": "L1",
+      "start": [
+        340,
+        13657
+      ],
+      "end": [
+        13833,
+        13657
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_left_u",
+      "level": "L1",
+      "start": [
+        340,
+        13657
+      ],
+      "end": [
+        340,
+        3493
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_bottom_u",
+      "level": "L1",
+      "start": [
+        340,
+        3493
+      ],
+      "end": [
+        9847,
+        3493
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_right_u",
+      "level": "L1",
+      "start": [
+        13833,
+        13657
+      ],
+      "end": [
+        13833,
+        7057
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_pk_top_u",
+      "level": "L1",
+      "start": [
+        13833,
+        7057
+      ],
+      "end": [
+        9847,
+        7057
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_pk_left_u",
+      "level": "L1",
+      "start": [
+        9847,
+        3493
+      ],
+      "end": [
+        9847,
+        7057
+      ],
+      "thickness": 230,
+      "kind": "exterior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_tmp_w_u",
+      "level": "L1",
+      "start": [
+        9847,
+        7057
+      ],
+      "end": [
+        9847,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_div_u",
+      "level": "L1",
+      "start": [
+        340,
+        9355
+      ],
+      "end": [
+        13833,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_cen_u",
+      "level": "L1",
+      "start": [
+        7046,
+        13657
+      ],
+      "end": [
+        7046,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_b1e_u",
+      "level": "L1",
+      "start": [
+        2661,
+        13657
+      ],
+      "end": [
+        2661,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_b2w_u",
+      "level": "L1",
+      "start": [
+        11489,
+        13657
+      ],
+      "end": [
+        11489,
+        9355
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_d1_u",
+      "level": "L1",
+      "start": [
+        340,
+        11723
+      ],
+      "end": [
+        2661,
+        11723
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_d2_u",
+      "level": "L1",
+      "start": [
+        11489,
+        11723
+      ],
+      "end": [
+        13833,
+        11723
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_kite_u",
+      "level": "L1",
+      "start": [
+        4197,
+        9355
+      ],
+      "end": [
+        4197,
+        6073
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_kits_u",
+      "level": "L1",
+      "start": [
+        340,
+        6073
+      ],
+      "end": [
+        4197,
+        6073
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "w_tmp_st_u",
+      "level": "L1",
+      "start": [
+        12426,
+        9355
+      ],
+      "end": [
+        12426,
+        7057
+      ],
+      "thickness": 150,
+      "kind": "interior",
+      "source": "ai",
+      "confidence": 0.8
+    }
+  ],
+  "openings": [
+    {
+      "id": "o_w1",
+      "wall": "w_top",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 492,
+      "offsetMode": "absolute",
+      "width": 1547,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w2",
+      "wall": "w_top",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 3329,
+      "offsetMode": "absolute",
+      "width": 1876,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w3",
+      "wall": "w_top",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 8194,
+      "offsetMode": "absolute",
+      "width": 1899,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w4",
+      "wall": "w_top",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 11418,
+      "offsetMode": "absolute",
+      "width": 1583,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w5",
+      "wall": "w_left",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 821,
+      "offsetMode": "absolute",
+      "width": 821,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w6",
+      "wall": "w_left",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 2638,
+      "offsetMode": "absolute",
+      "width": 938,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w7",
+      "wall": "w_left",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 5357,
+      "offsetMode": "absolute",
+      "width": 1383,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w8",
+      "wall": "w_left",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 8206,
+      "offsetMode": "absolute",
+      "width": 1407,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w9",
+      "wall": "w_right",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 821,
+      "offsetMode": "absolute",
+      "width": 821,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w10",
+      "wall": "w_right",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 2638,
+      "offsetMode": "absolute",
+      "width": 938,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w11",
+      "wall": "w_bottom",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 727,
+      "offsetMode": "absolute",
+      "width": 1841,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w12",
+      "wall": "w_bottom",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 4443,
+      "offsetMode": "absolute",
+      "width": 1735,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w13",
+      "wall": "w_kite",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 1090,
+      "offsetMode": "absolute",
+      "width": 1407,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w14",
+      "wall": "w_tmp_st",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 563,
+      "offsetMode": "absolute",
+      "width": 1055,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.4
+    },
+    {
+      "id": "o_d_main",
+      "wall": "w_bottom",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 8077,
+      "offsetMode": "absolute",
+      "width": 1055,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "left_in"
+    },
+    {
+      "id": "o_d_b1",
+      "wall": "w_div",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 5639,
+      "offsetMode": "absolute",
+      "width": 856,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "right_out"
+    },
+    {
+      "id": "o_d_b2",
+      "wall": "w_div",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 7022,
+      "offsetMode": "absolute",
+      "width": 879,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "left_out"
+    },
+    {
+      "id": "o_d_dr1",
+      "wall": "w_b1e",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 938,
+      "offsetMode": "absolute",
+      "width": 727,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "left_out"
+    },
+    {
+      "id": "o_d_dr2",
+      "wall": "w_b2w",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 938,
+      "offsetMode": "absolute",
+      "width": 727,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "right_in"
+    },
+    {
+      "id": "o_d_ba1",
+      "wall": "w_d1",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 1395,
+      "offsetMode": "absolute",
+      "width": 739,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "left_in"
+    },
+    {
+      "id": "o_d_ba2",
+      "wall": "w_d2",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 246,
+      "offsetMode": "absolute",
+      "width": 727,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "right_in"
+    },
+    {
+      "id": "o_d_tmp",
+      "wall": "w_tmp_w",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 352,
+      "offsetMode": "absolute",
+      "width": 703,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "left_in"
+    },
+    {
+      "id": "o_arch",
+      "wall": "w_kits",
+      "kind": "opening",
+      "subtype": "single",
+      "offset": 2063,
+      "offsetMode": "absolute",
+      "width": 973,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.8
+    },
+    {
+      "id": "o_w1_u",
+      "wall": "w_top_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 492,
+      "offsetMode": "absolute",
+      "width": 1547,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w2_u",
+      "wall": "w_top_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 3329,
+      "offsetMode": "absolute",
+      "width": 1876,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w3_u",
+      "wall": "w_top_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 8194,
+      "offsetMode": "absolute",
+      "width": 1899,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w4_u",
+      "wall": "w_top_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 11418,
+      "offsetMode": "absolute",
+      "width": 1583,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w5_u",
+      "wall": "w_left_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 821,
+      "offsetMode": "absolute",
+      "width": 821,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w6_u",
+      "wall": "w_left_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 2638,
+      "offsetMode": "absolute",
+      "width": 938,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w7_u",
+      "wall": "w_left_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 5357,
+      "offsetMode": "absolute",
+      "width": 1383,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w8_u",
+      "wall": "w_left_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 8206,
+      "offsetMode": "absolute",
+      "width": 1407,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w9_u",
+      "wall": "w_right_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 821,
+      "offsetMode": "absolute",
+      "width": 821,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w10_u",
+      "wall": "w_right_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 2638,
+      "offsetMode": "absolute",
+      "width": 938,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w11_u",
+      "wall": "w_bottom_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 727,
+      "offsetMode": "absolute",
+      "width": 1841,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w12_u",
+      "wall": "w_bottom_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 4443,
+      "offsetMode": "absolute",
+      "width": 1735,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w13_u",
+      "wall": "w_kite_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 1090,
+      "offsetMode": "absolute",
+      "width": 1407,
+      "height": 1200,
+      "sill": 900,
+      "source": "ai",
+      "confidence": 0.7
+    },
+    {
+      "id": "o_w14_u",
+      "wall": "w_tmp_st_u",
+      "kind": "window",
+      "subtype": "casement",
+      "offset": 563,
+      "offsetMode": "absolute",
+      "width": 1055,
+      "height": 900,
+      "sill": 1200,
+      "source": "ai",
+      "confidence": 0.4
+    },
+    {
+      "id": "o_d_b1_u",
+      "wall": "w_div_u",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 5639,
+      "offsetMode": "absolute",
+      "width": 856,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "right_out"
+    },
+    {
+      "id": "o_d_b2_u",
+      "wall": "w_div_u",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 7022,
+      "offsetMode": "absolute",
+      "width": 879,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "left_out"
+    },
+    {
+      "id": "o_d_dr1_u",
+      "wall": "w_b1e_u",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 938,
+      "offsetMode": "absolute",
+      "width": 727,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "left_out"
+    },
+    {
+      "id": "o_d_dr2_u",
+      "wall": "w_b2w_u",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 938,
+      "offsetMode": "absolute",
+      "width": 727,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "right_in"
+    },
+    {
+      "id": "o_d_ba1_u",
+      "wall": "w_d1_u",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 1395,
+      "offsetMode": "absolute",
+      "width": 739,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "left_in"
+    },
+    {
+      "id": "o_d_ba2_u",
+      "wall": "w_d2_u",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 246,
+      "offsetMode": "absolute",
+      "width": 727,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "right_in"
+    },
+    {
+      "id": "o_d_tmp_u",
+      "wall": "w_tmp_w_u",
+      "kind": "door",
+      "subtype": "single",
+      "offset": 352,
+      "offsetMode": "absolute",
+      "width": 703,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.7,
+      "swing": "left_in"
+    },
+    {
+      "id": "o_arch_u",
+      "wall": "w_kits_u",
+      "kind": "opening",
+      "subtype": "single",
+      "offset": 2063,
+      "offsetMode": "absolute",
+      "width": 973,
+      "height": 2100,
+      "sill": 0,
+      "source": "ai",
+      "confidence": 0.8
+    }
+  ],
+  "rooms": [
+    {
+      "id": "r_dr1",
+      "level": "L0",
+      "name": "Dressing Room",
+      "type": "utility",
+      "polygon": [
+        [
+          455,
+          11798
+        ],
+        [
+          2586,
+          11798
+        ],
+        [
+          2586,
+          13542
+        ],
+        [
+          455,
+          13542
+        ]
+      ],
+      "boundaryWalls": [
+        "w_left",
+        "w_b1e",
+        "w_top",
+        "w_d1"
+      ],
+      "labelText": "DRESS",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_ba1",
+      "level": "L0",
+      "name": "Attached Bath",
+      "type": "bath",
+      "polygon": [
+        [
+          455,
+          9430
+        ],
+        [
+          2586,
+          9430
+        ],
+        [
+          2586,
+          11648
+        ],
+        [
+          455,
+          11648
+        ]
+      ],
+      "boundaryWalls": [
+        "w_left",
+        "w_b1e",
+        "w_d1",
+        "w_div"
+      ],
+      "labelText": "BATH",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_b1",
+      "level": "L0",
+      "name": "Bedroom 1",
+      "type": "bedroom",
+      "polygon": [
+        [
+          2736,
+          9430
+        ],
+        [
+          6971,
+          9430
+        ],
+        [
+          6971,
+          13542
+        ],
+        [
+          2736,
+          13542
+        ]
+      ],
+      "boundaryWalls": [
+        "w_b1e",
+        "w_cen",
+        "w_top",
+        "w_div"
+      ],
+      "labelText": "BED 1",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_b2",
+      "level": "L0",
+      "name": "Bedroom 2",
+      "type": "bedroom",
+      "polygon": [
+        [
+          7121,
+          9430
+        ],
+        [
+          11414,
+          9430
+        ],
+        [
+          11414,
+          13542
+        ],
+        [
+          7121,
+          13542
+        ]
+      ],
+      "boundaryWalls": [
+        "w_cen",
+        "w_b2w",
+        "w_top",
+        "w_div"
+      ],
+      "labelText": "BED 2",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_dr2",
+      "level": "L0",
+      "name": "Dressing Room 2",
+      "type": "utility",
+      "polygon": [
+        [
+          11564,
+          11798
+        ],
+        [
+          13718,
+          11798
+        ],
+        [
+          13718,
+          13542
+        ],
+        [
+          11564,
+          13542
+        ]
+      ],
+      "boundaryWalls": [
+        "w_b2w",
+        "w_right",
+        "w_top",
+        "w_d2"
+      ],
+      "labelText": "DRESS",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_ba2",
+      "level": "L0",
+      "name": "Attached Bath 2",
+      "type": "bath",
+      "polygon": [
+        [
+          11564,
+          9430
+        ],
+        [
+          13718,
+          9430
+        ],
+        [
+          13718,
+          11648
+        ],
+        [
+          11564,
+          11648
+        ]
+      ],
+      "boundaryWalls": [
+        "w_b2w",
+        "w_right",
+        "w_d2",
+        "w_div"
+      ],
+      "labelText": "BATH",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_kit",
+      "level": "L0",
+      "name": "Kitchen",
+      "type": "kitchen",
+      "polygon": [
+        [
+          455,
+          6148
+        ],
+        [
+          4122,
+          6148
+        ],
+        [
+          4122,
+          9280
+        ],
+        [
+          455,
+          9280
+        ]
+      ],
+      "boundaryWalls": [
+        "w_left",
+        "w_kite",
+        "w_div",
+        "w_kits"
+      ],
+      "labelText": "KITCHEN",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_din",
+      "level": "L0",
+      "name": "Dining",
+      "type": "dining",
+      "polygon": [
+        [
+          455,
+          3608
+        ],
+        [
+          4197,
+          3608
+        ],
+        [
+          4197,
+          5998
+        ],
+        [
+          455,
+          5998
+        ]
+      ],
+      "boundaryWalls": [
+        "w_left",
+        "w_kits",
+        "w_bottom"
+      ],
+      "labelText": "DINING",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_liv",
+      "level": "L0",
+      "name": "Living Room",
+      "type": "living",
+      "polygon": [
+        [
+          4267,
+          6002
+        ],
+        [
+          4197,
+          6002
+        ],
+        [
+          4197,
+          3576
+        ],
+        [
+          9777,
+          3576
+        ],
+        [
+          9777,
+          9285
+        ],
+        [
+          4267,
+          9285
+        ]
+      ],
+      "boundaryWalls": [
+        "w_div",
+        "w_tmp_w",
+        "w_pk_left",
+        "w_bottom",
+        "w_kite"
+      ],
+      "labelText": "LIVING",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_tmp",
+      "level": "L0",
+      "name": "Temple",
+      "type": "puja",
+      "polygon": [
+        [
+          9922,
+          7172
+        ],
+        [
+          12351,
+          7172
+        ],
+        [
+          12351,
+          9280
+        ],
+        [
+          9922,
+          9280
+        ]
+      ],
+      "boundaryWalls": [
+        "w_tmp_w",
+        "w_tmp_st",
+        "w_div",
+        "w_pk_top"
+      ],
+      "labelText": "TEMPLE",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_sto",
+      "level": "L0",
+      "name": "Unlabelled room",
+      "type": "store",
+      "polygon": [
+        [
+          12501,
+          7172
+        ],
+        [
+          13718,
+          7172
+        ],
+        [
+          13718,
+          9280
+        ],
+        [
+          12501,
+          9280
+        ]
+      ],
+      "boundaryWalls": [
+        "w_tmp_st",
+        "w_right",
+        "w_div",
+        "w_pk_top"
+      ],
+      "labelText": "?",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_pk",
+      "level": "L0",
+      "name": "Parking",
+      "type": "parking",
+      "polygon": [
+        [
+          9941,
+          234
+        ],
+        [
+          13833,
+          234
+        ],
+        [
+          13833,
+          6952
+        ],
+        [
+          9941,
+          6952
+        ]
+      ],
+      "boundaryWalls": [
+        "w_pk_left",
+        "w_pk_top"
+      ],
+      "labelText": "PARKING",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_por",
+      "level": "L0",
+      "name": "Porch / Verandah",
+      "type": "porch",
+      "polygon": [
+        [
+          3927,
+          1735
+        ],
+        [
+          9777,
+          1735
+        ],
+        [
+          9777,
+          3353
+        ],
+        [
+          3927,
+          3353
+        ]
+      ],
+      "boundaryWalls": [
+        "w_bottom"
+      ],
+      "labelText": "PORCH",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_dr1_u",
+      "level": "L1",
+      "name": "Dressing Room (up)",
+      "type": "utility",
+      "polygon": [
+        [
+          455,
+          11798
+        ],
+        [
+          2586,
+          11798
+        ],
+        [
+          2586,
+          13542
+        ],
+        [
+          455,
+          13542
+        ]
+      ],
+      "boundaryWalls": [
+        "w_left_u",
+        "w_b1e_u",
+        "w_top_u",
+        "w_d1_u"
+      ],
+      "labelText": "DRESS",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_ba1_u",
+      "level": "L1",
+      "name": "Attached Bath (up)",
+      "type": "bath",
+      "polygon": [
+        [
+          455,
+          9430
+        ],
+        [
+          2586,
+          9430
+        ],
+        [
+          2586,
+          11648
+        ],
+        [
+          455,
+          11648
+        ]
+      ],
+      "boundaryWalls": [
+        "w_left_u",
+        "w_b1e_u",
+        "w_d1_u",
+        "w_div_u"
+      ],
+      "labelText": "BATH",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_b1_u",
+      "level": "L1",
+      "name": "Bedroom 1 (up)",
+      "type": "bedroom",
+      "polygon": [
+        [
+          2736,
+          9430
+        ],
+        [
+          6971,
+          9430
+        ],
+        [
+          6971,
+          13542
+        ],
+        [
+          2736,
+          13542
+        ]
+      ],
+      "boundaryWalls": [
+        "w_b1e_u",
+        "w_cen_u",
+        "w_top_u",
+        "w_div_u"
+      ],
+      "labelText": "BED 1",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_b2_u",
+      "level": "L1",
+      "name": "Bedroom 2 (up)",
+      "type": "bedroom",
+      "polygon": [
+        [
+          7121,
+          9430
+        ],
+        [
+          11414,
+          9430
+        ],
+        [
+          11414,
+          13542
+        ],
+        [
+          7121,
+          13542
+        ]
+      ],
+      "boundaryWalls": [
+        "w_cen_u",
+        "w_b2w_u",
+        "w_top_u",
+        "w_div_u"
+      ],
+      "labelText": "BED 2",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_dr2_u",
+      "level": "L1",
+      "name": "Dressing Room 2 (up)",
+      "type": "utility",
+      "polygon": [
+        [
+          11564,
+          11798
+        ],
+        [
+          13718,
+          11798
+        ],
+        [
+          13718,
+          13542
+        ],
+        [
+          11564,
+          13542
+        ]
+      ],
+      "boundaryWalls": [
+        "w_b2w_u",
+        "w_right_u",
+        "w_top_u",
+        "w_d2_u"
+      ],
+      "labelText": "DRESS",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_ba2_u",
+      "level": "L1",
+      "name": "Attached Bath 2 (up)",
+      "type": "bath",
+      "polygon": [
+        [
+          11564,
+          9430
+        ],
+        [
+          13718,
+          9430
+        ],
+        [
+          13718,
+          11648
+        ],
+        [
+          11564,
+          11648
+        ]
+      ],
+      "boundaryWalls": [
+        "w_b2w_u",
+        "w_right_u",
+        "w_d2_u",
+        "w_div_u"
+      ],
+      "labelText": "BATH",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_kit_u",
+      "level": "L1",
+      "name": "Bedroom 3",
+      "type": "bedroom",
+      "polygon": [
+        [
+          455,
+          6148
+        ],
+        [
+          4122,
+          6148
+        ],
+        [
+          4122,
+          9280
+        ],
+        [
+          455,
+          9280
+        ]
+      ],
+      "boundaryWalls": [
+        "w_left_u",
+        "w_kite_u",
+        "w_div_u",
+        "w_kits_u"
+      ],
+      "labelText": "KITCHEN",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_din_u",
+      "level": "L1",
+      "name": "Study",
+      "type": "study",
+      "polygon": [
+        [
+          455,
+          3608
+        ],
+        [
+          4197,
+          3608
+        ],
+        [
+          4197,
+          5998
+        ],
+        [
+          455,
+          5998
+        ]
+      ],
+      "boundaryWalls": [
+        "w_left_u",
+        "w_kits_u",
+        "w_bottom_u"
+      ],
+      "labelText": "DINING",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_liv_u",
+      "level": "L1",
+      "name": "Family Lounge",
+      "type": "living",
+      "polygon": [
+        [
+          4267,
+          6002
+        ],
+        [
+          4197,
+          6002
+        ],
+        [
+          4197,
+          3576
+        ],
+        [
+          9777,
+          3576
+        ],
+        [
+          9777,
+          9285
+        ],
+        [
+          4267,
+          9285
+        ]
+      ],
+      "boundaryWalls": [
+        "w_div_u",
+        "w_tmp_w_u",
+        "w_pk_left_u",
+        "w_bottom_u",
+        "w_kite_u"
+      ],
+      "labelText": "LIVING",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_tmp_u",
+      "level": "L1",
+      "name": "Temple (up)",
+      "type": "puja",
+      "polygon": [
+        [
+          9922,
+          7172
+        ],
+        [
+          12351,
+          7172
+        ],
+        [
+          12351,
+          9280
+        ],
+        [
+          9922,
+          9280
+        ]
+      ],
+      "boundaryWalls": [
+        "w_tmp_w_u",
+        "w_tmp_st_u",
+        "w_div_u",
+        "w_pk_top_u"
+      ],
+      "labelText": "TEMPLE",
+      "source": "ai",
+      "confidence": 0.85
+    },
+    {
+      "id": "r_sto_u",
+      "level": "L1",
+      "name": "Unlabelled room (up)",
+      "type": "store",
+      "polygon": [
+        [
+          12501,
+          7172
+        ],
+        [
+          13718,
+          7172
+        ],
+        [
+          13718,
+          9280
+        ],
+        [
+          12501,
+          9280
+        ]
+      ],
+      "boundaryWalls": [
+        "w_tmp_st_u",
+        "w_right_u",
+        "w_div_u",
+        "w_pk_top_u"
+      ],
+      "labelText": "?",
+      "source": "ai",
+      "confidence": 0.85
+    }
+  ],
+  "roofs": [
+    {
+      "id": "rf_2",
+      "level": "L1",
+      "kind": "flat",
+      "polygon": [
+        [
+          223,
+          3376
+        ],
+        [
+          9965,
+          3376
+        ],
+        [
+          9965,
+          6940
+        ],
+        [
+          13950,
+          6940
+        ],
+        [
+          13950,
+          13775
+        ],
+        [
+          223,
+          13775
+        ]
+      ],
+      "parapetHeight": 1000
+    }
+  ],
+  "style": {
+    "preset": "contemporary_indian"
+  },
+  "stairs": [
+    {
+      "id": "st1",
+      "fromLevel": "L0",
+      "toLevel": "L1",
+      "kind": "straight",
+      "box": [
+        [
+          8700,
+          3700
+        ],
+        [
+          9700,
+          3700
+        ],
+        [
+          9700,
+          8600
+        ],
+        [
+          8700,
+          8600
+        ]
+      ],
+      "width": 1000,
+      "upDirection": [
+        0,
+        1
+      ]
+    }
+  ]
+}

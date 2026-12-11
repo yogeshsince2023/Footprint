@@ -28,7 +28,7 @@ const SYM = { // services symbols, drawn in mm around (cx,cy); colours follow tr
   geyser: (c) => `<circle r="150" fill="#ffe9d1" stroke="#c2570c" stroke-width="18"/><text y="45" font-size="130" font-weight="700" fill="#c2570c" text-anchor="middle">G</text>`,
   wc: (c) => `<ellipse rx="170" ry="230" fill="#fff" stroke="#1f6fa5" stroke-width="18"/><ellipse rx="110" ry="130" cy="40" fill="none" stroke="#1f6fa5" stroke-width="12"/>`,
   shower: (c) => `<rect x="-190" y="-190" width="380" height="380" fill="#e3f1fb" stroke="#1f6fa5" stroke-width="18"/><circle r="70" fill="#1f6fa5"/>`,
-  tap: (c) => `<path d="M0-130C70-30 110 30 0 100C-110 30-70-30 0-130Z" fill="#cfe8f7" stroke="#1f6fa5" stroke-width="16"/>`,
+  tap: (c) => `<g transform="scale(2.1)"><circle r="120" fill="#fff" stroke="#1f6fa5" stroke-width="14"/><path d="M0-95C55-25 85 20 0 80C-85 20-55-25 0-95Z" fill="#00b7ff" stroke="#1f6fa5" stroke-width="12"/></g>`,
   stack: (c) => `<circle r="130" fill="#6b4a2b"/><circle r="70" fill="#fff"/>`,
   chamber: (c) => `<rect x="-190" y="-190" width="380" height="380" fill="#efe3d3" stroke="#6b4a2b" stroke-width="20"/><path d="M-190-190L190 190M190-190L-190 190" stroke="#6b4a2b" stroke-width="14"/>`,
   sump: (c) => `<rect x="-420" y="-300" width="840" height="600" fill="#cfe8f7" stroke="#1f6fa5" stroke-width="24"/>`,
@@ -40,14 +40,15 @@ SYM.wc2 = SYM.wc; SYM.basin = SYM.tap; SYM.sink = SYM.tap; SYM.ro = SYM.tap;
 const RUN = { pipe: ["#1f6fa5", "30", "70 45"], drain: ["#6b4a2b", "30", "100 55"] };
 // which layer(s) each symbol belongs to: elec = wiring points, cool = fans / AC / cooler, water = taps, tank, drains
 const LAYER = { light: "elec", fan: "elec cool", socket6: "elec", socket16: "elec", switchboard: "elec", db: "elec", exhaust: "elec", ev: "elec", bell: "elec", ac: "cool", ac_out: "cool", cooler: "cool",
-  geyser: "water elec", wc: "water", shower: "water", tap: "water", sink: "water", ro: "water", basin: "water", stack: "water", chamber: "water", sump: "water", tank: "water" };
-const LABELED = new Set(["ac", "ac_out", "cooler", "geyser", "tank", "sump", "chamber", "stack", "wc", "shower", "ro", "ev"]);
+  geyser: "water elec", wc: "water drain", shower: "water drain", tap: "water drain", sink: "water drain", ro: "water", basin: "water drain", stack: "drain", chamber: "drain", sump: "water", tank: "water" };
+const LABELED = new Set(["ac", "ac_out", "cooler", "geyser", "tank", "sump", "chamber", "stack", "wc", "shower", "ro", "ev", "tap", "sink", "basin"]);
 export const SERVICE_LEGEND = {
   elec: [["db", "Distribution board (DB)"], ["switchboard", "Switchboard at the door"], ["light", "Ceiling light"], ["fan", "Ceiling fan"], ["socket6", "6 A socket"], ["socket16", "16 A socket (heavy load)"], ["exhaust", "Exhaust fan"]],
   cool: [["ac", "AC indoor unit"], ["ac_out", "AC outdoor unit"], ["fan", "Ceiling fan"], ["cooler", "Air cooler"]],
-  water: [["tank", "Overhead tank (on the roof)"], ["sump", "Underground sump"], ["wc", "Toilet (WC)"], ["shower", "Shower"], ["tap", "Tap / sink / basin"], ["geyser", "Geyser (hot water)"], ["stack", "Soil stack (vertical drain)"], ["chamber", "Inspection chamber"]],
+  water: [["tank", "Overhead tank (on the roof)"], ["sump", "Underground sump"], ["tap", "Tap / sink / basin"], ["shower", "Shower"], ["wc", "Toilet (WC)"], ["geyser", "Geyser (hot water)"]],
+  drain: [["wc", "Toilet (WC)"], ["shower", "Shower"], ["tap", "Basin / sink drain"], ["stack", "Soil stack (vertical drain)"], ["chamber", "Inspection chamber"]],
 };
-export const LAYER_LINES = { elec: "Thick amber: main cable from the board to each room, through doors. Thin amber dots: lights and fans joined in a loop. Green dots: sockets, low along the walls.", cool: "Blue dashed line: AC copper pipe and drain from indoor to outdoor unit.", water: "Blue line: cold-water pipe from the riser to each fixture along the wall. Faint blue dots: pipe on the roof from the tank to the riser. Brown dashed: drain falling to the stack, then to the inspection chamber." };
+export const LAYER_LINES = { elec: "Thick amber: main cable from the board to each room, through doors. Thin amber dots: lights and fans joined in a loop. Green dots: sockets, low along the walls.", cool: "Blue dashed line: AC copper pipe and drain from indoor to outdoor unit.", water: "Solid blue: cold-water pipe from the riser to each fixture along the wall. Faint blue dots: pipe on the roof from the tank to the riser. Bright blue drop: tap, basin or sink.", drain: "Brown dashed: drain falling from each fixture to the soil stack, then to the inspection chamber outside." };
 export function legendHtml(layer) {
   return SERVICE_LEGEND[layer].map(([k, t]) => `<span class="lg"><svg viewBox="-330 -330 660 660" width="26" height="26">${SYM[k]({ litres: 500 })}</svg>${t}</span>`).join("") + `<div class="lgn">${LAYER_LINES[layer]}</div>`;
 }
@@ -59,7 +60,7 @@ function servicesLayer(svc, levelId, X, Y, fs, rooms) {
     const st = r.kind === "wire" ? (r.sub === "trunk" ? ["L-elec", "#d98e04", 70, "0", 0.95] : r.sub === "lf" ? ["L-elec", "#d98e04", 42, "90 90", 0.95] : ["L-elec", "#2f7d32", 42, "50 90", 0.95])
       : r.kind === "supply" ? ["L-water", "#1f6fa5", 64, "0", 0.9]
       : r.kind === "riser" ? ["L-water", "#1f6fa5", 50, "20 120", 0.65]
-      : r.kind === "pipe" ? ["L-cool", "#3d9be0", 64, "160 90", 0.95] : ["L-water", "#7a4b2a", 70, "200 110", 0.95];
+      : r.kind === "pipe" ? ["L-cool", "#3d9be0", 64, "160 90", 0.95] : ["L-drain", "#7a4b2a", 70, "200 110", 0.95];
     o.push(pl(pts, st[0], st[1], st[2], st[3], st[4]));
   }
   for (const it of svc.items.filter((i) => i.level === levelId)) {
