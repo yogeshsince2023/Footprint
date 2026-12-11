@@ -329,7 +329,7 @@ if (EX) {
   const add = (g, m, x, y, z, ry, parent, extra) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = true; o.receiveShadow = true; (parent || X).add(o); if (extra) extra(o); return o; };
   const bx = (w, h, d, m, x, y, z, ry, parent) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry, parent);
   const P = (x, y) => [x / 1000, -y / 1000];
-  for (const c of EX.coping) { const a = P(c.a[0], c.a[1]), b = P(c.b[0], c.b[1]); bx(Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.1, 0.06, 0.3, E.trim, (a[0] + b[0]) / 2, c.y / 1000 + 0.03, (a[1] + b[1]) / 2, Math.atan2(c.b[1] - c.a[1], c.b[0] - c.a[0])); }
+  for (const c of EX.coping) { const a = P(c.a[0], c.a[1]), b = P(c.b[0], c.b[1]); const cp = bx(Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.1, 0.06, 0.3, E.trim, (a[0] + b[0]) / 2, c.y / 1000 + 0.03, (a[1] + b[1]) / 2, Math.atan2(c.b[1] - c.a[1], c.b[0] - c.a[0])); cutters.push(cp); }
   for (const c of EX.columns) {
     const [x, z] = P(c.x, c.y), h = (c.y1 - c.y0) / 1000, w = c.w / 1000, d = c.d / 1000;
     bx(w, h, d, E.plaster, x, c.y0 / 1000 + h / 2, z, -c.rot);
