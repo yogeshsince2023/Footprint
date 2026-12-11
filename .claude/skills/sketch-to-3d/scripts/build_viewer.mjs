@@ -392,13 +392,23 @@ if (SV) {
   let G = svcGroups.water;
   const put = (g, m, x, y, z, ry) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = true; G.add(o); return o; };
   const box = (w, h, d, m, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry), cyl = (r, h, m, x, y, z) => put(new THREE.CylinderGeometry(r, r, h, 20), m, x, y, z);
-  // Runs: wires along the ceiling, water supply pipes low on the wall, AC pipes high, drains under the floor.
-  const RUN = { wire: ["elec", 0xf2a900, 0.08, 0.12], supply: ["water", 0x1f6fa5, 0.1, 0.35], pipe: ["cool", 0x3d9be0, 0.1, 2.55], drain: ["water", 0x7a4b2a, 0.14, 0.05] };
-  const seg = (g, m, a, b, y, w) => { const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz); if (len < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(len, w, w), m); o.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); o.rotation.y = -Math.atan2(dz, dx); g.add(o); };
+  // Runs follow the planned routes: cables on the ceiling (sockets low), water pipes low on the wall, AC pipes high, drains under the floor.
+  // Short vertical legs join each run to its fixtures and the roof tank pipe drops down its shaft.
+  const RUN = { wire: ["elec", 0xf2a900, 0.07], supply: ["water", 0x1f6fa5, 0.09], riser: ["water", 0x1f6fa5, 0.11], pipe: ["cool", 0x3d9be0, 0.09], drain: ["water", 0x7a4b2a, 0.13] };
+  const seg = (g, m, a, b, y, w) => { const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz); if (len < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(len + w, w, w), m); o.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); o.rotation.y = -Math.atan2(dz, dx); g.add(o); };
+  const leg = (g, m, p, y0, y1, w) => { if (Math.abs(y1 - y0) < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(w, Math.abs(y1 - y0), w), m); o.position.set(p[0], (y0 + y1) / 2, p[1]); g.add(o); };
   for (const r of SV.runs) {
-    const spec = RUN[r.kind]; if (!spec) continue; const l = lvl.get(r.level) || top, fy = l.elevation / 1000, y = r.kind === "wire" ? fy + l.floorToFloor / 1000 - 0.25 : fy + spec[3], m = mat(spec[1], 0.5, r.kind === "wire" ? { emissive: 0x7a5200 } : undefined);
-    const pts = [r.from, r.mid, r.to].filter(Boolean).map((p) => [p[0] / 1000, -p[1] / 1000]);
-    for (let i = 0; i + 1 < pts.length; i++) seg(svcGroups[spec[0]], m, pts[i], pts[i + 1], y, spec[2]);
+    const spec = RUN[r.kind]; if (!spec) continue; const l = lvl.get(r.level) || top, fy = l.elevation / 1000, ceil = fy + l.floorToFloor / 1000 - 0.25;
+    const y = r.kind === "wire" ? (r.sub === "sock" ? fy + 0.3 : ceil) : r.kind === "supply" ? fy + 0.35 : r.kind === "pipe" ? fy + 2.55 : r.kind === "riser" ? roofY - 0.1 : fy + 0.05;
+    const m = mat(spec[1], 0.5, r.kind === "wire" ? { emissive: 0x7a5200 } : undefined), w = r.sub === "lf" || r.sub === "sock" ? spec[2] * 0.7 : spec[2], g = svcGroups[spec[0]];
+    const pts = r.path.map((p) => [p[0] / 1000, -p[1] / 1000]);
+    for (let i = 0; i + 1 < pts.length; i++) seg(g, m, pts[i], pts[i + 1], y, w);
+    const e = pts[pts.length - 1], s0 = pts[0];
+    if (r.kind === "wire" && r.sub === "trunk") leg(g, m, s0, fy + 1.2, ceil, w), leg(g, m, e, fy + 1.2, ceil, w);
+    else if (r.kind === "wire" && r.sub === "lf") leg(g, m, s0, fy + 1.2, ceil, w);
+    else if (r.kind === "wire") leg(g, m, s0, fy + 0.3, fy + 1.2, w);
+    else if (r.kind === "supply") { leg(g, m, e, fy + 0.35, fy + 0.9, w); leg(g, m, s0, fy + 0.35, roofY - 0.1, w); }
+    else if (r.kind === "riser") leg(g, m, e, fy + 0.35, roofY - 0.1, w);
   }
   for (const it of SV.items) {
     G = svcGroups[GROUP[it.kind] ?? "water"];
@@ -435,10 +445,11 @@ if (SV) {
       P("<b>" + W.occupants + "</b> people use about <b>" + W.litresPerDay + " L</b> a day. Overhead tank <b>" + W.overheadTank + " L</b> (half a day) on the " + W.tankZone + " side of the roof. Underground sump <b>" + W.sump + " L</b> (one day).") +
       P("<b>" + SV.stacks.length + "</b> soil stack" + (SV.stacks.length === 1 ? "" : "s") + " serve " + SV.stacks.reduce((n, s) => n + s.rooms.length, 0) + " bathroom" + (SV.stacks.reduce((n, s) => n + s.rooms.length, 0) === 1 ? "" : "s") + ": " + SV.stacks.map((s) => s.rooms.map(roomName).join(" + ")).join("; ") + "."),
   };
+  const why = (k) => { const d = (SV.design || []).filter((x) => x.k === k); return d.length ? "<div class='whyh'>Why it is planned this way</div>" + d.map((x) => "<div class='why'><b>" + escapeHtml(x.title) + "</b><br>" + escapeHtml(x.text) + "</div>").join("") : ""; };
   const NAMES = { elec: "Wiring", cool: "AC and fans", water: "Water and drains" };
   $("svc").innerHTML = "<b style='font-size:17px'>Services plan</b><div class='sub'>Where the wiring, cooling and plumbing go. Pick a layer, then look at the 2D plan and the 3D model.</div>" +
     "<div id='svcTabs'>" + Object.keys(NAMES).map((k) => "<button data-l='" + k + "'>" + NAMES[k] + "</button>").join("") + "</div>" +
-    Object.keys(NAMES).map((k) => "<div class='lay' data-l='" + k + "'><div class='lgd'>" + CFG.legend[k] + "</div>" + plain[k] + "</div>").join("") +
+    Object.keys(NAMES).map((k) => "<div class='lay' data-l='" + k + "'><div class='lgd'>" + CFG.legend[k] + "</div>" + plain[k] + why(k) + "</div>").join("") +
     (SV.tips.length || SV.notes.length ? "<div class='fix'><b>Things to know</b>" + li([...SV.tips.map((t) => "<span class='good'>" + escapeHtml(t) + "</span>"), ...SV.notes.map((t) => "<span class='avoid'>" + escapeHtml(t) + "</span>")]) + "</div>" : "") +
     "<div class='sub'>" + SV.assumptions.map(escapeHtml).join(" · ") + ".</div>";
   let layer = null;

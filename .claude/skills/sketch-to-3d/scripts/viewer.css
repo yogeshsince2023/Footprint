@@ -63,3 +63,6 @@ body.svcMode #plan{width:min(54vw,780px)}body.svcMode.planning #stage{left:min(5
 #svc .tb{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}#svc .tb th{text-align:left;color:#5a665f;font-weight:600;border-bottom:1px solid #ddd;padding:3px 4px}#svc .tb td{border-bottom:1px solid #eee;padding:4px;vertical-align:top}
 #svc details summary{font-weight:600;margin:8px 0}
 #svc .fix{margin-top:12px;border-top:1px solid #e7e7e2;padding-top:8px;font-size:13px}#svc .fix ul{margin:6px 0 0;padding-left:18px}#svc .fix li{margin:5px 0}
+
+#svc .whyh{margin:14px 0 6px;font-weight:700;font-size:13px;color:#0f766e;text-transform:none}
+#svc .why{font-size:13px;line-height:1.45;background:#f3efe6;border-left:3px solid #0f766e;border-radius:6px;padding:8px 10px;margin:6px 0}

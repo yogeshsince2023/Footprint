@@ -47,7 +47,7 @@ export const SERVICE_LEGEND = {
   cool: [["ac", "AC indoor unit"], ["ac_out", "AC outdoor unit"], ["fan", "Ceiling fan"], ["cooler", "Air cooler"]],
   water: [["tank", "Overhead tank (on the roof)"], ["sump", "Underground sump"], ["wc", "Toilet (WC)"], ["shower", "Shower"], ["tap", "Tap / sink / basin"], ["geyser", "Geyser (hot water)"], ["stack", "Soil stack (vertical drain)"], ["chamber", "Inspection chamber"]],
 };
-export const LAYER_LINES = { elec: "Amber dotted line: cable from the board to each room (indicative route).", cool: "Blue dashed line: AC copper pipe and drain from indoor to outdoor unit.", water: "Blue line: cold-water feed from the tank. Brown dashed line: drain to the inspection chamber." };
+export const LAYER_LINES = { elec: "Thick amber: main cable from the board to each room, through doors. Thin amber dots: lights and fans joined in a loop. Green dots: sockets, low along the walls.", cool: "Blue dashed line: AC copper pipe and drain from indoor to outdoor unit.", water: "Blue line: cold-water pipe from the riser to each fixture along the wall. Faint blue dots: pipe on the roof from the tank to the riser. Brown dashed: drain falling to the stack, then to the inspection chamber." };
 export function legendHtml(layer) {
   return SERVICE_LEGEND[layer].map(([k, t]) => `<span class="lg"><svg viewBox="-330 -330 660 660" width="26" height="26">${SYM[k]({ litres: 500 })}</svg>${t}</span>`).join("") + `<div class="lgn">${LAYER_LINES[layer]}</div>`;
 }
@@ -55,9 +55,12 @@ export function legendHtml(layer) {
 function servicesLayer(svc, levelId, X, Y, fs, rooms) {
   const o = [], pl = (pts, cls, stroke, w, dash, op) => `<polyline class="L ${cls}" points="${pts.join(" ")}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linejoin="round" opacity="${op}"/>`;
   for (const r of svc.runs.filter((r) => r.level === levelId)) {
-    if (r.kind === "wire") o.push(pl([`${X(r.from[0])},${Y(r.from[1])}`, `${X(r.mid[0])},${Y(r.mid[1])}`, `${X(r.to[0])},${Y(r.to[1])}`], "L-elec", "#d98e04", 24, "30 50", 0.8));
-    else if (r.kind === "supply") o.push(pl([`${X(r.from[0])},${Y(r.from[1])}`, `${X(r.mid[0])},${Y(r.mid[1])}`, `${X(r.to[0])},${Y(r.to[1])}`], "L-water", "#1f6fa5", 30, "0", 0.7));
-    else o.push(pl([`${X(r.from[0])},${Y(r.from[1])}`, `${X(r.to[0])},${Y(r.to[1])}`], r.kind === "pipe" ? "L-cool" : "L-water", RUN[r.kind][0], RUN[r.kind][1], RUN[r.kind][2], 0.9));
+    const pts = r.path.map((q) => `${X(q[0])},${Y(q[1])}`);
+    const st = r.kind === "wire" ? (r.sub === "trunk" ? ["L-elec", "#d98e04", 70, "0", 0.95] : r.sub === "lf" ? ["L-elec", "#d98e04", 42, "90 90", 0.95] : ["L-elec", "#2f7d32", 42, "50 90", 0.95])
+      : r.kind === "supply" ? ["L-water", "#1f6fa5", 64, "0", 0.9]
+      : r.kind === "riser" ? ["L-water", "#1f6fa5", 50, "20 120", 0.65]
+      : r.kind === "pipe" ? ["L-cool", "#3d9be0", 64, "160 90", 0.95] : ["L-water", "#7a4b2a", 70, "200 110", 0.95];
+    o.push(pl(pts, st[0], st[1], st[2], st[3], st[4]));
   }
   for (const it of svc.items.filter((i) => i.level === levelId)) {
     const sym = SYM[it.kind]; if (!sym) continue;
