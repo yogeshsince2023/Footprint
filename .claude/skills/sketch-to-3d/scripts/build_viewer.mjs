@@ -15,7 +15,7 @@ import { entryPoint, planSite, planFurniture, planTour } from "./site_plan.mjs";
 import { planConcepts, personalize } from "./concepts.mjs";
 import { siteFromBrief } from "./plot.mjs";
 import { propose, checkLayout, components } from "./layout.mjs";
-import { planSvgs } from "./plan_svg.mjs";
+import { planSvgs, legendHtml } from "./plan_svg.mjs";
 import { planServices } from "./services.mjs";
 
 globalThis.FileReader ??= class {
@@ -84,7 +84,7 @@ const studioCode=["sunlight","sketch_furniture","layout","plan_svg","studio_view
 
 const plans = planSvgs(model, furniture.items, { vastu, services }).map((p) => ({ level: p.level, name: p.name, svg: p.svg }));
 const cfg = {
-  entry, site, services, furniture: furniture.items, concepts: design.concepts, roomsGeo: design.rooms, plans, vastu, sketch, tour: tour.pts, floorY: (model.levels.find((l) => l.index === 0) ?? model.levels[0]).elevation / 1000,
+  entry, site, services, legend: services && { elec: legendHtml("elec"), cool: legendHtml("cool"), water: legendHtml("water") }, furniture: furniture.items, concepts: design.concepts, roomsGeo: design.rooms, plans, vastu, sketch, tour: tour.pts, floorY: (model.levels.find((l) => l.index === 0) ?? model.levels[0]).elevation / 1000,
   doorIds: model.openings.filter((o) => ["door", "french_door", "sliding_door"].includes(o.kind)).map((o) => o.id),
   windowIds: model.openings.filter((o) => ["window", "ventilator"].includes(o.kind)).map((o) => o.id),
   lat: Number(opt("lat", 20)),
@@ -127,7 +127,7 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <script type="module">
 ${fs.readFileSync(new URL("./vendor/browser.js",import.meta.url),"utf8").replaceAll(/<\/script/gi,"<\\/script")}
 const { OrbitControls, GLTFLoader } = THREE;
-const CFG = ${JSON.stringify({ model, options, exposure, assumptions, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
+const CFG = ${JSON.stringify({ model, options, exposure, assumptions, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
 const GLB = "${cfg.glb}";
 const $ = (id) => document.getElementById(id);
 
@@ -318,46 +318,72 @@ if (V) {
   $("vbtn").onclick = () => { const on = $("vastu").style.display !== "block"; $("vastu").style.display = on ? "block" : "none"; $("vbtn").classList.toggle("on", on); if (on) {panel(true);$("vastu").scrollIntoView({ block: "nearest" });} };
 } else $("vbtn").style.display = "none";
 
-// Services: wiring, AC / fan / cooler, tank, taps and drains. Plan layer + 3D markers + schedule card (all from CFG.services).
-const SV = CFG.services, svcGroup = new THREE.Group(); svcGroup.visible = false; scene.add(svcGroup);
+// Services: three layers (electrical, cooling, water and drains). Plan layer + 3D markers + a plain-language card, all from CFG.services.
+const SV = CFG.services, svcGroups = { elec: new THREE.Group(), cool: new THREE.Group(), water: new THREE.Group() };
+Object.values(svcGroups).forEach((g) => { g.visible = false; scene.add(g); });
 if (SV) {
   const lvl = new Map(CFG.model.levels.map((l) => [l.id, l])), top = CFG.model.levels.reduce((a, l) => (l.index > a.index ? l : a));
   const roofY = (top.elevation + top.floorToFloor) / 1000 + 0.15;
-  const M = { yellow: mat(0xf2c200, 0.5, { emissive: 0x6b5300 }), white: mat(0xf4f8fb, 0.6), blue: mat(0x1f6fa5, 0.5), brown: mat(0x6b4a2b), red: mat(0xb3261e), green: mat(0x2f7d32), tank: mat(0x2b5c8a, 0.4), grey: mat(0x8a8f96), teal: mat(0x0f766e) };
-  const put = (g, m, x, y, z, ry) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = true; svcGroup.add(o); return o; };
+  const M = { yellow: mat(0xf2c200, 0.5, { emissive: 0x8a6a00 }), white: mat(0xf4f8fb, 0.6), blue: mat(0x1f6fa5, 0.5), brown: mat(0x6b4a2b), red: mat(0xb3261e), green: mat(0x2f7d32), tank: mat(0x2b5c8a, 0.4), grey: mat(0x8a8f96), teal: mat(0x0f766e), ac: mat(0x3d9be0, 0.4, { emissive: 0x0a3a60 }) };
+  const GROUP = { light: "elec", socket6: "elec", socket16: "elec", switchboard: "elec", db: "elec", exhaust: "elec", ev: "elec", bell: "elec", fan: "cool", ac: "cool", ac_out: "cool", cooler: "cool" };
+  let G = svcGroups.water;
+  const put = (g, m, x, y, z, ry) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = true; G.add(o); return o; };
   const box = (w, h, d, m, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry), cyl = (r, h, m, x, y, z) => put(new THREE.CylinderGeometry(r, r, h, 20), m, x, y, z);
   for (const it of SV.items) {
+    G = svcGroups[GROUP[it.kind] ?? "water"];
     const l = lvl.get(it.level), fy = l.elevation / 1000, ch = l.floorToFloor / 1000 - 0.15, x = it.x / 1000, z = -it.y / 1000, ry = it.n ? Math.atan2(it.n[0], -it.n[1]) : 0;
-    if (it.kind === "light") cyl(0.1, 0.03, M.yellow, x, fy + ch - 0.02, z);
-    else if (it.kind === "fan") { cyl(0.05, 0.14, M.grey, x, fy + ch - 0.1, z); for (let k = 0; k < 3; k++) box(1.2, 0.02, 0.13, M.white, x, fy + ch - 0.2, z, (k * Math.PI) / 3); }
-    else if (it.kind === "switchboard") box(0.1, 0.12, 0.03, M.green, x, fy + 1.2, z);
-    else if (it.kind === "socket6") box(0.08, 0.08, 0.03, M.green, x, fy + 0.4, z);
-    else if (it.kind === "socket16") box(0.1, 0.1, 0.03, M.red, x, fy + 1.1, z);
-    else if (it.kind === "ac") box(0.9, 0.28, 0.22, M.white, x, fy + 2.3, z, ry);
-    else if (it.kind === "ac_out") box(0.8, 0.55, 0.3, M.grey, x, fy + 0.9, z, ry);
-    else if (it.kind === "cooler") box(0.6, 0.9, 0.45, M.teal, x, fy + 0.45, z, ry);
-    else if (it.kind === "geyser") cyl(0.18, 0.45, M.white, x, fy + 1.9, z);
-    else if (it.kind === "exhaust") box(0.25, 0.25, 0.08, M.grey, x, fy + 2.2, z);
-    else if (it.kind === "wc") box(0.4, 0.4, 0.55, M.white, x, fy + 0.2, z);
-    else if (it.kind === "shower") { cyl(0.02, 1.0, M.grey, x, fy + 1.5, z); cyl(0.09, 0.03, M.grey, x, fy + 2.0, z); }
-    else if (["tap", "sink", "ro", "basin"].includes(it.kind)) box(0.1, 0.1, 0.1, M.blue, x, fy + 0.9, z);
-    else if (it.kind === "stack") cyl(0.07, roofY + 0.4 - fy, M.brown, x, (fy + roofY + 0.4) / 2, z);
-    else if (it.kind === "chamber") box(0.6, 0.05, 0.6, M.brown, x, 0.03, z);
-    else if (it.kind === "sump") box(0.84, 0.05, 0.6, M.tank, x, 0.03, z);
-    else if (it.kind === "db") box(0.35, 0.5, 0.12, M.red, x, fy + 1.5, z);
+    if (it.kind === "light") cyl(0.14, 0.04, M.yellow, x, fy + ch - 0.02, z);
+    else if (it.kind === "fan") { cyl(0.06, 0.16, M.grey, x, fy + ch - 0.1, z); for (let k = 0; k < 3; k++) box(1.2, 0.03, 0.16, M.white, x, fy + ch - 0.2, z, (k * Math.PI) / 3); }
+    else if (it.kind === "switchboard") box(0.14, 0.16, 0.04, M.green, x, fy + 1.2, z);
+    else if (it.kind === "socket6") box(0.1, 0.1, 0.04, M.green, x, fy + 0.4, z);
+    else if (it.kind === "socket16") box(0.13, 0.13, 0.04, M.red, x, fy + 1.1, z);
+    else if (it.kind === "ac") box(1.0, 0.32, 0.25, M.ac, x, fy + 2.3, z, ry);
+    else if (it.kind === "ac_out") box(0.85, 0.6, 0.35, M.grey, x, fy + 0.9, z, ry);
+    else if (it.kind === "cooler") box(0.65, 0.95, 0.5, M.teal, x, fy + 0.48, z, ry);
+    else if (it.kind === "geyser") cyl(0.2, 0.5, M.white, x, fy + 1.9, z);
+    else if (it.kind === "exhaust") box(0.3, 0.3, 0.08, M.grey, x, fy + 2.2, z);
+    else if (it.kind === "wc") box(0.42, 0.42, 0.58, M.white, x, fy + 0.21, z);
+    else if (it.kind === "shower") { cyl(0.025, 1.0, M.grey, x, fy + 1.5, z); cyl(0.11, 0.04, M.grey, x, fy + 2.0, z); }
+    else if (["tap", "sink", "ro", "basin"].includes(it.kind)) box(0.14, 0.14, 0.14, M.blue, x, fy + 0.9, z);
+    else if (it.kind === "stack") cyl(0.09, roofY + 0.4 - fy, M.brown, x, (fy + roofY + 0.4) / 2, z);
+    else if (it.kind === "chamber") box(0.7, 0.06, 0.7, M.brown, x, 0.04, z);
+    else if (it.kind === "sump") box(0.9, 0.06, 0.7, M.tank, x, 0.04, z);
+    else if (it.kind === "db") box(0.4, 0.55, 0.14, M.red, x, fy + 1.5, z);
     else if (it.kind === "tank") { const r = Math.sqrt(it.litres / 1000 / (Math.PI * 1.1)); cyl(r, 1.1, M.tank, x, roofY + 1.75, z); box(2 * r + 0.2, 0.1, 2 * r + 0.2, M.grey, x, roofY + 1.15, z); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box(0.1, 1.1, 0.1, M.grey, x + a * r * 0.8, roofY + 0.6, z + b * r * 0.8); }
   }
-  const T = SV.totals, W = SV.water, E = SV.electrical, row = (h, cls) => '<div class="rl' + (cls ? " " + cls : "") + '">' + h + "</div>";
-  const cool = SV.rooms.filter((r) => r.ac || r.cooler || r.fans).map((r) => "<strong>" + escapeHtml(r.name) + "</strong>: " + [r.ac && "AC " + r.ac.tr + " TR (outdoor unit " + r.ac.zone + ", pipe " + r.ac.pipeM + " m)", r.cooler && "air cooler", r.fans && r.fans + " fan" + (r.fans > 1 ? "s" : "")].filter(Boolean).join(", ")).join("<br>");
-  $("svc").innerHTML = "<strong>Services plan</strong>" + '<div style="color:#555;margin:3px 0">Concept: wiring, cooling, water and drains. Confirm with a licensed electrician and plumber.</div>' +
-    row("<strong>Points</strong> " + [T.lights + " lights", T.fans + " fans", T.sockets6 + " x 6 A", T.sockets16 + " x 16 A", T.exhausts + " exhaust", T.ac + " AC", T.coolers && T.coolers + " cooler", T.geysers && T.geysers + " geyser", T.taps + " taps", T.wcs + " WC"].filter(Boolean).join(" · ")) +
-    row("<strong>Cooling</strong><br>" + (cool || "none")) +
-    row("<strong>Water</strong><br>" + W.occupants + " people · " + W.litresPerDay + " L/day<br>Overhead tank " + W.overheadTank + " L (" + W.tankZone + ") · sump " + W.sump + " L<br>" + SV.stacks.length + " soil stack" + (SV.stacks.length === 1 ? "" : "s") + " to inspection chamber") +
-    row("<strong>Electrical</strong><br>Connected " + (E.connectedW / 1000).toFixed(1) + " kW · demand " + E.maxDemandKw + " kW · apply for " + E.sanctionKw + " kW, " + (E.phase === 3 ? "three" : "single") + "-phase<br>About " + E.cableM + " m of feeder cable") +
-    '<details><summary style="cursor:pointer;margin:6px 0">' + SV.circuits.length + " circuits on the board</summary>" + SV.circuits.map((c) => row(escapeHtml(c.name) + ": " + c.mcb + " A MCB, " + c.wire + ", " + c.load + " W")).join("") + "</details>" +
-    SV.tips.map((t) => row(escapeHtml(t), "good")).join("") + SV.notes.map((t) => row(escapeHtml(t), "avoid")).join("") +
-    row('<small style="color:#666">Plan key: amber dashed = wiring from the board (indicative), blue = water and AC pipes, brown dashed = drains. ' + SV.assumptions.map(escapeHtml).join("; ") + ".</small>");
-  $("svcbtn").onclick = () => { const on = $("svc").style.display !== "block"; $("svc").style.display = on ? "block" : "none"; svcGroup.visible = on; $("svcbtn").classList.toggle("on", on); $("plan").classList.toggle("svcOn", on); if (on) { panel(true); $("svc").scrollIntoView({ block: "nearest" }); if (!$("cut").classList.contains("on")) $("cut").click(); } };
+  const T = SV.totals, W = SV.water, E = SV.electrical, P = (h) => "<p>" + h + "</p>", li = (a) => "<ul>" + a.map((t) => "<li>" + t + "</li>").join("") + "</ul>";
+  const roomName = (id) => escapeHtml(CFG.model.rooms.find((r) => r.id === id)?.name ?? id);
+  const plain = {
+    elec: P("Power reaches every room from one <b>distribution board (DB)</b>, placed " + (E.db ? "near the entrance" : "by the entrance") + " so the incoming cable is short. From it, separate circuits feed lights and fans, sockets, each AC and each geyser, so one fault never switches off the whole house.") +
+      P("<b>" + T.lights + "</b> lights · <b>" + T.fans + "</b> fans · <b>" + T.sockets6 + "</b> 6 A sockets · <b>" + T.sockets16 + "</b> 16 A sockets · <b>" + T.exhausts + "</b> exhaust fans") +
+      P("Total connected load <b>" + (E.connectedW / 1000).toFixed(1) + " kW</b>. Not everything runs at once, so expect about <b>" + E.maxDemandKw + " kW</b>. Apply for a <b>" + E.sanctionKw + " kW " + (E.phase === 3 ? "three" : "single") + "-phase</b> connection. About " + E.cableM + " m of cable from the board to the rooms.") +
+      "<details open><summary>" + SV.circuits.length + " circuits on the board</summary><table class='tb'><tr><th>Circuit</th><th>MCB</th><th>Wire</th></tr>" + SV.circuits.map((c) => "<tr><td>" + escapeHtml(c.name) + "</td><td>" + c.mcb + " A</td><td>" + c.wire + "</td></tr>").join("") + "</table></details>",
+    cool: P("Bedrooms get an <b>AC</b> sized by floor area (about 1 ton per 110 sq ft, more under the roof slab or with a west window). The outdoor unit sits on an outside wall so the pipe stays short. Fans and coolers are placed by room size.") +
+      "<table class='tb'><tr><th>Room</th><th>Cooling</th></tr>" + SV.rooms.filter((r) => r.ac || r.cooler || r.fans).map((r) => "<tr><td>" + escapeHtml(r.name) + "</td><td>" + [r.ac && "AC " + r.ac.tr + " TR, outdoor unit faces " + r.ac.zone + ", pipe " + r.ac.pipeM + " m", r.cooler && "air cooler", r.fans && r.fans + " fan" + (r.fans > 1 ? "s" : "")].filter(Boolean).join("<br>") + "</td></tr>").join("") + "</table>",
+    water: P("Water goes <b>up once</b> to an overhead tank on the roof, then <b>falls by gravity</b> to taps, showers and the kitchen. Used water leaves through soil stacks to an inspection chamber outside.") +
+      P("<b>" + W.occupants + "</b> people use about <b>" + W.litresPerDay + " L</b> a day. Overhead tank <b>" + W.overheadTank + " L</b> (half a day) on the " + W.tankZone + " side of the roof. Underground sump <b>" + W.sump + " L</b> (one day).") +
+      P("<b>" + SV.stacks.length + "</b> soil stack" + (SV.stacks.length === 1 ? "" : "s") + " serve " + SV.stacks.reduce((n, s) => n + s.rooms.length, 0) + " bathroom" + (SV.stacks.reduce((n, s) => n + s.rooms.length, 0) === 1 ? "" : "s") + ": " + SV.stacks.map((s) => s.rooms.map(roomName).join(" + ")).join("; ") + "."),
+  };
+  const NAMES = { elec: "Wiring", cool: "AC and fans", water: "Water and drains" };
+  $("svc").innerHTML = "<b style='font-size:17px'>Services plan</b><div class='sub'>Where the wiring, cooling and plumbing go. Pick a layer, then look at the 2D plan and the 3D model.</div>" +
+    "<div id='svcTabs'>" + Object.keys(NAMES).map((k) => "<button data-l='" + k + "'>" + NAMES[k] + "</button>").join("") + "</div>" +
+    Object.keys(NAMES).map((k) => "<div class='lay' data-l='" + k + "'><div class='lgd'>" + CFG.legend[k] + "</div>" + plain[k] + "</div>").join("") +
+    (SV.tips.length || SV.notes.length ? "<div class='fix'><b>Things to know</b>" + li([...SV.tips.map((t) => "<span class='good'>" + escapeHtml(t) + "</span>"), ...SV.notes.map((t) => "<span class='avoid'>" + escapeHtml(t) + "</span>")]) + "</div>" : "") +
+    "<div class='sub'>" + SV.assumptions.map(escapeHtml).join(" · ") + ".</div>";
+  let layer = null;
+  const setLayer = (k) => {
+    layer = k;
+    for (const [n, g] of Object.entries(svcGroups)) g.visible = n === k;
+    $("svc").querySelectorAll("#svcTabs button").forEach((b) => b.classList.toggle("on", b.dataset.l === k));
+    $("svc").querySelectorAll(".lay").forEach((d) => (d.style.display = d.dataset.l === k ? "block" : "none"));
+    $("plan").classList.remove("layer-elec", "layer-cool", "layer-water"); if (k) $("plan").classList.add("layer-" + k);
+    document.body.classList.toggle("svcMode", !!k);
+    if (k && $("plan").style.display !== "block") $("plan2d").click();
+    if (k && !$("cut").classList.contains("on")) $("cut").click();
+    resizeView();
+  };
+  $("svc").querySelectorAll("#svcTabs button").forEach((b) => (b.onclick = () => setLayer(b.dataset.l)));
+  $("svcbtn").onclick = () => { const on = $("svc").style.display !== "block"; $("svc").style.display = on ? "block" : "none"; $("svcbtn").classList.toggle("on", on); if (on) { panel(true); setLayer(layer ?? "elec"); $("svc").scrollIntoView({ block: "start" }); } else setLayer(null); };
 } else $("svcbtn").style.display = "none";
 if (!CFG.concepts.length) $("concept").style.display = "none";
 

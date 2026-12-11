@@ -48,4 +48,18 @@ body.panel #stage{right:0}#plan{width:46vw}body.planning #stage{left:46vw}
 
 body.recording canvas{width:100%!important;height:100%!important;object-fit:contain}
 
-#plan svg .svc{display:none}#plan.svcOn svg .svc{display:inline}
+
+/* services layers */
+#plan svg .svc .L{display:none}
+#plan.layer-elec svg .L-elec,#plan.layer-cool svg .L-cool,#plan.layer-water svg .L-water{display:inline}
+#plan[class*=layer-] svg .furn,#plan[class*=layer-] svg .piece-label{opacity:.22}
+body.svcMode #plan{width:min(54vw,780px)}body.svcMode.planning #stage{left:min(54vw,780px)}
+#svc .sub{color:#5a665f;font-size:13px;margin:4px 0 10px}
+#svcTabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}#svcTabs button{font-size:13px;padding:8px 4px;white-space:normal}
+#svc .lay{display:none}#svc p{margin:8px 0;font-size:14px;line-height:1.45;color:#2d3a34}
+#svc .lgd{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;background:#f7f4ea;border:1px solid #e7e0cc;border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px}
+#svc .lg{display:flex;align-items:center;gap:6px}#svc .lg svg{flex:none;background:#fff;border-radius:5px}
+#svc .lgn{grid-column:1/-1;color:#5a665f;font-size:12px}
+#svc .tb{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}#svc .tb th{text-align:left;color:#5a665f;font-weight:600;border-bottom:1px solid #ddd;padding:3px 4px}#svc .tb td{border-bottom:1px solid #eee;padding:4px;vertical-align:top}
+#svc details summary{font-weight:600;margin:8px 0}
+#svc .fix{margin-top:12px;border-top:1px solid #e7e7e2;padding-top:8px;font-size:13px}#svc .fix ul{margin:6px 0 0;padding-left:18px}#svc .fix li{margin:5px 0}

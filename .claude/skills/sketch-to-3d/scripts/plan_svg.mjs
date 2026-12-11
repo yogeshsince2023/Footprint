@@ -37,17 +37,49 @@ const SYM = { // services symbols, drawn in mm around (cx,cy); colours follow tr
   bell: (c) => `<circle r="80" fill="#fff6c9" stroke="#b58900" stroke-width="14"/>`,
 };
 SYM.wc2 = SYM.wc; SYM.basin = SYM.tap; SYM.sink = SYM.tap; SYM.ro = SYM.tap;
-const RUN = { wire: ["#d98e04", "20", "0"], pipe: ["#1f6fa5", "26", "60 40"], drain: ["#6b4a2b", "26", "90 50"] };
-const LABELED = new Set(["ac", "ac_out", "cooler", "geyser", "tank", "sump", "chamber", "stack", "wc", "shower", "ro", "db", "ev"]);
+const RUN = { pipe: ["#1f6fa5", "30", "70 45"], drain: ["#6b4a2b", "30", "100 55"] };
+// which layer(s) each symbol belongs to: elec = wiring points, cool = fans / AC / cooler, water = taps, tank, drains
+const LAYER = { light: "elec", fan: "elec cool", socket6: "elec", socket16: "elec", switchboard: "elec", db: "elec", exhaust: "elec", ev: "elec", bell: "elec", ac: "cool", ac_out: "cool", cooler: "cool",
+  geyser: "water elec", wc: "water", shower: "water", tap: "water", sink: "water", ro: "water", basin: "water", stack: "water", chamber: "water", sump: "water", tank: "water" };
+const LABELED = new Set(["ac", "ac_out", "cooler", "geyser", "tank", "sump", "chamber", "stack", "wc", "shower", "ro", "ev"]);
+export const SERVICE_LEGEND = {
+  elec: [["db", "Distribution board (DB)"], ["switchboard", "Switchboard at the door"], ["light", "Ceiling light"], ["fan", "Ceiling fan"], ["socket6", "6 A socket"], ["socket16", "16 A socket (heavy load)"], ["exhaust", "Exhaust fan"]],
+  cool: [["ac", "AC indoor unit"], ["ac_out", "AC outdoor unit"], ["fan", "Ceiling fan"], ["cooler", "Air cooler"]],
+  water: [["tank", "Overhead tank (on the roof)"], ["sump", "Underground sump"], ["wc", "Toilet (WC)"], ["shower", "Shower"], ["tap", "Tap / sink / basin"], ["geyser", "Geyser (hot water)"], ["stack", "Soil stack (vertical drain)"], ["chamber", "Inspection chamber"]],
+};
+export const LAYER_LINES = { elec: "Amber dotted line: cable from the board to each room (indicative route).", cool: "Blue dashed line: AC copper pipe and drain from indoor to outdoor unit.", water: "Blue line: cold-water feed from the tank. Brown dashed line: drain to the inspection chamber." };
+export function legendHtml(layer) {
+  return SERVICE_LEGEND[layer].map(([k, t]) => `<span class="lg"><svg viewBox="-330 -330 660 660" width="26" height="26">${SYM[k]({ litres: 500 })}</svg>${t}</span>`).join("") + `<div class="lgn">${LAYER_LINES[layer]}</div>`;
+}
 
-function servicesLayer(svc, levelId, X, Y, fs) {
-  const o = [];
-  for (const r of svc.runs.filter((r) => r.level === levelId && r.kind !== "wire")) o.push(`<polyline class="run" points="${r.from.map((v, i) => (i ? Y(v) : X(v))).join(",")} ${r.to.map((v, i) => (i ? Y(v) : X(v))).join(",")}" fill="none" stroke="${RUN[r.kind][0]}" stroke-width="${RUN[r.kind][1]}" stroke-dasharray="${RUN[r.kind][2]}" opacity=".75"/>`);
-  for (const r of svc.runs.filter((r) => r.level === levelId && r.kind === "wire")) o.push(`<polyline class="run" points="${X(r.from[0])},${Y(r.from[1])} ${X(r.mid[0])},${Y(r.mid[1])} ${X(r.to[0])},${Y(r.to[1])}" fill="none" stroke="#d98e04" stroke-width="14" stroke-dasharray="26 40" opacity=".55"/>`);
+function servicesLayer(svc, levelId, X, Y, fs, rooms) {
+  const o = [], pl = (pts, cls, stroke, w, dash, op) => `<polyline class="L ${cls}" points="${pts.join(" ")}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linejoin="round" opacity="${op}"/>`;
+  for (const r of svc.runs.filter((r) => r.level === levelId)) {
+    if (r.kind === "wire") o.push(pl([`${X(r.from[0])},${Y(r.from[1])}`, `${X(r.mid[0])},${Y(r.mid[1])}`, `${X(r.to[0])},${Y(r.to[1])}`], "L-elec", "#d98e04", 24, "30 50", 0.8));
+    else if (r.kind === "supply") o.push(pl([`${X(r.from[0])},${Y(r.from[1])}`, `${X(r.mid[0])},${Y(r.mid[1])}`, `${X(r.to[0])},${Y(r.to[1])}`], "L-water", "#1f6fa5", 30, "0", 0.7));
+    else o.push(pl([`${X(r.from[0])},${Y(r.from[1])}`, `${X(r.to[0])},${Y(r.to[1])}`], r.kind === "pipe" ? "L-cool" : "L-water", RUN[r.kind][0], RUN[r.kind][1], RUN[r.kind][2], 0.9));
+  }
   for (const it of svc.items.filter((i) => i.level === levelId)) {
     const sym = SYM[it.kind]; if (!sym) continue;
-    o.push(`<g class="sym ${it.kind}" data-room="${esc(it.room ?? "")}" transform="translate(${X(it.x)},${Y(it.y)})" font-family="system-ui,sans-serif"><title>${esc(it.label ?? it.kind)}</title>${sym(it)}</g>`);
-    if (LABELED.has(it.kind) && it.label && it.kind !== "db") o.push(`<text x="${X(it.x)}" y="${Number(Y(it.y)) + (it.kind === "tank" || it.kind === "sump" ? 0 : 330)}" font-family="system-ui" font-size="${fs * 0.62}" font-weight="600" fill="#334" text-anchor="middle" stroke="#fdfbf5" stroke-width="${fs * 0.14}" paint-order="stroke">${esc(it.label)}</text>`);
+    const cls = "L " + LAYER[it.kind].split(" ").map((l) => "L-" + l).join(" ") + (/AC 16A|cooler 6A/.test(it.label ?? "") ? " L-cool" : "");
+    o.push(`<g class="sym ${cls} ${it.kind}" data-room="${esc(it.room ?? "")}" transform="translate(${X(it.x)},${Y(it.y)}) scale(1.35)" font-family="system-ui,sans-serif"><title>${esc(it.label ?? it.kind)}</title>${sym(it)}</g>`);
+    if (LABELED.has(it.kind) && it.label) o.push(`<text class="${cls}" x="${X(it.x)}" y="${Number(Y(it.y)) + (it.kind === "tank" || it.kind === "sump" ? 0 : 400)}" font-family="system-ui" font-size="${fs * 0.8}" font-weight="700" fill="#223" text-anchor="middle" stroke="#fdfbf5" stroke-width="${fs * 0.2}" paint-order="stroke" stroke-linejoin="round">${esc(it.label)}</text>`);
+  }
+  // one plain-language line per room and layer, under the room name
+  for (const r of rooms) {
+    const row = svc.rooms.find((x) => x.room === r.id); if (!row) continue;
+    const xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const sock = row.sockets6 + row.sockets16, plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    const lines = {
+      elec: [plural(row.lights, "light"), row.fans && plural(row.fans, "fan"), sock && plural(sock, "socket")].filter(Boolean).join(" · "),
+      cool: row.ac ? `AC ${row.ac.tr} TR` + (row.fans ? ` + ${plural(row.fans, "fan")}` : "") : row.cooler ? "air cooler" + (row.fans ? ` + ${plural(row.fans, "fan")}` : "") : row.fans ? plural(row.fans, "fan") : "",
+      water: [...row.fixtures, row.geyser && "geyser"].filter(Boolean).join(" · "),
+    }, col = { elec: "#8a5a00", cool: "#14587f", water: "#14587f" };
+    for (const [l, t] of Object.entries(lines)) if (t) { // stacked lines with a halo, so small rooms stay readable
+      const parts = t.split(" · "), fz = fs * 0.85;
+      o.push(`<text class="L L-${l}" pointer-events="none" x="${X(cx)}" y="${Number(Y(cy)) + fs * 3.2}" font-family="system-ui,sans-serif" font-size="${fz}" font-weight="700" fill="${col[l]}" text-anchor="middle" stroke="#fdfbf5" stroke-width="${fz * 0.3}" paint-order="stroke" stroke-linejoin="round">` +
+        parts.map((x, i) => `<tspan x="${X(cx)}" dy="${i ? fz * 1.15 : 0}">${esc(x)}</tspan>`).join("") + `</text>`);
+    }
   }
   return o.join("");
 }
@@ -108,7 +140,7 @@ export function planSvgs(model, furniture = [], { vastu = null, services = null 
         `<text x="${X(cx)}" y="${Y(cy) + fs * 1.65}" font-size="${fs * 0.8}" fill="#666">${f1(area)} m2</text>` +
         (v && v.verdict !== "unknown" ? `<text x="${X(cx)}" y="${Y(cy) + fs * 2.6}" font-size="${fs * 0.75}" font-weight="700" fill="${VERDICT[v.verdict]}">Vastu ${esc(v.zone)}: ${v.verdict}</text>` : "") + `</g>`);
     }
-    if (services) out.push(`<g class="svc">${servicesLayer(services, lv.id, X, Y, fs)}</g>`);
+    if (services) out.push(`<g class="svc">${servicesLayer(services, lv.id, X, Y, fs, rooms)}</g>`);
     // overall dimensions (outside the walls), then the north arrow
     const dw = (x1 - x0 + 2 * th) / 1000, dh = (y1 - y0 + 2 * th) / 1000, oy = Y(y0 - th - 700), ox = X(x0 - th - 700);
     out.push(`<g stroke="#555" stroke-width="12" fill="#555" font-family="system-ui,sans-serif" font-size="${fs * 0.9}" text-anchor="middle">` +

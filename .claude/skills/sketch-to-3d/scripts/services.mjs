@@ -228,6 +228,10 @@ export function planServices(model, opts = {}) {
   const tankOk = topRoof?.polygon ? inPoly(tankSite, topRoof.polygon) : true;
   const tank = addI({ room: null, level: topLv.id, kind: "tank", x: Math.round(tankSite[0]), y: Math.round(tankSite[1]), label: `Overhead tank ${oht} L`, litres: oht, roof: true });
   const tankZone = zoneOf(model, bld, tankSite);
+  for (const r of wetRooms) { // cold-water feed: tank down a riser, then along to the room's first fixture
+    const f = items.find((i) => i.room === r.id && ["sink", "wc", "shower", "tap", "ro"].includes(i.kind) && i.level === r.level) ?? items.find((i) => i.room === r.id && ["wc", "shower", "tap"].includes(i.kind));
+    if (f) runs.push({ kind: "supply", from: [tank.x, tank.y], mid: [f.x, tank.y], to: [f.x, f.y], level: f.level, label: "" });
+  }
   const sumpAt = topExternal.length ? (() => { const taken = outfalls.map((o) => o.p), c = topExternal.map((x) => ({ x, p: x.e.at(x.e.len / 2, -1500) })).sort((a, b) => Math.min(...taken.map((t) => dist(t, b.p)), 1e9) - Math.min(...taken.map((t) => dist(t, a.p)), 1e9))[0]; return c.p; })() : null;
   if (sumpAt) addI({ room: null, level: g0.id, kind: "sump", x: Math.round(sumpAt[0]), y: Math.round(sumpAt[1]), label: `Sump ${sump} L`, litres: sump });
   if (topIndex === 0) notes.push("Single storey: a tank on the slab gives only about 2 m of head. Raise it on a 1.2 m stand, or fit a 0.5 hp booster for the showers, or the water will trickle.");
