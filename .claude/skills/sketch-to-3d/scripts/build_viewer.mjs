@@ -17,6 +17,7 @@ import { siteFromBrief } from "./plot.mjs";
 import { propose, checkLayout, components } from "./layout.mjs";
 import { planSvgs, legendHtml } from "./plan_svg.mjs";
 import { planServices } from "./services.mjs";
+import { planExterior } from "./exterior.mjs";
 
 globalThis.FileReader ??= class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then((b) => { this.result = b; this.onloadend?.(); }); }
@@ -24,7 +25,7 @@ globalThis.FileReader ??= class {
 };
 
 const args = process.argv.slice(2);
-const FLAGS = new Set(["pool", "no-site", "no-furniture", "no-services"]);
+const FLAGS = new Set(["pool", "no-site", "no-furniture", "no-services", "no-exterior"]);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
 const has = (name) => args.includes(`--${name}`);
 const pos = [];
@@ -45,6 +46,7 @@ const brief=has("brief-json")?JSON.parse(fs.readFileSync(opt("brief-json"),"utf8
 const entry = entryPoint(model);
 const services = has("no-services") ? null : planServices(model, { vastu, services: brief.services });
 if (has("services-json") && services) fs.writeFileSync(opt("services-json"), JSON.stringify(services, null, 2), { flag: "wx" });
+const exterior = has("no-exterior") ? null : planExterior(model);
 const site = has("no-site") ? null : brief.site ? siteFromBrief(model,brief.site) : planSite(model, entry, { pool: has("pool"), trees: Number(opt("trees", 6)) });
 const furniture = has("no-furniture") ? { items: [], notes: [] } : has("furniture-json")
   ? sketchFurniture(model, JSON.parse(fs.readFileSync(opt("furniture-json"), "utf8")))
@@ -84,7 +86,7 @@ const studioCode=["sunlight","sketch_furniture","layout","plan_svg","studio_view
 
 const plans = planSvgs(model, furniture.items, { vastu, services }).map((p) => ({ level: p.level, name: p.name, svg: p.svg }));
 const cfg = {
-  entry, site, services, legend: services && { elec: legendHtml("elec"), cool: legendHtml("cool"), water: legendHtml("water") }, furniture: furniture.items, concepts: design.concepts, roomsGeo: design.rooms, plans, vastu, sketch, tour: tour.pts, floorY: (model.levels.find((l) => l.index === 0) ?? model.levels[0]).elevation / 1000,
+  entry, site, services, exterior, legend: services && { elec: legendHtml("elec"), cool: legendHtml("cool"), water: legendHtml("water") }, furniture: furniture.items, concepts: design.concepts, roomsGeo: design.rooms, plans, vastu, sketch, tour: tour.pts, floorY: (model.levels.find((l) => l.index === 0) ?? model.levels[0]).elevation / 1000,
   doorIds: model.openings.filter((o) => ["door", "french_door", "sliding_door"].includes(o.kind)).map((o) => o.id),
   windowIds: model.openings.filter((o) => ["window", "ventilator"].includes(o.kind)).map((o) => o.id),
   lat: Number(opt("lat", 20)),
@@ -127,7 +129,7 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <script type="module">
 ${fs.readFileSync(new URL("./vendor/browser.js",import.meta.url),"utf8").replaceAll(/<\/script/gi,"<\\/script")}
 const { OrbitControls, GLTFLoader } = THREE;
-const CFG = ${JSON.stringify({ model, options, exposure, assumptions, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
+const CFG = ${JSON.stringify({ model, options, exposure, assumptions, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, exterior: cfg.exterior, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
 const GLB = "${cfg.glb}";
 const $ = (id) => document.getElementById(id);
 
@@ -317,6 +319,67 @@ if (V) {
     [...V.suggestions, ...V.notes].map((t) => '<div class="rl" style="color:#555">' + escapeHtml(t) + "</div>").join("");
   $("vbtn").onclick = () => { const on = $("vastu").style.display !== "block"; $("vastu").style.display = on ? "block" : "none"; $("vbtn").classList.toggle("on", on); if (on) {panel(true);$("vastu").scrollIntoView({ block: "nearest" });} };
 } else $("vbtn").style.display = "none";
+
+// Exterior kit: pitched roofs, pillars, canopies, steps, ramps, railings, coping. Planned in exterior.mjs, drawn here.
+const EX = CFG.exterior;
+if (EX) {
+  const X = new THREE.Group(); X.name = "exterior"; scene.add(X);
+  const em = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r ?? 0.85, side: THREE.DoubleSide });
+  const E = { plaster: em(0xf1ece0), trim: em(0xe3dccb), roof: em(0xa65a3c, 0.9), metal: em(0x6f7a80, 0.5), rail: em(0x2c3236, 0.5), glass: new THREE.MeshStandardMaterial({ color: 0xbfe3f0, transparent: true, opacity: 0.35, roughness: 0.1 }), conc: em(0xbdb8ac, 0.95) };
+  const add = (g, m, x, y, z, ry, parent, extra) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = true; o.receiveShadow = true; (parent || X).add(o); if (extra) extra(o); return o; };
+  const bx = (w, h, d, m, x, y, z, ry, parent) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry, parent);
+  const P = (x, y) => [x / 1000, -y / 1000];
+  for (const c of EX.coping) { const a = P(c.a[0], c.a[1]), b = P(c.b[0], c.b[1]); bx(Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.1, 0.06, 0.3, E.trim, (a[0] + b[0]) / 2, c.y / 1000 + 0.03, (a[1] + b[1]) / 2, Math.atan2(c.b[1] - c.a[1], c.b[0] - c.a[0])); }
+  for (const c of EX.columns) {
+    const [x, z] = P(c.x, c.y), h = (c.y1 - c.y0) / 1000, w = c.w / 1000, d = c.d / 1000;
+    bx(w, h, d, E.plaster, x, c.y0 / 1000 + h / 2, z, -c.rot);
+    if (c.pillar) { bx(w + 0.08, 0.2, d + 0.08, E.trim, x, c.y0 / 1000 + 0.1, z); bx(w + 0.08, 0.12, d + 0.08, E.trim, x, c.y1 / 1000 - 0.06, z); }
+  }
+  for (const s of EX.canopies) {
+    const w = (s.x1 - s.x0) / 1000, d = (s.y1 - s.y0) / 1000, cx = (s.x0 + s.x1) / 2000, cz = -(s.y0 + s.y1) / 2000;
+    bx(w, s.t / 1000, d, s.floor ? E.conc : E.plaster, cx, s.y / 1000 + (s.floor ? -s.t / 2000 : s.t / 2000), cz);
+    if (!s.floor) bx(w + 0.04, 0.12, d + 0.04, E.trim, cx, s.y / 1000 + s.t / 1000 + 0.04, cz);
+  }
+  for (const s of EX.steps) { const [x, z] = P(s.cx, s.cy); bx(s.w / 1000, s.h / 1000, s.d / 1000, E.conc, x, s.h / 2000, z, s.ang); }
+  for (const r of EX.ramps) {
+    const g = new THREE.Group(), [x, z] = P(r.cx, r.cy), len = Math.hypot(r.run, r.rise) / 1000, sl = Math.atan2(r.rise, r.run);
+    g.position.set(x, r.rise / 2000 - 0.05, z); g.rotation.y = Math.atan2(r.ny, r.nx); X.add(g);
+    const m = bx(len, 0.1, r.w / 1000, E.conc, 0, 0, 0, 0, g); m.rotation.z = -sl;
+  }
+  for (const r of EX.railings) {
+    const a = P(r.a[0], r.a[1]), b = P(r.b[0], r.b[1]), len = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(r.b[1] - r.a[1], r.b[0] - r.a[0]), y0 = r.y / 1000, h = r.h / 1000;
+    const cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+    bx(len, 0.05, 0.06, E.rail, cx, y0 + h, cz, ry);
+    if (r.style === "glass") bx(len, h - 0.1, 0.02, E.glass, cx, y0 + h / 2, cz, ry);
+    else { bx(len, 0.03, 0.03, E.rail, cx, y0 + h * 0.5, cz, ry); const n = Math.max(1, Math.round(len / 1.1)); for (let i = 0; i <= n; i++) { const t = (i / n) * len - len / 2; bx(0.04, h, 0.04, E.rail, cx + ux * t, y0 + h / 2, cz + uz * t); } }
+  }
+  for (const p of EX.projections) { const [x, z] = P(p.cx, p.cy); bx(p.w / 1000, p.t / 1000, p.d / 1000, E.plaster, x, (p.y0 + p.t / 2) / 1000, z, p.ang); }
+  // Pitched roofs from flat-shaded triangles. Hip and gable ridge along the longer side unless the model says otherwise.
+  for (const r of EX.roofs) {
+    const o = r.overhang, x0 = (r.x0 - o) / 1000, x1 = (r.x1 + o) / 1000, y0 = (r.y0 - o) / 1000, y1 = (r.y1 + o) / 1000, base = r.baseY / 1000, t = Math.tan((r.pitch * Math.PI) / 180);
+    const alongX = r.ridge === "x", span = alongX ? y1 - y0 : x1 - x0, half = span / 2, rise = r.kind === "shed" ? span * t : half * t;
+    const pos = [], tri = (a, b, c) => pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    const wall = [], wtri = (a, b, c) => wall.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    // local frame: u along the ridge, v across it; plan y maps to three -z
+    const U0 = alongX ? x0 : y0, U1 = alongX ? x1 : y1, V0 = alongX ? y0 : x0, V1 = alongX ? y1 : x1, Vm = (V0 + V1) / 2;
+    const pt = (u, v, h) => (alongX ? [u, base + h, -v] : [v, base + h, -u]);
+    if (r.kind === "shed") { tri(pt(U0, V0, 0), pt(U1, V0, 0), pt(U1, V1, rise)); tri(pt(U0, V0, 0), pt(U1, V1, rise), pt(U0, V1, rise)); wtri(pt(U0, V0, 0), pt(U0, V1, 0), pt(U0, V1, rise)); wtri(pt(U1, V0, 0), pt(U1, V1, 0), pt(U1, V1, rise)); }
+    else if (r.kind === "gable") {
+      tri(pt(U0, V0, 0), pt(U1, V0, 0), pt(U1, Vm, rise)); tri(pt(U0, V0, 0), pt(U1, Vm, rise), pt(U0, Vm, rise));
+      tri(pt(U0, V1, 0), pt(U1, V1, 0), pt(U1, Vm, rise)); tri(pt(U0, V1, 0), pt(U1, Vm, rise), pt(U0, Vm, rise));
+      wtri(pt(U0, V0, 0), pt(U0, V1, 0), pt(U0, Vm, rise)); wtri(pt(U1, V0, 0), pt(U1, V1, 0), pt(U1, Vm, rise));
+    } else {
+      const ru0 = Math.min(U0 + half, (U0 + U1) / 2), ru1 = Math.max(U1 - half, (U0 + U1) / 2), rh = Math.min(rise, ((U1 - U0) / 2) * t);
+      const hh = (U1 - U0) / 2 < half ? rh : rise;
+      tri(pt(U0, V0, 0), pt(U1, V0, 0), pt(ru1, Vm, hh)); tri(pt(U0, V0, 0), pt(ru1, Vm, hh), pt(ru0, Vm, hh));
+      tri(pt(U0, V1, 0), pt(U1, V1, 0), pt(ru1, Vm, hh)); tri(pt(U0, V1, 0), pt(ru1, Vm, hh), pt(ru0, Vm, hh));
+      tri(pt(U0, V0, 0), pt(U0, V1, 0), pt(ru0, Vm, hh)); tri(pt(U1, V0, 0), pt(U1, V1, 0), pt(ru1, Vm, hh));
+    }
+    const mk = (arr, m) => { if (!arr.length) return; const pts = []; for (let i = 0; i < arr.length; i += 3) pts.push(new THREE.Vector3(arr[i], arr[i + 1], arr[i + 2])); const g = new THREE.BufferGeometry().setFromPoints(pts); g.computeVertexNormals(); add(g, m, 0, 0, 0, 0, X, (q) => { q.receiveShadow = false; cutters.push(q); }); };
+    mk(pos, /metal|sheet|zinc|steel/i.test(r.cover) ? E.metal : E.roof); mk(wall, E.plaster);
+  }
+  for (const id of EX.hideParapet) house.traverse((o) => { if (o.isMesh && o.userData.elementId === id && o.userData.elementType === "parapet") o.visible = false; });
+}
 
 // Services: three layers (electrical, cooling, water and drains). Plan layer + 3D markers + a plain-language card, all from CFG.services.
 const SV = CFG.services, svcGroups = { elec: new THREE.Group(), cool: new THREE.Group(), water: new THREE.Group() };
