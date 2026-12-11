@@ -69,9 +69,9 @@ body.svcMode #plan{width:min(54vw,780px)}body.svcMode.planning #stage{left:min(5
 
 </style></head><body>
 <div id="bar"><b>Villa 3BHK · Footprint</b>
-<button id="fit">Reset</button><button id="plan2d">2D plan</button><button id="site">Site</button><button id="panel" aria-controls="side">Design</button>
+<button id="fit">Reset</button><button id="plan2d">2D plan</button><button id="site">Site</button><button id="svcbtn">Services</button><button id="panel" aria-controls="side">Design</button>
 <details id="more"><summary>More</summary><div id="actions">
-<button id="play">Play</button><button id="cut" class="on">Roof cutaway</button><button id="walk">Walk</button><button id="tour">Tour</button><button id="furn" class="on">Furniture</button><button id="vbtn">Vastu</button><button id="svcbtn">Services</button><button id="xform">Transform</button><button id="rec">Record video</button><a id="dl" style="display:none" download="transformation.webm">Download video</a>
+<button id="play">Play</button><button id="cut" class="on">Roof cutaway</button><button id="walk">Walk</button><button id="tour">Tour</button><button id="furn" class="on">Furniture</button><button id="vbtn">Vastu</button><button id="xform">Transform</button><button id="rec">Record video</button><a id="dl" style="display:none" download="transformation.webm">Download video</a>
 </div></details></div>
 <div id="stage"></div>
 <div id="side">
@@ -4999,6 +4999,14 @@ if (SV) {
   let G = svcGroups.water;
   const put = (g, m, x, y, z, ry) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = true; G.add(o); return o; };
   const box = (w, h, d, m, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry), cyl = (r, h, m, x, y, z) => put(new THREE.CylinderGeometry(r, r, h, 20), m, x, y, z);
+  // Runs: wires along the ceiling, water supply pipes low on the wall, AC pipes high, drains under the floor.
+  const RUN = { wire: ["elec", 0xf2a900, 0.08, 0.12], supply: ["water", 0x1f6fa5, 0.1, 0.35], pipe: ["cool", 0x3d9be0, 0.1, 2.55], drain: ["water", 0x7a4b2a, 0.14, 0.05] };
+  const seg = (g, m, a, b, y, w) => { const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz); if (len < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(len, w, w), m); o.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); o.rotation.y = -Math.atan2(dz, dx); g.add(o); };
+  for (const r of SV.runs) {
+    const spec = RUN[r.kind]; if (!spec) continue; const l = lvl.get(r.level) || top, fy = l.elevation / 1000, y = r.kind === "wire" ? fy + l.floorToFloor / 1000 - 0.25 : fy + spec[3], m = mat(spec[1], 0.5, r.kind === "wire" ? { emissive: 0x7a5200 } : undefined);
+    const pts = [r.from, r.mid, r.to].filter(Boolean).map((p) => [p[0] / 1000, -p[1] / 1000]);
+    for (let i = 0; i + 1 < pts.length; i++) seg(svcGroups[spec[0]], m, pts[i], pts[i + 1], y, spec[2]);
+  }
   for (const it of SV.items) {
     G = svcGroups[GROUP[it.kind] ?? "water"];
     const l = lvl.get(it.level), fy = l.elevation / 1000, ch = l.floorToFloor / 1000 - 0.15, x = it.x / 1000, z = -it.y / 1000, ry = it.n ? Math.atan2(it.n[0], -it.n[1]) : 0;
@@ -5014,7 +5022,7 @@ if (SV) {
     else if (it.kind === "exhaust") box(0.3, 0.3, 0.08, M.grey, x, fy + 2.2, z);
     else if (it.kind === "wc") box(0.42, 0.42, 0.58, M.white, x, fy + 0.21, z);
     else if (it.kind === "shower") { cyl(0.025, 1.0, M.grey, x, fy + 1.5, z); cyl(0.11, 0.04, M.grey, x, fy + 2.0, z); }
-    else if (["tap", "sink", "ro", "basin"].includes(it.kind)) box(0.14, 0.14, 0.14, M.blue, x, fy + 0.9, z);
+    else if (["tap", "sink", "ro", "basin"].includes(it.kind)) { box(0.26, 0.26, 0.26, M.blue, x, fy + 0.9, z); cyl(0.05, 0.9, M.blue, x, fy + 0.45, z); }
     else if (it.kind === "stack") cyl(0.09, roofY + 0.4 - fy, M.brown, x, (fy + roofY + 0.4) / 2, z);
     else if (it.kind === "chamber") box(0.7, 0.06, 0.7, M.brown, x, 0.04, z);
     else if (it.kind === "sump") box(0.9, 0.06, 0.7, M.tank, x, 0.04, z);
