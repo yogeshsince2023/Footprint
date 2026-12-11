@@ -85,6 +85,7 @@ Review the candidates against the sketch. Save confirmed items as a JSON array, 
 
 ## 5. After the build
 
+- For wiring, AC / fan / cooler, water tank, taps and drains, the viewer has **More > Services** by default. To fit the household (people, climate, AC rooms, geyser, phase), follow /plan-services and pass `--brief-json` with a `services` block. Add `--services-json out/house.services.json` for the full schedule. It is a concept layout: a licensed electrician and plumber confirm it.
 - For direct sun, see /plan-sun. Add `--sun-json out/house-sun.json` for the calculated per-room report. For local Blender MCP rendering use /plan-blender and `--glb out/house.glb`. Both optional output files require fresh names.
 - Home-inspector style review: use the findings from `check_model.py` plus your own read (see the last stage in `references/prompt-kit.md`).
 - Exports: the viewer saves the plan as SVG and the layout as JSON, `--glb` writes a GLB, and /plan-blender renders stills with Blender. IFC and DXF export are not included.

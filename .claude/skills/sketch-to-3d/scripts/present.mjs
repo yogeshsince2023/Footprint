@@ -42,6 +42,8 @@ export function present(args) {
       out("house.glb"),
       "--sun-json",
       out("sun.json"),
+      "--services-json",
+      out("services.json"),
     ];
     if (brief.site === false) flags.push("--no-site");
     if (brief.latitude != null) flags.push("--lat", String(brief.latitude));

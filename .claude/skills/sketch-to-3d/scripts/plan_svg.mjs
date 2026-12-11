@@ -14,7 +14,45 @@ function openingGeom(model, o) {
   return { w, ux, uy, nx: -uy, ny: ux, x0: w.start[0] + ux * a, y0: w.start[1] + uy * a, x1: w.start[0] + ux * (a + o.width), y1: w.start[1] + uy * (a + o.width) };
 }
 
-export function planSvgs(model, furniture = [], { vastu = null } = {}) {
+const SYM = { // services symbols, drawn in mm around (cx,cy); colours follow trade: electrical amber/green, water blue, drain brown
+  light: (c) => `<circle r="75" fill="#fff6c9" stroke="#b58900" stroke-width="14"/>`,
+  fan: (c) => `<circle r="250" fill="none" stroke="#7a6a00" stroke-width="12" stroke-dasharray="30 24"/><path d="M-210 0H210M0-210V210" stroke="#7a6a00" stroke-width="22"/><circle r="40" fill="#7a6a00"/>`,
+  socket6: (c) => `<rect x="-55" y="-55" width="110" height="110" fill="#fff" stroke="#2f7d32" stroke-width="16"/><circle r="22" fill="#2f7d32"/>`,
+  socket16: (c) => `<rect x="-75" y="-75" width="150" height="150" fill="#fde9e7" stroke="#b3261e" stroke-width="18"/><circle r="30" fill="#b3261e"/>`,
+  switchboard: (c) => `<rect x="-120" y="-70" width="240" height="140" fill="#2f7d32"/><path d="M-60 0h120" stroke="#fff" stroke-width="20"/>`,
+  db: (c) => `<rect x="-190" y="-120" width="380" height="240" fill="#b3261e"/><text y="45" font-size="130" font-weight="700" fill="#fff" text-anchor="middle">DB</text>`,
+  exhaust: (c) => `<circle r="140" fill="#eef" stroke="#555" stroke-width="14"/><path d="M-90-90L90 90M90-90L-90 90" stroke="#555" stroke-width="16"/>`,
+  ac: (c) => `<rect x="-450" y="-110" width="900" height="220" rx="60" fill="#e3f1fb" stroke="#1f6fa5" stroke-width="18"/><path d="M-330 40H330" stroke="#1f6fa5" stroke-width="14"/>`,
+  ac_out: (c) => `<rect x="-330" y="-190" width="660" height="380" fill="#fff" stroke="#1f6fa5" stroke-width="18" stroke-dasharray="40 24"/><circle r="130" fill="none" stroke="#1f6fa5" stroke-width="14"/>`,
+  cooler: (c) => `<rect x="-300" y="-220" width="600" height="440" fill="#dff5f2" stroke="#0f766e" stroke-width="18"/><path d="M-180-90H180M-180 0H180M-180 90H180" stroke="#0f766e" stroke-width="12"/>`,
+  geyser: (c) => `<circle r="150" fill="#ffe9d1" stroke="#c2570c" stroke-width="18"/><text y="45" font-size="130" font-weight="700" fill="#c2570c" text-anchor="middle">G</text>`,
+  wc: (c) => `<ellipse rx="170" ry="230" fill="#fff" stroke="#1f6fa5" stroke-width="18"/><ellipse rx="110" ry="130" cy="40" fill="none" stroke="#1f6fa5" stroke-width="12"/>`,
+  shower: (c) => `<rect x="-190" y="-190" width="380" height="380" fill="#e3f1fb" stroke="#1f6fa5" stroke-width="18"/><circle r="70" fill="#1f6fa5"/>`,
+  tap: (c) => `<path d="M0-130C70-30 110 30 0 100C-110 30-70-30 0-130Z" fill="#cfe8f7" stroke="#1f6fa5" stroke-width="16"/>`,
+  stack: (c) => `<circle r="130" fill="#6b4a2b"/><circle r="70" fill="#fff"/>`,
+  chamber: (c) => `<rect x="-190" y="-190" width="380" height="380" fill="#efe3d3" stroke="#6b4a2b" stroke-width="20"/><path d="M-190-190L190 190M190-190L-190 190" stroke="#6b4a2b" stroke-width="14"/>`,
+  sump: (c) => `<rect x="-420" y="-300" width="840" height="600" fill="#cfe8f7" stroke="#1f6fa5" stroke-width="24"/>`,
+  tank: (c) => `<circle r="${Math.round(Math.sqrt((c.litres ?? 500) / 1000 / (Math.PI * 1.1)) * 1000 + 120)}" fill="#cfe8f7" fill-opacity=".7" stroke="#1f6fa5" stroke-width="26" stroke-dasharray="70 40"/>`,
+  ev: (c) => `<rect x="-90" y="-90" width="180" height="180" fill="#e6f7e6" stroke="#2f7d32" stroke-width="18"/>`,
+  bell: (c) => `<circle r="80" fill="#fff6c9" stroke="#b58900" stroke-width="14"/>`,
+};
+SYM.wc2 = SYM.wc; SYM.basin = SYM.tap; SYM.sink = SYM.tap; SYM.ro = SYM.tap;
+const RUN = { wire: ["#d98e04", "20", "0"], pipe: ["#1f6fa5", "26", "60 40"], drain: ["#6b4a2b", "26", "90 50"] };
+const LABELED = new Set(["ac", "ac_out", "cooler", "geyser", "tank", "sump", "chamber", "stack", "wc", "shower", "ro", "db", "ev"]);
+
+function servicesLayer(svc, levelId, X, Y, fs) {
+  const o = [];
+  for (const r of svc.runs.filter((r) => r.level === levelId && r.kind !== "wire")) o.push(`<polyline class="run" points="${r.from.map((v, i) => (i ? Y(v) : X(v))).join(",")} ${r.to.map((v, i) => (i ? Y(v) : X(v))).join(",")}" fill="none" stroke="${RUN[r.kind][0]}" stroke-width="${RUN[r.kind][1]}" stroke-dasharray="${RUN[r.kind][2]}" opacity=".75"/>`);
+  for (const r of svc.runs.filter((r) => r.level === levelId && r.kind === "wire")) o.push(`<polyline class="run" points="${X(r.from[0])},${Y(r.from[1])} ${X(r.mid[0])},${Y(r.mid[1])} ${X(r.to[0])},${Y(r.to[1])}" fill="none" stroke="#d98e04" stroke-width="14" stroke-dasharray="26 40" opacity=".55"/>`);
+  for (const it of svc.items.filter((i) => i.level === levelId)) {
+    const sym = SYM[it.kind]; if (!sym) continue;
+    o.push(`<g class="sym ${it.kind}" data-room="${esc(it.room ?? "")}" transform="translate(${X(it.x)},${Y(it.y)})" font-family="system-ui,sans-serif"><title>${esc(it.label ?? it.kind)}</title>${sym(it)}</g>`);
+    if (LABELED.has(it.kind) && it.label && it.kind !== "db") o.push(`<text x="${X(it.x)}" y="${Number(Y(it.y)) + (it.kind === "tank" || it.kind === "sump" ? 0 : 330)}" font-family="system-ui" font-size="${fs * 0.62}" font-weight="600" fill="#334" text-anchor="middle" stroke="#fdfbf5" stroke-width="${fs * 0.14}" paint-order="stroke">${esc(it.label)}</text>`);
+  }
+  return o.join("");
+}
+
+export function planSvgs(model, furniture = [], { vastu = null, services = null } = {}) {
   const roomLevel = new Map(model.rooms.map((r) => [r.id, r.level]));
   const vz = new Map((vastu?.rooms ?? []).map((r) => [r.room, r]));
   return model.levels.map((lv) => {
@@ -70,6 +108,7 @@ export function planSvgs(model, furniture = [], { vastu = null } = {}) {
         `<text x="${X(cx)}" y="${Y(cy) + fs * 1.65}" font-size="${fs * 0.8}" fill="#666">${f1(area)} m2</text>` +
         (v && v.verdict !== "unknown" ? `<text x="${X(cx)}" y="${Y(cy) + fs * 2.6}" font-size="${fs * 0.75}" font-weight="700" fill="${VERDICT[v.verdict]}">Vastu ${esc(v.zone)}: ${v.verdict}</text>` : "") + `</g>`);
     }
+    if (services) out.push(`<g class="svc">${servicesLayer(services, lv.id, X, Y, fs)}</g>`);
     // overall dimensions (outside the walls), then the north arrow
     const dw = (x1 - x0 + 2 * th) / 1000, dh = (y1 - y0 + 2 * th) / 1000, oy = Y(y0 - th - 700), ox = X(x0 - th - 700);
     out.push(`<g stroke="#555" stroke-width="12" fill="#555" font-family="system-ui,sans-serif" font-size="${fs * 0.9}" text-anchor="middle">` +

@@ -16,6 +16,7 @@ import { planConcepts, personalize } from "./concepts.mjs";
 import { siteFromBrief } from "./plot.mjs";
 import { propose, checkLayout, components } from "./layout.mjs";
 import { planSvgs } from "./plan_svg.mjs";
+import { planServices } from "./services.mjs";
 
 globalThis.FileReader ??= class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then((b) => { this.result = b; this.onloadend?.(); }); }
@@ -23,7 +24,7 @@ globalThis.FileReader ??= class {
 };
 
 const args = process.argv.slice(2);
-const FLAGS = new Set(["pool", "no-site", "no-furniture"]);
+const FLAGS = new Set(["pool", "no-site", "no-furniture", "no-services"]);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
 const has = (name) => args.includes(`--${name}`);
 const pos = [];
@@ -42,6 +43,8 @@ const glb = await new Promise((res, rej) => new GLTFExporter().parse(building, r
 if (has("glb")) fs.writeFileSync(opt("glb"), Buffer.from(glb), {flag:"wx"});
 const brief=has("brief-json")?JSON.parse(fs.readFileSync(opt("brief-json"),"utf8")):{};
 const entry = entryPoint(model);
+const services = has("no-services") ? null : planServices(model, { vastu, services: brief.services });
+if (has("services-json") && services) fs.writeFileSync(opt("services-json"), JSON.stringify(services, null, 2), { flag: "wx" });
 const site = has("no-site") ? null : brief.site ? siteFromBrief(model,brief.site) : planSite(model, entry, { pool: has("pool"), trees: Number(opt("trees", 6)) });
 const furniture = has("no-furniture") ? { items: [], notes: [] } : has("furniture-json")
   ? sketchFurniture(model, JSON.parse(fs.readFileSync(opt("furniture-json"), "utf8")))
@@ -79,9 +82,9 @@ if(has("package-dir")){
 const studioCode=["sunlight","sketch_furniture","layout","plan_svg","studio_view"].map(name=>
  fs.readFileSync(new URL("./"+name+".mjs",import.meta.url),"utf8").replace(/^import .*;$/gm,"").replace(/^export /gm,"")).join("\n");
 
-const plans = planSvgs(model, furniture.items, { vastu }).map((p) => ({ level: p.level, name: p.name, svg: p.svg }));
+const plans = planSvgs(model, furniture.items, { vastu, services }).map((p) => ({ level: p.level, name: p.name, svg: p.svg }));
 const cfg = {
-  entry, site, furniture: furniture.items, concepts: design.concepts, roomsGeo: design.rooms, plans, vastu, sketch, tour: tour.pts, floorY: (model.levels.find((l) => l.index === 0) ?? model.levels[0]).elevation / 1000,
+  entry, site, services, furniture: furniture.items, concepts: design.concepts, roomsGeo: design.rooms, plans, vastu, sketch, tour: tour.pts, floorY: (model.levels.find((l) => l.index === 0) ?? model.levels[0]).elevation / 1000,
   doorIds: model.openings.filter((o) => ["door", "french_door", "sliding_door"].includes(o.kind)).map((o) => o.id),
   windowIds: model.openings.filter((o) => ["window", "ventilator"].includes(o.kind)).map((o) => o.id),
   lat: Number(opt("lat", 20)),
@@ -99,7 +102,7 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <div id="bar"><b>${cfg.title.replace(/</g, "&lt;")}</b>
 <button id="fit">Reset</button><button id="plan2d">2D plan</button><button id="site">Site</button><button id="panel" aria-controls="side">Design</button>
 <details id="more"><summary>More</summary><div id="actions">
-<button id="play">Play</button><button id="cut" class="on">Roof cutaway</button><button id="walk">Walk</button><button id="tour">Tour</button><button id="furn" class="on">Furniture</button><button id="vbtn">Vastu</button><button id="xform">Transform</button><button id="rec">Record video</button><a id="dl" style="display:none" download="transformation.webm">Download video</a>
+<button id="play">Play</button><button id="cut" class="on">Roof cutaway</button><button id="walk">Walk</button><button id="tour">Tour</button><button id="furn" class="on">Furniture</button><button id="vbtn">Vastu</button><button id="svcbtn">Services</button><button id="xform">Transform</button><button id="rec">Record video</button><a id="dl" style="display:none" download="transformation.webm">Download video</a>
 </div></details></div>
 <div id="stage"></div>
 <div id="side">
@@ -116,6 +119,7 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <div id="hours"></div><small>Average over each floor or pool surface, sampled every 10 minutes in solar time. Clear sky, building shadows only. Excludes neighbours, trees and furnishings.</small></details></div>
 <div id="concept" class="card"><div id="conBtns"></div><div id="conInfo" style="margin-top:6px"></div></div>
 <div id="vastu" class="card" style="display:none"></div>
+<div id="svc" class="card" style="display:none"></div>
 <div id="roomInfo" class="card" style="display:none"></div></div>
 <div id="plan" class="card"><div id="planTabs"></div><div id="planSvg"></div></div>
 <div id="ov"><img id="ovImg" alt="original layout"></div><div id="cap"></div>
@@ -123,7 +127,7 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <script type="module">
 ${fs.readFileSync(new URL("./vendor/browser.js",import.meta.url),"utf8").replaceAll(/<\/script/gi,"<\\/script")}
 const { OrbitControls, GLTFLoader } = THREE;
-const CFG = ${JSON.stringify({ model, options, exposure, assumptions, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
+const CFG = ${JSON.stringify({ model, options, exposure, assumptions, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
 const GLB = "${cfg.glb}";
 const $ = (id) => document.getElementById(id);
 
@@ -230,7 +234,7 @@ let footprints=[];
 const originalPlans=CFG.plans;
 const studio=(()=>{
 ${studioCode}
-return editor({model:CFG.model,options:CFG.options,report:CFG.vastu,$,blocked:()=>!!(xf||intro||tour||walking),refresh:applyConcept,
+return editor({model:CFG.model,options:CFG.options,report:CFG.vastu,services:CFG.services,$,blocked:()=>!!(xf||intro||tour||walking),refresh:applyConcept,
  draw(parts,plans,items){footprints=items;mountFurniture(parts);CFG.plans=plans;}});
 })();
 function applyConcept(i, fade = 1) {
@@ -313,6 +317,48 @@ if (V) {
     [...V.suggestions, ...V.notes].map((t) => '<div class="rl" style="color:#555">' + escapeHtml(t) + "</div>").join("");
   $("vbtn").onclick = () => { const on = $("vastu").style.display !== "block"; $("vastu").style.display = on ? "block" : "none"; $("vbtn").classList.toggle("on", on); if (on) {panel(true);$("vastu").scrollIntoView({ block: "nearest" });} };
 } else $("vbtn").style.display = "none";
+
+// Services: wiring, AC / fan / cooler, tank, taps and drains. Plan layer + 3D markers + schedule card (all from CFG.services).
+const SV = CFG.services, svcGroup = new THREE.Group(); svcGroup.visible = false; scene.add(svcGroup);
+if (SV) {
+  const lvl = new Map(CFG.model.levels.map((l) => [l.id, l])), top = CFG.model.levels.reduce((a, l) => (l.index > a.index ? l : a));
+  const roofY = (top.elevation + top.floorToFloor) / 1000 + 0.15;
+  const M = { yellow: mat(0xf2c200, 0.5, { emissive: 0x6b5300 }), white: mat(0xf4f8fb, 0.6), blue: mat(0x1f6fa5, 0.5), brown: mat(0x6b4a2b), red: mat(0xb3261e), green: mat(0x2f7d32), tank: mat(0x2b5c8a, 0.4), grey: mat(0x8a8f96), teal: mat(0x0f766e) };
+  const put = (g, m, x, y, z, ry) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = true; svcGroup.add(o); return o; };
+  const box = (w, h, d, m, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry), cyl = (r, h, m, x, y, z) => put(new THREE.CylinderGeometry(r, r, h, 20), m, x, y, z);
+  for (const it of SV.items) {
+    const l = lvl.get(it.level), fy = l.elevation / 1000, ch = l.floorToFloor / 1000 - 0.15, x = it.x / 1000, z = -it.y / 1000, ry = it.n ? Math.atan2(it.n[0], -it.n[1]) : 0;
+    if (it.kind === "light") cyl(0.1, 0.03, M.yellow, x, fy + ch - 0.02, z);
+    else if (it.kind === "fan") { cyl(0.05, 0.14, M.grey, x, fy + ch - 0.1, z); for (let k = 0; k < 3; k++) box(1.2, 0.02, 0.13, M.white, x, fy + ch - 0.2, z, (k * Math.PI) / 3); }
+    else if (it.kind === "switchboard") box(0.1, 0.12, 0.03, M.green, x, fy + 1.2, z);
+    else if (it.kind === "socket6") box(0.08, 0.08, 0.03, M.green, x, fy + 0.4, z);
+    else if (it.kind === "socket16") box(0.1, 0.1, 0.03, M.red, x, fy + 1.1, z);
+    else if (it.kind === "ac") box(0.9, 0.28, 0.22, M.white, x, fy + 2.3, z, ry);
+    else if (it.kind === "ac_out") box(0.8, 0.55, 0.3, M.grey, x, fy + 0.9, z, ry);
+    else if (it.kind === "cooler") box(0.6, 0.9, 0.45, M.teal, x, fy + 0.45, z, ry);
+    else if (it.kind === "geyser") cyl(0.18, 0.45, M.white, x, fy + 1.9, z);
+    else if (it.kind === "exhaust") box(0.25, 0.25, 0.08, M.grey, x, fy + 2.2, z);
+    else if (it.kind === "wc") box(0.4, 0.4, 0.55, M.white, x, fy + 0.2, z);
+    else if (it.kind === "shower") { cyl(0.02, 1.0, M.grey, x, fy + 1.5, z); cyl(0.09, 0.03, M.grey, x, fy + 2.0, z); }
+    else if (["tap", "sink", "ro", "basin"].includes(it.kind)) box(0.1, 0.1, 0.1, M.blue, x, fy + 0.9, z);
+    else if (it.kind === "stack") cyl(0.07, roofY + 0.4 - fy, M.brown, x, (fy + roofY + 0.4) / 2, z);
+    else if (it.kind === "chamber") box(0.6, 0.05, 0.6, M.brown, x, 0.03, z);
+    else if (it.kind === "sump") box(0.84, 0.05, 0.6, M.tank, x, 0.03, z);
+    else if (it.kind === "db") box(0.35, 0.5, 0.12, M.red, x, fy + 1.5, z);
+    else if (it.kind === "tank") { const r = Math.sqrt(it.litres / 1000 / (Math.PI * 1.1)); cyl(r, 1.1, M.tank, x, roofY + 1.75, z); box(2 * r + 0.2, 0.1, 2 * r + 0.2, M.grey, x, roofY + 1.15, z); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box(0.1, 1.1, 0.1, M.grey, x + a * r * 0.8, roofY + 0.6, z + b * r * 0.8); }
+  }
+  const T = SV.totals, W = SV.water, E = SV.electrical, row = (h, cls) => '<div class="rl' + (cls ? " " + cls : "") + '">' + h + "</div>";
+  const cool = SV.rooms.filter((r) => r.ac || r.cooler || r.fans).map((r) => "<strong>" + escapeHtml(r.name) + "</strong>: " + [r.ac && "AC " + r.ac.tr + " TR (outdoor unit " + r.ac.zone + ", pipe " + r.ac.pipeM + " m)", r.cooler && "air cooler", r.fans && r.fans + " fan" + (r.fans > 1 ? "s" : "")].filter(Boolean).join(", ")).join("<br>");
+  $("svc").innerHTML = "<strong>Services plan</strong>" + '<div style="color:#555;margin:3px 0">Concept: wiring, cooling, water and drains. Confirm with a licensed electrician and plumber.</div>' +
+    row("<strong>Points</strong> " + [T.lights + " lights", T.fans + " fans", T.sockets6 + " x 6 A", T.sockets16 + " x 16 A", T.exhausts + " exhaust", T.ac + " AC", T.coolers && T.coolers + " cooler", T.geysers && T.geysers + " geyser", T.taps + " taps", T.wcs + " WC"].filter(Boolean).join(" · ")) +
+    row("<strong>Cooling</strong><br>" + (cool || "none")) +
+    row("<strong>Water</strong><br>" + W.occupants + " people · " + W.litresPerDay + " L/day<br>Overhead tank " + W.overheadTank + " L (" + W.tankZone + ") · sump " + W.sump + " L<br>" + SV.stacks.length + " soil stack" + (SV.stacks.length === 1 ? "" : "s") + " to inspection chamber") +
+    row("<strong>Electrical</strong><br>Connected " + (E.connectedW / 1000).toFixed(1) + " kW · demand " + E.maxDemandKw + " kW · apply for " + E.sanctionKw + " kW, " + (E.phase === 3 ? "three" : "single") + "-phase<br>About " + E.cableM + " m of feeder cable") +
+    '<details><summary style="cursor:pointer;margin:6px 0">' + SV.circuits.length + " circuits on the board</summary>" + SV.circuits.map((c) => row(escapeHtml(c.name) + ": " + c.mcb + " A MCB, " + c.wire + ", " + c.load + " W")).join("") + "</details>" +
+    SV.tips.map((t) => row(escapeHtml(t), "good")).join("") + SV.notes.map((t) => row(escapeHtml(t), "avoid")).join("") +
+    row('<small style="color:#666">Plan key: amber dashed = wiring from the board (indicative), blue = water and AC pipes, brown dashed = drains. ' + SV.assumptions.map(escapeHtml).join("; ") + ".</small>");
+  $("svcbtn").onclick = () => { const on = $("svc").style.display !== "block"; $("svc").style.display = on ? "block" : "none"; svcGroup.visible = on; $("svcbtn").classList.toggle("on", on); $("plan").classList.toggle("svcOn", on); if (on) { panel(true); $("svc").scrollIntoView({ block: "nearest" }); if (!$("cut").classList.contains("on")) $("cut").click(); } };
+} else $("svcbtn").style.display = "none";
 if (!CFG.concepts.length) $("concept").style.display = "none";
 
 // Sun: solar time = clock time; north arrow = model north angle (deg clockwise from plan +y; plan y maps to three -z).

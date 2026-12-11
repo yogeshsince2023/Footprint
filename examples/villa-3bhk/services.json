@@ -1,0 +1,1480 @@
+{
+  "items": [
+    {
+      "room": "r_dr1",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 1485,
+      "y": 11968,
+      "label": "SB"
+    },
+    {
+      "room": "r_dr1",
+      "level": "L0",
+      "kind": "light",
+      "x": 1521,
+      "y": 12670
+    },
+    {
+      "room": "r_dr1",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 625,
+      "y": 9191
+    },
+    {
+      "room": "r_dr1",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 625,
+      "y": 6184
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 5729,
+      "y": 9600,
+      "label": "SB"
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "light",
+      "x": 1521,
+      "y": 10539
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 905,
+      "y": 9600,
+      "label": "shaver"
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "exhaust",
+      "x": 575,
+      "y": 9191
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 5729,
+      "y": 9600,
+      "label": "SB"
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "fan",
+      "x": 4854,
+      "y": 11486
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "light",
+      "x": 3795,
+      "y": 10458
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "light",
+      "x": 5912,
+      "y": 10458
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "light",
+      "x": 3795,
+      "y": 12514
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 6801,
+      "y": 10917
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 6801,
+      "y": 12055
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 4408,
+      "y": 9600
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 2906,
+      "y": 10761
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "ac",
+      "x": 4408,
+      "y": 9630,
+      "label": "AC 2 TR",
+      "tr": 2,
+      "n": [
+        0,
+        1
+      ]
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "ac_out",
+      "x": 6208,
+      "y": 14192,
+      "label": "ODU",
+      "n": [
+        0,
+        -1
+      ]
+    },
+    {
+      "room": "r_b1",
+      "level": "L0",
+      "kind": "socket16",
+      "x": 5158,
+      "y": 9600,
+      "label": "AC 16A"
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 7085,
+      "y": 9600,
+      "label": "SB"
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "fan",
+      "x": 9268,
+      "y": 11486
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "light",
+      "x": 8194,
+      "y": 10458
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "light",
+      "x": 10341,
+      "y": 10458
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "light",
+      "x": 8194,
+      "y": 12514
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 7291,
+      "y": 11486
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 9778,
+      "y": 9600
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 7040,
+      "y": 13372
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 11244,
+      "y": 10761
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "ac",
+      "x": 7040,
+      "y": 13342,
+      "label": "AC 2.5 TR",
+      "tr": 2.5,
+      "n": [
+        0,
+        -1
+      ]
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "ac_out",
+      "x": 7040,
+      "y": 14192,
+      "label": "ODU",
+      "n": [
+        0,
+        -1
+      ]
+    },
+    {
+      "room": "r_b2",
+      "level": "L0",
+      "kind": "socket16",
+      "x": 6290,
+      "y": 13372,
+      "label": "AC 16A"
+    },
+    {
+      "room": "r_dr2",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 12712,
+      "y": 11968,
+      "label": "SB"
+    },
+    {
+      "room": "r_dr2",
+      "level": "L0",
+      "kind": "light",
+      "x": 12641,
+      "y": 12670
+    },
+    {
+      "room": "r_dr2",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 7454,
+      "y": 13372
+    },
+    {
+      "room": "r_dr2",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 6625,
+      "y": 13372
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 7085,
+      "y": 9600,
+      "label": "SB"
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "light",
+      "x": 12641,
+      "y": 10539
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 12014,
+      "y": 9600,
+      "label": "shaver"
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "exhaust",
+      "x": 13598,
+      "y": 11517
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 5729,
+      "y": 9110,
+      "label": "SB"
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "light",
+      "x": 2289,
+      "y": 7714
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 3179,
+      "y": 9110
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 2585,
+      "y": 9110
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 1992,
+      "y": 9110
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "socket16",
+      "x": 1398,
+      "y": 9110
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "socket16",
+      "x": 1479,
+      "y": 6318
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "socket16",
+      "x": 625,
+      "y": 6184
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "exhaust",
+      "x": 575,
+      "y": 6184
+    },
+    {
+      "room": "r_din",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 8167,
+      "y": 3778,
+      "label": "SB"
+    },
+    {
+      "room": "r_din",
+      "level": "L0",
+      "kind": "fan",
+      "x": 2326,
+      "y": 4803
+    },
+    {
+      "room": "r_din",
+      "level": "L0",
+      "kind": "light",
+      "x": 1391,
+      "y": 4206
+    },
+    {
+      "room": "r_din",
+      "level": "L0",
+      "kind": "light",
+      "x": 3262,
+      "y": 4206
+    },
+    {
+      "room": "r_din",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 4027,
+      "y": 4803
+    },
+    {
+      "room": "r_din",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 7468,
+      "y": 3778
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 5729,
+      "y": 9115,
+      "label": "SB"
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "fan",
+      "x": 6987,
+      "y": 5003
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "fan",
+      "x": 6987,
+      "y": 7858
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "light",
+      "x": 5592,
+      "y": 4528
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "light",
+      "x": 8382,
+      "y": 4528
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "light",
+      "x": 5592,
+      "y": 6431
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "light",
+      "x": 8382,
+      "y": 6431
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "light",
+      "x": 5592,
+      "y": 8334
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 9607,
+      "y": 4928
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 9607,
+      "y": 5930
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 9607,
+      "y": 6931
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 9607,
+      "y": 7933
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 4367,
+      "y": 4789
+    },
+    {
+      "room": "r_liv",
+      "level": "L0",
+      "kind": "socket16",
+      "x": 7468,
+      "y": 3746
+    },
+    {
+      "room": "r_tmp",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 7085,
+      "y": 9110,
+      "label": "SB"
+    },
+    {
+      "room": "r_tmp",
+      "level": "L0",
+      "kind": "light",
+      "x": 11137,
+      "y": 8226
+    },
+    {
+      "room": "r_tmp",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 10246,
+      "y": 9110
+    },
+    {
+      "room": "r_sto",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 7085,
+      "y": 9110,
+      "label": "SB"
+    },
+    {
+      "room": "r_sto",
+      "level": "L0",
+      "kind": "light",
+      "x": 13110,
+      "y": 8226
+    },
+    {
+      "room": "r_sto",
+      "level": "L0",
+      "kind": "socket6",
+      "x": 10930,
+      "y": 9110
+    },
+    {
+      "room": "r_pk",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 11887,
+      "y": 404,
+      "label": "SB"
+    },
+    {
+      "room": "r_pk",
+      "level": "L0",
+      "kind": "light",
+      "x": 11887,
+      "y": 3593
+    },
+    {
+      "room": "r_pk",
+      "level": "L0",
+      "kind": "socket16",
+      "x": 13663,
+      "y": 3593
+    },
+    {
+      "room": "r_por",
+      "level": "L0",
+      "kind": "switchboard",
+      "x": 8167,
+      "y": 3183,
+      "label": "SB"
+    },
+    {
+      "room": "r_por",
+      "level": "L0",
+      "kind": "light",
+      "x": 6852,
+      "y": 2544
+    },
+    {
+      "room": "r_por",
+      "level": "L0",
+      "kind": "bell",
+      "x": 6852,
+      "y": 2544,
+      "label": "bell+lamp"
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "wc",
+      "x": 2326,
+      "y": 9985,
+      "label": "WC"
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "tap",
+      "x": 2326,
+      "y": 10539,
+      "label": "basin"
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "shower",
+      "x": 2326,
+      "y": 11094,
+      "label": "shower"
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "geyser",
+      "x": 2326,
+      "y": 11644,
+      "label": "geyser 15A"
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "wc",
+      "x": 13458,
+      "y": 9985,
+      "label": "WC"
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "tap",
+      "x": 13458,
+      "y": 10539,
+      "label": "basin"
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "shower",
+      "x": 13458,
+      "y": 11094,
+      "label": "shower"
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "geyser",
+      "x": 13458,
+      "y": 11644,
+      "label": "geyser 15A"
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "tap",
+      "x": 1677,
+      "y": 6408,
+      "label": "sink"
+    },
+    {
+      "room": "r_kit",
+      "level": "L0",
+      "kind": "ro",
+      "x": 2900,
+      "y": 6408,
+      "label": "RO"
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "stack",
+      "x": 2446,
+      "y": 9535,
+      "label": "S1 stack"
+    },
+    {
+      "room": "r_ba1",
+      "level": "L0",
+      "kind": "chamber",
+      "x": -745,
+      "y": 10539,
+      "label": "IC"
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "stack",
+      "x": 13578,
+      "y": 9535,
+      "label": "S2 stack"
+    },
+    {
+      "room": "r_ba2",
+      "level": "L0",
+      "kind": "chamber",
+      "x": 14918,
+      "y": 10539,
+      "label": "IC"
+    },
+    {
+      "room": null,
+      "level": "L0",
+      "kind": "tank",
+      "x": 7892,
+      "y": 10540,
+      "label": "Overhead tank 500 L",
+      "litres": 500,
+      "roof": true
+    },
+    {
+      "room": null,
+      "level": "L0",
+      "kind": "sump",
+      "x": 2326,
+      "y": 2108,
+      "label": "Sump 750 L",
+      "litres": 750
+    },
+    {
+      "room": "r_din",
+      "level": "L0",
+      "kind": "db",
+      "x": 8387,
+      "y": 3778,
+      "label": "DB"
+    }
+  ],
+  "runs": [
+    {
+      "kind": "pipe",
+      "from": [
+        4408,
+        9630
+      ],
+      "to": [
+        6208,
+        14192
+      ],
+      "label": "Cu pipe + drain, 6.4 m",
+      "level": "L0"
+    },
+    {
+      "kind": "pipe",
+      "from": [
+        7040,
+        13342
+      ],
+      "to": [
+        7040,
+        14192
+      ],
+      "label": "Cu pipe + drain, 0.9 m",
+      "level": "L0"
+    },
+    {
+      "kind": "drain",
+      "from": [
+        2446,
+        9535
+      ],
+      "to": [
+        -745,
+        10539
+      ],
+      "label": "S1 to chamber",
+      "level": "L0"
+    },
+    {
+      "kind": "drain",
+      "from": [
+        13578,
+        9535
+      ],
+      "to": [
+        14918,
+        10539
+      ],
+      "label": "S2 to chamber",
+      "level": "L0"
+    },
+    {
+      "kind": "drain",
+      "from": [
+        2326,
+        9985
+      ],
+      "to": [
+        2446,
+        9535
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "drain",
+      "from": [
+        2326,
+        10539
+      ],
+      "to": [
+        2446,
+        9535
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "drain",
+      "from": [
+        2326,
+        11094
+      ],
+      "to": [
+        2446,
+        9535
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "drain",
+      "from": [
+        13458,
+        9985
+      ],
+      "to": [
+        13578,
+        9535
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "drain",
+      "from": [
+        13458,
+        10539
+      ],
+      "to": [
+        13578,
+        9535
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "drain",
+      "from": [
+        13458,
+        11094
+      ],
+      "to": [
+        13578,
+        9535
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        1485,
+        3778
+      ],
+      "to": [
+        1485,
+        11968
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        5729,
+        3778
+      ],
+      "to": [
+        5729,
+        9600
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        5729,
+        3778
+      ],
+      "to": [
+        5729,
+        9600
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        7085,
+        3778
+      ],
+      "to": [
+        7085,
+        9600
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        12712,
+        3778
+      ],
+      "to": [
+        12712,
+        11968
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        7085,
+        3778
+      ],
+      "to": [
+        7085,
+        9600
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        5729,
+        3778
+      ],
+      "to": [
+        5729,
+        9110
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        8167,
+        3778
+      ],
+      "to": [
+        8167,
+        3778
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        5729,
+        3778
+      ],
+      "to": [
+        5729,
+        9115
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        7085,
+        3778
+      ],
+      "to": [
+        7085,
+        9110
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        7085,
+        3778
+      ],
+      "to": [
+        7085,
+        9110
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        11887,
+        3778
+      ],
+      "to": [
+        11887,
+        404
+      ],
+      "level": "L0",
+      "label": ""
+    },
+    {
+      "kind": "wire",
+      "from": [
+        8387,
+        3778
+      ],
+      "mid": [
+        8167,
+        3778
+      ],
+      "to": [
+        8167,
+        3183
+      ],
+      "level": "L0",
+      "label": ""
+    }
+  ],
+  "rooms": [
+    {
+      "room": "r_dr1",
+      "name": "Dressing Room",
+      "type": "utility",
+      "area": 3.7,
+      "lights": 1,
+      "fans": 0,
+      "sockets6": 2,
+      "sockets16": 0,
+      "ac": null,
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    },
+    {
+      "room": "r_ba1",
+      "name": "Attached Bath",
+      "type": "bath",
+      "area": 4.7,
+      "lights": 1,
+      "fans": 0,
+      "sockets6": 1,
+      "sockets16": 0,
+      "ac": null,
+      "cooler": false,
+      "exhaust": true,
+      "geyser": true,
+      "fixtures": [
+        "WC",
+        "basin",
+        "shower"
+      ],
+      "wetWall": "w_b1e"
+    },
+    {
+      "room": "r_b1",
+      "name": "Bedroom 1",
+      "type": "bedroom",
+      "area": 17.4,
+      "lights": 3,
+      "fans": 1,
+      "sockets6": 4,
+      "sockets16": 0,
+      "ac": {
+        "tr": 2,
+        "exposure": 1.2,
+        "wall": "w_top",
+        "zone": "N",
+        "pipeM": 6.4
+      },
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    },
+    {
+      "room": "r_b2",
+      "name": "Bedroom 2",
+      "type": "bedroom",
+      "area": 17.7,
+      "lights": 3,
+      "fans": 1,
+      "sockets6": 4,
+      "sockets16": 0,
+      "ac": {
+        "tr": 2.5,
+        "exposure": 1.2,
+        "wall": "w_top",
+        "zone": "N",
+        "pipeM": 0.9
+      },
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    },
+    {
+      "room": "r_dr2",
+      "name": "Dressing Room 2",
+      "type": "utility",
+      "area": 3.8,
+      "lights": 1,
+      "fans": 0,
+      "sockets6": 2,
+      "sockets16": 0,
+      "ac": null,
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    },
+    {
+      "room": "r_ba2",
+      "name": "Attached Bath 2",
+      "type": "bath",
+      "area": 4.8,
+      "lights": 1,
+      "fans": 0,
+      "sockets6": 1,
+      "sockets16": 0,
+      "ac": null,
+      "cooler": false,
+      "exhaust": true,
+      "geyser": true,
+      "fixtures": [
+        "WC",
+        "basin",
+        "shower"
+      ],
+      "wetWall": "w_right"
+    },
+    {
+      "room": "r_kit",
+      "name": "Kitchen",
+      "type": "kitchen",
+      "area": 11.5,
+      "lights": 1,
+      "fans": 0,
+      "sockets6": 3,
+      "sockets16": 3,
+      "ac": null,
+      "cooler": false,
+      "exhaust": true,
+      "geyser": false,
+      "fixtures": [
+        "sink",
+        "RO"
+      ],
+      "wetWall": "w_kits"
+    },
+    {
+      "room": "r_din",
+      "name": "Dining",
+      "type": "dining",
+      "area": 8.9,
+      "lights": 2,
+      "fans": 1,
+      "sockets6": 2,
+      "sockets16": 0,
+      "ac": null,
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    },
+    {
+      "room": "r_liv",
+      "name": "Living Room",
+      "type": "living",
+      "area": 31.6,
+      "lights": 5,
+      "fans": 2,
+      "sockets6": 5,
+      "sockets16": 1,
+      "ac": null,
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    },
+    {
+      "room": "r_tmp",
+      "name": "Temple",
+      "type": "puja",
+      "area": 5.1,
+      "lights": 1,
+      "fans": 0,
+      "sockets6": 1,
+      "sockets16": 0,
+      "ac": null,
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    },
+    {
+      "room": "r_sto",
+      "name": "Unlabelled room",
+      "type": "store",
+      "area": 2.6,
+      "lights": 1,
+      "fans": 0,
+      "sockets6": 1,
+      "sockets16": 0,
+      "ac": null,
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    },
+    {
+      "room": "r_pk",
+      "name": "Parking",
+      "type": "parking",
+      "area": 26.1,
+      "lights": 1,
+      "fans": 0,
+      "sockets6": 0,
+      "sockets16": 1,
+      "ac": null,
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    },
+    {
+      "room": "r_por",
+      "name": "Porch / Verandah",
+      "type": "porch",
+      "area": 9.5,
+      "lights": 1,
+      "fans": 0,
+      "sockets6": 0,
+      "sockets16": 0,
+      "ac": null,
+      "cooler": false,
+      "exhaust": false,
+      "geyser": false,
+      "fixtures": []
+    }
+  ],
+  "stacks": [
+    {
+      "id": "S1",
+      "level": "L0",
+      "rooms": [
+        "r_ba1"
+      ]
+    },
+    {
+      "id": "S2",
+      "level": "L0",
+      "rooms": [
+        "r_ba2"
+      ]
+    }
+  ],
+  "circuits": [
+    {
+      "name": "Lights + fans Ground Floor 1",
+      "mcb": 10,
+      "wire": "1.5 mm²",
+      "load": 253
+    },
+    {
+      "name": "Lights + fans Ground Floor 2",
+      "mcb": 10,
+      "wire": "1.5 mm²",
+      "load": 253
+    },
+    {
+      "name": "Lights + fans Ground Floor 3",
+      "mcb": 10,
+      "wire": "1.5 mm²",
+      "load": 253
+    },
+    {
+      "name": "6 A sockets Ground Floor 1",
+      "mcb": 16,
+      "wire": "2.5 mm²",
+      "load": 650
+    },
+    {
+      "name": "6 A sockets Ground Floor 2",
+      "mcb": 16,
+      "wire": "2.5 mm²",
+      "load": 650
+    },
+    {
+      "name": "6 A sockets Ground Floor 3",
+      "mcb": 16,
+      "wire": "2.5 mm²",
+      "load": 650
+    },
+    {
+      "name": "6 A sockets Ground Floor 4",
+      "mcb": 16,
+      "wire": "2.5 mm²",
+      "load": 650
+    },
+    {
+      "name": "Attached Bath geyser",
+      "mcb": 16,
+      "wire": "2.5 mm²",
+      "load": 2000
+    },
+    {
+      "name": "Bedroom 1 AC 2 TR",
+      "mcb": 20,
+      "wire": "4 mm²",
+      "load": 2600
+    },
+    {
+      "name": "Bedroom 2 AC 2.5 TR",
+      "mcb": 20,
+      "wire": "4 mm²",
+      "load": 3250
+    },
+    {
+      "name": "Attached Bath 2 geyser",
+      "mcb": 16,
+      "wire": "2.5 mm²",
+      "load": 2000
+    },
+    {
+      "name": "Kitchen power (16 A)",
+      "mcb": 20,
+      "wire": "4 mm²",
+      "load": 1800
+    },
+    {
+      "name": "Living Room 16 A point",
+      "mcb": 16,
+      "wire": "2.5 mm²",
+      "load": 500
+    },
+    {
+      "name": "Parking 16 A point",
+      "mcb": 16,
+      "wire": "2.5 mm²",
+      "load": 500
+    }
+  ],
+  "notes": [
+    "Bedroom 1: AC pipe run is 6.4 m (limit about 6 m for a standard split). Move the unit nearer an outside wall.",
+    "Single storey: a tank on the slab gives only about 2 m of head. Raise it on a 1.2 m stand, or fit a 0.5 hp booster for the showers, or the water will trickle.",
+    "Vastu: overhead tank is best in SW or W of the plot; here it falls in N. Move it toward SW if you can.",
+    "Concept layout. A licensed electrician and plumber must size cables, pipes and protection and follow local code before any work starts."
+  ],
+  "tips": [
+    "Distribution board in Dining, nearest the entrance and meter, so the incoming cable stays short.",
+    "14 circuits on an RCCB (30 mA) + MCBs: lights/fans, sockets, each AC and the geyser separate, so one fault never blacks out the house.",
+    "All AC outdoor units face N: one shared service ledge, shortest pipes.",
+    "2 soil stacks serve 2 wet rooms; nearby baths share a stack to save pipe.",
+    "Rooms under the roof slab or with west windows are sized up 10-20 %. Insulate the roof (china mosaic, XPS or a cool coat) to drop a size."
+  ],
+  "water": {
+    "occupants": 4,
+    "litresPerDay": 540,
+    "overheadTank": 500,
+    "sump": 750,
+    "tankZone": "N",
+    "tankAt": [
+      7892,
+      10540
+    ]
+  },
+  "electrical": {
+    "connectedW": 16009,
+    "maxDemandKw": 9.6,
+    "sanctionKw": 10,
+    "phase": 3,
+    "cableM": 110,
+    "db": [
+      8387,
+      3778
+    ]
+  },
+  "totals": {
+    "lights": 22,
+    "fans": 5,
+    "ac": 2,
+    "coolers": 0,
+    "sockets6": 26,
+    "sockets16": 7,
+    "geysers": 2,
+    "exhausts": 3,
+    "taps": 6,
+    "wcs": 2
+  },
+  "assumptions": [
+    "1 TR per ~110 sq ft, +20 % under a roof slab, +10 % with a west window",
+    "135 litres per person per day; tank = half a day, sump = one day",
+    "Diversity 0.6 on connected load"
+  ]
+}

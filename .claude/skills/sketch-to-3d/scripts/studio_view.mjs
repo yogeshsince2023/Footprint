@@ -1,5 +1,5 @@
 // Embedded in the viewer alongside the same validation and SVG code used by Node.
-export function editor({ model, options, report, draw, refresh, $, blocked }) {
+export function editor({ model, options, report, services = null, draw, refresh, $, blocked }) {
   const originals = structuredClone(options),
     history = options.map(() => []);
   let current = -1,
@@ -27,7 +27,7 @@ export function editor({ model, options, report, draw, refresh, $, blocked }) {
     if (i < 0) return;
     const option = options[i];
     const items = checkLayout(model, option.layout);
-    const plans = planSvgs(model, items, { vastu: report });
+    const plans = planSvgs(model, items, { vastu: report, services });
     draw(components(items), plans, items);
     populate();
     message(option.notes.join(" ") || "Select a piece to adjust its position.");
@@ -90,7 +90,7 @@ export function editor({ model, options, report, draw, refresh, $, blocked }) {
       "application/json",
     );
   $("savePlan").onclick = () => {
-    const plans = planSvgs(model, checkLayout(model, options[current].layout), { vastu: report });
+    const plans = planSvgs(model, checkLayout(model, options[current].layout), { vastu: report, services });
     const level = Number($("planTabs").querySelector(".on")?.dataset.k ?? 0);
     save(
       "plan-" + (current + 1) + "-floor-" + (level + 1) + ".svg",

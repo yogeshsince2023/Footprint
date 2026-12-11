@@ -47,3 +47,5 @@ body.panel #stage{right:0}#plan{width:46vw}body.planning #stage{left:46vw}
 @media(max-width:360px){#bar>button,#more summary{padding:9px 5px;font-size:12px}}
 
 body.recording canvas{width:100%!important;height:100%!important;object-fit:contain}
+
+#plan svg .svc{display:none}#plan.svcOn svg .svc{display:inline}
