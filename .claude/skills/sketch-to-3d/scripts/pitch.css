@@ -4,6 +4,56 @@
   --header: 68px;
   --story: clamp(320px, 29vw, 440px);
 }
+@media (max-width: 620px) {
+  #mast #projectName {
+    display: none;
+  }
+  #mast #workspace,
+  #mast #systems,
+  #mast #feedback {
+    padding: 7px;
+    font-size: 12px;
+  }
+  body #mast {
+    gap: 5px;
+    padding: 0 7px;
+  }
+}
+@media (max-width: 385px) {
+  #mast #wordmark {
+    font-size: 0;
+    gap: 0;
+  }
+}
+#meeting {
+  display: contents;
+}
+#meeting[hidden] {
+  display: none;
+}
+#workspace {
+  margin-left: auto;
+}
+#sketchIssues {
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+#sketchIssues summary {
+  cursor: pointer;
+  color: #20493d;
+  font-weight: 600;
+}
+#sketchIssues ul {
+  padding-left: 18px;
+  max-height: 170px;
+  overflow: auto;
+}
+#handoffHelp {
+  font-size: 12px;
+}
+#drawing .svc {
+  display: none;
+}
 #bar,
 #side,
 #svcChips,
@@ -42,7 +92,7 @@ body.panel #stage {
   color: #53645b;
 }
 #feedback {
-  margin-left: auto;
+  margin-left: 0;
 }
 #feedback,
 #movie,

@@ -5,7 +5,7 @@ argument-hint: <image path> [known dimension, e.g. "overall width 40 ft"]
 
 Use the sketch-to-3d skill on this input: $ARGUMENTS
 
-Do only stage 1, reading. Look at the image carefully (zoom into labels and small marks). If I gave no image path, ask for one. If my request is vague, rewrite it with the brief template from the skill first and show the short brief.
+Do only stage 1, reading. Look at the image carefully (zoom into labels and small marks). Use a visible attachment directly. Ask for an accessible PNG or JPEG only if required for processing and unavailable. If my request is vague, rewrite it with the brief template from the skill first and show the short brief.
 
 Then list:
 - lot size and house size if shown, and the units used;

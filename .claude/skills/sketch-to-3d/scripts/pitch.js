@@ -189,6 +189,46 @@ function mountPresentation() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 20000);
   };
+  const initialLayouts = CFG.options.map((o) => JSON.stringify(o.layout));
+  const changedLayouts = () =>
+    CFG.options.flatMap((o, i) =>
+      JSON.stringify(o.layout) === initialLayouts[i]
+        ? []
+        : [{ option: i + 1, layout: o.layout }],
+    );
+  const review = CFG.sketchReview;
+  const issues = review?.issues ?? [];
+  $("sketchIssues").hidden = !issues.length;
+  $("sketchIssues").querySelector("summary").textContent =
+    "Sketch checks · " + issues.length + " to review";
+  for (const issue of issues) {
+    const li = document.createElement("li");
+    li.textContent = issue.message;
+    $("sketchIssues").querySelector("ul").append(li);
+  }
+  $("handoff").hidden = $("handoffHelp").hidden = !review;
+  $("handoff").onclick = () => {
+    const payload = {
+      revision: review.revision,
+      preferred: favorite < 0 ? null : favorite + 1,
+      notes: [],
+      edits: changedLayouts(),
+    };
+    for (const [key, text] of notes) {
+      if (!text.trim()) continue;
+      const [index, room] = JSON.parse(key);
+      payload.notes.push({ room, option: index + 1, text: text.trim() });
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      }),
+    );
+    a.download = "Footprint-changes.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  };
   $("enlarge").hidden = !document.fullscreenEnabled;
   $("enlarge").onclick = async () => {
     try {
@@ -226,6 +266,54 @@ function mountPresentation() {
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && xf) finish();
   });
+  const back = document.createElement("button");
+  back.id = "returnMeeting";
+  back.textContent = "Present";
+  $("bar").prepend(back);
+  const meetingStyle = $("meetingStyle").sheet;
+  function editProject(services) {
+    $("meeting").hidden = true;
+    meetingStyle.disabled = true;
+    document.body.classList.add("editingProject");
+    if (mode === "plot") view("model");
+    planLevel = floor;
+    if (services) $("svcbtn").click();
+    else {
+      panel(true);
+      if (conIdx >= 0) $("edit").open = true;
+    }
+    resizeView();
+  }
+  $("systems").hidden = !SV;
+  $("systems").onclick = () => editProject(true);
+  $("workspace").onclick = () => editProject(false);
+  back.onclick = () => {
+    const room = selectedRoom?.id;
+    $("fit").click();
+    if (SV && $("svc").style.display === "block") $("svcbtn").click();
+    if ($("plan").style.display === "block") $("plan2d").click();
+    $("more").open = false;
+    floor = planLevel;
+    panel(false);
+    document.body.classList.remove("editingProject");
+    meetingStyle.disabled = false;
+    $("meeting").hidden = false;
+    view("model");
+    choose(Math.max(0, conIdx));
+    const gallery = $("openGallery");
+    if (gallery) {
+      const changed = changedLayouts().length > 0;
+      gallery.textContent = changed ? "Original renders" : "Renders";
+      gallery.title = changed
+        ? "Saved renders predate the layout edits. Return the changes to your agent to regenerate."
+        : "";
+    }
+    resizeView();
+    if (room) {
+      selectRoom(room, false);
+      caption();
+    }
+  };
   panel(false);
   view("model");
   choose(0);

@@ -70,11 +70,16 @@ function setup(args) {
   const b = run(process.execPath, [path.join(target, "scripts", "build_viewer.mjs"), tmpl, out]);
   if (b.status !== 0 || !fs.existsSync(out) || fs.statSync(out).size < 50_000) die(`Self-test failed (build):\n${b.stdout}${b.stderr}`);
   fs.rmSync(out, { force: true });
-  console.log(`\nOK. Skill ready at ${target}\nOpen Claude Code in any folder and share a sketch, or type /sketch-to-3d.`);
+  console.log(`\nOK. Skill ready at ${target}\nOpen the project in your image-capable agent and attach the sketch. Ask it to use Footprint.`);
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === "setup") setup(rest);
+else if (cmd === "review") {
+  const {review} = await import("./review.mjs");
+  try { console.log(JSON.stringify(review(rest),null,2)); }
+  catch(error) { die(error.message); }
+}
 else if (cmd === "export" || cmd === "render") {
   const args = cmd === "export"
     ? ["run","--script",path.join(here,"scripts","drawings.py")]
@@ -96,4 +101,4 @@ else if (cmd === "check" || cmd === "build") {
     r = run(p, [script, ...rest], { stdio: "inherit" });
   } else r = run(process.execPath, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
-} else die("usage: node sf.mjs export <presentation> <new-folder> [--option 1] [--images render-folder] | render <glb> <new-folder> --lat N --north N [--interior interior-1.json] | setup [--dest DIR] [--here] | present <model.json> <image> <new-folder> <brief.json> | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);
+} else die("usage: node sf.mjs review <model> <image> <brief> [feedback] | export <presentation> <new-folder> [--option 1] [--images render-folder] | render <glb> <new-folder> --lat N --north N [--interior interior-1.json] | setup [--dest DIR] [--here] | present <model.json> <image> <new-folder> <brief.json> | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);

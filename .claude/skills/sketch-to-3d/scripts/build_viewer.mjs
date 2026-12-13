@@ -129,7 +129,7 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <script type="module">
 ${fs.readFileSync(new URL("./vendor/browser.js",import.meta.url),"utf8").replaceAll(/<\/script/gi,"<\\/script")}
 const { OrbitControls, GLTFLoader } = THREE;
-const CFG = ${JSON.stringify({ model, options, exposure, assumptions, reviewPoints: has("pitch") ? brief.reviewPoints : undefined, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, exterior: cfg.exterior, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
+const CFG = ${JSON.stringify({ model, options, exposure, assumptions, sketchReview: has("review-json") ? JSON.parse(fs.readFileSync(opt("review-json"),"utf8")) : undefined, reviewPoints: has("pitch") ? brief.reviewPoints : undefined, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, exterior: cfg.exterior, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
 const GLB = "${cfg.glb}";
 const $ = (id) => document.getElementById(id);
 
@@ -699,8 +699,9 @@ renderer.setAnimationLoop((now) => {
 
 if (has("pitch")) {
   const asset=(name)=>fs.readFileSync(new URL("./pitch."+name,import.meta.url),"utf8");
-  const pitch=html.replace("</style>",()=>asset("css")+"\n</style>")
-    .replace("<body>",()=>"<body>"+asset("html"))
+  const workspace=fs.readFileSync(new URL("./workspace.css",import.meta.url),"utf8");
+  const pitch=html.replace("</style>",()=>workspace+'</style><style id="meetingStyle">'+asset("css")+'</style>')
+    .replace("<body>",()=>'<body><div id="meeting">'+asset("html")+'</div>' )
     .replace("</script></body>",()=>asset("js")+"\n</script></body>");
   fs.writeFileSync(opt("pitch"),pitch,{flag:"wx"});
 }

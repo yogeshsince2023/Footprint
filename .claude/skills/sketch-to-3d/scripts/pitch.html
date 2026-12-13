@@ -13,6 +13,8 @@
     >Footprint</strong
   >
   <span id="projectName"></span>
+  <button id="workspace">Edit</button>
+  <button id="systems">Services</button>
   <button id="feedback">Review design</button>
 </header>
 <aside id="story">
@@ -53,6 +55,10 @@
   <h2>Design review</h2>
   <p id="reviewTitle"></p>
   <p id="reviewPoints"></p>
+  <details id="sketchIssues">
+    <summary></summary>
+    <ul></ul>
+  </details>
   <label for="reviewRoom">Area</label
   ><select id="reviewRoom"></select>
   <label for="reviewNote">What would you keep or change?</label>
@@ -70,4 +76,9 @@
     before closing.
   </p>
   <button id="downloadReview">Download review</button>
+  <button id="handoff">Save for agent</button>
+  <p id="handoffHelp">
+    Attach the saved JSON to your original sketch chat to request a revision.
+    The file is not sent automatically.
+  </p>
 </dialog>

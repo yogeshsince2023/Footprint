@@ -1,3 +1,4 @@
+import { review } from "./review.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -20,7 +21,7 @@ export function present(args) {
     log.push(r.stdout.trim());
   }
   const file = (n) => path.join(dir, n);
-  run("check", model);
+  const checked = review([model,image,briefPath]);
   if (fs.existsSync(dir)) throw Error("Choose a new folder to preserve prior approvals");
   fs.mkdirSync(dir, { recursive: true });
   const write = (name, data) => fs.writeFileSync(file(name), data, { flag: "wx" });
@@ -29,7 +30,11 @@ export function present(args) {
   const views = [], presentations = [];
   function build(input, folder, variant) {
     const out = (n) => path.join(folder, n);
+    const report = variant ? review([input,image,briefPath]) : checked;
+    log.push(report.checks);
+    fs.writeFileSync(out("review.json"),JSON.stringify(report,null,2),{flag:"wx"});
     const flags = [
+      "--review-json", out("review.json"),
       "--pitch",
       out("pitch.html"),
       "--sketch",
@@ -67,7 +72,6 @@ export function present(args) {
       write("confirmed.json", JSON.stringify(brief.retainedLayout, null, 2));
       flags.push("--furniture-json", file("confirmed.json"));
     }
-    if (variant) run("check", input);
     run("build", input, out("viewer.html"), ...flags);
     presentations.push(path.relative(dir, out("pitch.html")));
     views.push(path.relative(dir, out("viewer.html")));
@@ -91,11 +95,13 @@ export function present(args) {
   const result = {
     views,
     presentations,
+    review: "review.json",
+    issues: checked.issues,
     localProcessingSeconds: Number(((performance.now() - start) / 1000).toFixed(2)),
     localApiCalls: 0,
     estimatedModelUSD: estimate,
     usage: cost ?? null,
-    excludes: "Claude conversation time, subscriptions, power, browser video and optional Blender",
+    excludes: "Host agent conversation time, subscriptions, power, browser video and optional Blender",
   };
   write("run.json", JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));

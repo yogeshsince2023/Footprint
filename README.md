@@ -1,5 +1,16 @@
 # Footprint
 
+## Start in the chat where you attach the sketch
+
+Open the repository root as your workspace, or extract the portable skill package into a fresh project. Keep both hidden directories together. Claude Code uses `.claude/skills/sketch-to-3d`. Codex and Antigravity can discover `.agents/skills/footprint`, which points to the same implementation. VS Code needs a skill-capable agent such as Copilot Chat in agent mode. Select a host with image access and permission to run workspace commands.
+
+Attach the plan in that chat and ask “Use Footprint to read this sketch. Check the dimensions and door access with me before building the design.” If the skill is not discovered, ask the same host to read `.claude/skills/sketch-to-3d/SKILL.md` directly. Give it the local image path if the attachment cannot be saved. The host handles vision and questions. The local scripts make no separate AI calls. Your host's own data policy still applies.
+
+1. The agent separates written dimensions from guesses and flags unresolved details. For local setup use `node .claude/skills/sketch-to-3d/scripts/sf.mjs setup --here`. This leaves other apps’ settings alone.
+2. Run `node .claude/skills/sketch-to-3d/scripts/sf.mjs review model.json sketch.png brief.json` to compare the model to recorded counts and wall measurements. The checker cannot independently interpret the image. [Review instructions](.claude/skills/sketch-to-3d/commands/plan-review.md) describe the optional sketchCheck fields.
+3. Open the generated pitch.html, or present.html with rendered stills. **Services** opens the plan and model with wiring, cooling, water and drains. **Edit** opens the furniture tools. **Present** returns to the same meeting.
+4. In **Review design**, choose **Save for agent** before closing. Attach Footprint-changes.json to the original chat and request a revision. The agent can append the file to the review command to check revision identity, notes and edited layouts. The file contains no automatic chat connection. Only load trusted projects and review client requests before applying edits.
+
 **Turn a floor-plan sketch into a dimension-correct 3D house, room-by-room interior designs, a Vastu review and a walkthrough video. Inside Claude Code. No web app, no API key, no server.**
 
 You give Claude Code a picture of a plan (hand drawing, photo of paper, builder brochure). Claude reads it, asks only what is missing, and writes one HTML file you can open in any browser, share, or send to a client.
