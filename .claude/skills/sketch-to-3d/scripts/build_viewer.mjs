@@ -129,7 +129,7 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <script type="module">
 ${fs.readFileSync(new URL("./vendor/browser.js",import.meta.url),"utf8").replaceAll(/<\/script/gi,"<\\/script")}
 const { OrbitControls, GLTFLoader } = THREE;
-const CFG = ${JSON.stringify({ model, options, exposure, assumptions, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, exterior: cfg.exterior, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
+const CFG = ${JSON.stringify({ model, options, exposure, assumptions, reviewPoints: has("pitch") ? brief.reviewPoints : undefined, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, exterior: cfg.exterior, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
 const GLB = "${cfg.glb}";
 const $ = (id) => document.getElementById(id);
 
@@ -337,8 +337,11 @@ if (EX) {
   }
   for (const s of EX.canopies) {
     const w = (s.x1 - s.x0) / 1000, d = (s.y1 - s.y0) / 1000, cx = (s.x0 + s.x1) / 2000, cz = -(s.y0 + s.y1) / 2000;
-    bx(w, s.t / 1000, d, s.floor ? E.conc : E.plaster, cx, s.y / 1000 + (s.floor ? -s.t / 2000 : s.t / 2000), cz);
-    if (!s.floor) bx(w + 0.04, 0.12, d + 0.04, E.trim, cx, s.y / 1000 + s.t / 1000 + 0.04, cz);
+    const cover = bx(w, s.t / 1000, d, s.floor ? E.conc : E.plaster, cx, s.y / 1000 + (s.floor ? -s.t / 2000 : s.t / 2000), cz);
+    if (!s.floor) {
+      const trim = bx(w + 0.04, 0.12, d + 0.04, E.trim, cx, s.y / 1000 + s.t / 1000 + 0.04, cz);
+      if ($("mast")) cutters.push(cover, trim);
+    }
   }
   for (const s of EX.steps) { const [x, z] = P(s.cx, s.cy); bx(s.w / 1000, s.h / 1000, s.d / 1000, E.conc, x, s.h / 2000, z, s.ang); }
   for (const r of EX.ramps) {
@@ -679,6 +682,13 @@ renderer.setAnimationLoop((now) => {
 });
 </script></body></html>`;
 
+if (has("pitch")) {
+  const asset=(name)=>fs.readFileSync(new URL("./pitch."+name,import.meta.url),"utf8");
+  const pitch=html.replace("</style>",()=>asset("css")+"\n</style>")
+    .replace("<body>",()=>"<body>"+asset("html"))
+    .replace("</script></body>",()=>asset("js")+"\n</script></body>");
+  fs.writeFileSync(opt("pitch"),pitch,{flag:"wx"});
+}
 fs.writeFileSync(output, html);
 console.log(`wrote ${output} (${(html.length / 1e6).toFixed(2)} MB, lat ${cfg.lat}, north ${cfg.north}°)`);
 console.log(`concepts: ${design.concepts.map((c) => c.name).join(", ")}; 2D plans: ${plans.length}${vastu ? "; vastu: on" : ""}${sketch ? "; sketch embedded" : ""}`);
