@@ -1,5 +1,6 @@
 """Run in a dedicated bpy subprocess so an open Blender document is never modified."""
 
+import hashlib
 import math
 import sys
 from pathlib import Path
@@ -26,6 +27,9 @@ def main():
         from interiors import furnish
 
         cameras = furnish(interior)
+        (out / "interior.sha256").write_text(
+            hashlib.sha256(Path(interior).read_bytes()).hexdigest(), encoding="ascii"
+        )
     if int(exchange):
         bpy.ops.export_scene.fbx(filepath=str(out / "house.fbx"), bake_anim=False)
         bpy.ops.wm.usd_export(filepath=str(out / "house.usdc"), export_animation=False)
@@ -41,7 +45,9 @@ def main():
     n = math.cos(p) * math.sin(d) - math.sin(p) * math.cos(d) * math.cos(h)
     e = -math.cos(d) * math.sin(h)
     up = math.sin(p) * math.sin(d) + math.cos(p) * math.cos(d) * math.cos(h)
-    ray = Vector((math.sin(a) * n + math.cos(a) * e, math.cos(a) * n - math.sin(a) * e, up))
+    ray = Vector(
+        (math.sin(a) * n + math.cos(a) * e, math.cos(a) * n - math.sin(a) * e, up)
+    )
     bpy.ops.object.light_add(type="SUN")
     sun = bpy.context.object
     sun.rotation_euler = (-ray).to_track_quat("-Z", "Y").to_euler()
@@ -64,13 +70,36 @@ def main():
     pivot.driver_add("rotation_euler", 2).driver.expression = "(frame-1)*2*pi/240"
     scene.frame_set(1)
     scene.render.engine = "CYCLES"
+    if "--gpu" in sys.argv[10:]:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        try:
+            prefs.compute_device_type = "OPTIX"
+        except (ValueError, TypeError) as exc:
+            raise RuntimeError(
+                "OptiX unavailable. Omit --gpu to render on CPU."
+            ) from exc
+        prefs.refresh_devices()
+        for device in prefs.devices:
+            device.use = device.type == "OPTIX"
+        if any(d.use for d in prefs.devices):
+            scene.cycles.device = "GPU"
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
     scene.cycles.samples = int(samples)
     scene.cycles.use_denoising = True
     scene.render.resolution_x, scene.render.resolution_y = 1120, 700
-    scene.render.resolution_percentage = 100
+    scene.render.resolution_percentage = 150 if "--large" in sys.argv[10:] else 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = str(out / "view.png")
     bpy.ops.render.render(write_still=True)
+    import json
+
+    (out / "views.json").write_text(
+        json.dumps(
+            {f"room-{i}.png": c.name for i, c in enumerate(cameras, 1)}, indent=2
+        ),
+        encoding="utf8",
+    )
     for i, room_camera in enumerate(cameras, 1):
         scene.camera = room_camera
         scene.render.filepath = str(out / f"room-{i}.png")

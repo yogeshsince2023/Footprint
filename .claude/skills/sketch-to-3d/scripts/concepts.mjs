@@ -34,6 +34,33 @@ const ACCENT_ROOMS = new Set(["living", "bedroom", "dining"]);
 const MAIN = { living: "sofa", bedroom: "bed", dining: "table" };
 const bboxOf = (poly) => ({ x0: Math.min(...poly.map((p) => p[0])), x1: Math.max(...poly.map((p) => p[0])), y0: Math.min(...poly.map((p) => p[1])), y1: Math.max(...poly.map((p) => p[1])) });
 
+// Restrict the finish to a solid run of wall. Never cover a door or window.
+function solidRun(model,room,b,side,horiz) {
+  const i=horiz?0:1, j=1-i, sign=["N","E"].includes(side)?1:-1;
+  const edge={N:b.y1,S:b.y0,E:b.x1,W:b.x0}[side];
+  const lo=horiz?b.x0:b.y0, hi=horiz?b.x1:b.y1;
+  const runs=[];
+  for(const wall of model.walls){
+    const {start,end,thickness}=wall;
+    if(wall.level!==room.level||start[j]!==end[j])continue;
+    const face=(start[j]-sign*thickness/2)/1000;
+    if(Math.abs(face-edge)>.06)continue;
+    const dir=Math.sign(end[i]-start[i]),length=Math.abs(end[i]-start[i]);
+    const cuts=model.openings.filter(o=>o.wall===wall.id).map(o=>{
+      const a=o.offsetMode==="ratio"?o.offset*length:o.offset;
+      return [a,a+o.width];
+    }).sort((a,b)=>a[0]-b[0]);
+    let cursor=0;
+    for(const [a,z] of [...cuts,[length,length]]){
+      const p=(start[i]+dir*cursor)/1000,q=(start[i]+dir*a)/1000;
+      const left=Math.max(lo,Math.min(p,q))+.04,right=Math.min(hi,Math.max(p,q))-.04;
+      if(right-left>=1.4)runs.push({mid:(left+right)/2,w:Math.min(right-left,(hi-lo)*.6),face:sign*Math.min(face*sign,edge*sign)});
+      cursor=Math.max(z,cursor);
+    }
+  }
+  return runs.sort((a,b)=>b.w-a.w)[0];
+}
+
 export function planConcepts(model, furniture = []) {
   const lvl = new Map(model.levels.map((l) => [l.id, l]));
   const rooms = model.rooms.map((r) => {
@@ -51,10 +78,16 @@ export function planConcepts(model, furniture = []) {
       if (ACCENT_ROOMS.has(r.type) && main && r.type !== "dining") {
         const cx = (main.x0 + main.x1) / 2, cy = -(main.z0 + main.z1) / 2; // plan metres
         const d = { W: cx - b.x0, E: b.x1 - cx, S: cy - b.y0, N: b.y1 - cy }, side = Object.keys(d).sort((p, q) => d[p] - d[q])[0];
-        const horiz = side === "S" || side === "N", len = horiz ? b.x1 - b.x0 : b.y1 - b.y0, w = len * 0.6, mid = horiz ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2, t = 0.03;
-        const rect = side === "S" ? { x0: mid - w / 2, x1: mid + w / 2, y0: b.y0, y1: b.y0 + t } : side === "N" ? { x0: mid - w / 2, x1: mid + w / 2, y0: b.y1 - t, y1: b.y1 }
-          : side === "W" ? { x0: b.x0, x1: b.x0 + t, y0: mid - w / 2, y1: mid + w / 2 } : { x0: b.x1 - t, x1: b.x1, y0: mid - w / 2, y1: mid + w / 2 };
-        accent = { x0: rect.x0, x1: rect.x1, z0: -rect.y1, z1: -rect.y0, y0: r.y, h: Math.min(r.ceil, 2.7), color: hex(c.accent), side };
+        const horiz=side==="N"||side==="S";
+        const run=solidRun(model,r,b,side,horiz);
+        if(run){
+          const {mid,w,face}=run;
+          const inside=face+(["N","E"].includes(side)?-.015:.015);
+          const [a,z]=[Math.min(face,inside),Math.max(face,inside)];
+          accent={x0:horiz?mid-w/2:a,x1:horiz?mid+w/2:z,
+            z0:horiz?-z:-mid-w/2,z1:horiz?-a:-mid+w/2,
+            y0:r.y,h:Math.min(r.ceil,2.7),color:hex(c.accent),side};
+        }
       }
       const text = `${fname}; walls ${c.wall}${accent ? `, ${c.accentName} accent wall behind the ${MAIN[r.type]}` : ""}; ${c.lighting[r.type] ?? c.lighting.other}.`;
       return { room: r.id, name: r.name, type: r.type, floor: { name: fname, color: hex(fcol) }, accent, light, text };

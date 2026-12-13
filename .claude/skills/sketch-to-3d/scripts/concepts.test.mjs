@@ -53,3 +53,13 @@ test("Claude design inputs apply only to requested rooms and keep defaults intac
   assert.throws(()=>personalize(design,[{...option,rooms:{missing:room}}]),/Unknown room/);
   assert.throws(()=>personalize(design,[{...option,rooms:{[id]:{...room,lightColor:"red"}}}]),/color/);
 });
+
+test("a bedroom accent cannot block the villa's north window", () => {
+  const model=load("../../../../examples/villa-3bhk/model.json");
+  const bed={room:"r_b1",kind:"bed",x0:4.1,x1:5.6,z0:-13.51,z1:-11.51};
+  const { concepts }=planConcepts(model,[bed]);
+  for(const c of concepts){
+    const {accent}=c.rooms.find(r=>r.room==="r_b1");
+    assert.ok(!accent || accent.x1<=3.669 || accent.x0>=5.545);
+  }
+});

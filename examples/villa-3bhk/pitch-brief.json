@@ -104,7 +104,7 @@
           "floorColor": "#DCCBB1",
           "accentColor": "#B05F3F",
           "lightColor": "#FFE2BD",
-          "notes": "Long sofa against the north wall faces the entry; keep the centre open for the route to both bedrooms."
+          "notes": "The three-seat sofa faces the media console across a low table."
         },
         "r_din": {
           "floor": "Matching sandstone tile",
@@ -125,7 +125,7 @@
           "floorColor": "#D3B592",
           "accentColor": "#9B7A5A",
           "lightColor": "#FFE6C8",
-          "notes": "Bed headboard on the west wall, wardrobe toward the dressing room side."
+          "notes": "Padded headboard on the north wall with wardrobe space to the east."
         },
         "r_b2": {
           "floor": "Light oak laminate",
@@ -349,7 +349,7 @@
           "floorColor": "#DEDFDA",
           "accentColor": "#6F9A93",
           "lightColor": "#FFFAEE",
-          "notes": "Compact sofa on the east wall leaves a wide walking zone from the entry to the bedroom doors."
+          "notes": "The three-seat sofa faces the media console across a low table."
         },
         "r_din": {
           "floor": "Pearl porcelain",
@@ -370,7 +370,7 @@
           "floorColor": "#DDD0BD",
           "accentColor": "#8FADBA",
           "lightColor": "#FFEED6",
-          "notes": "Bed on the north wall under the window with light-filtering curtains."
+          "notes": "Padded headboard on the north wall with wardrobe space to the east."
         },
         "r_b2": {
           "floor": "Ash laminate",
@@ -594,7 +594,7 @@
           "floorColor": "#E8D8B8",
           "accentColor": "#405977",
           "lightColor": "#FFD6A8",
-          "notes": "Indigo sofa group on the south wall under the large window; keep the entry route clear."
+          "notes": "The three-seat sofa faces the media console across a low table."
         },
         "r_din": {
           "floor": "Ivory vitrified tile",
@@ -615,7 +615,7 @@
           "floorColor": "#C79763",
           "accentColor": "#A57852",
           "lightColor": "#FFDCB4",
-          "notes": "Deep wood headboard wall and closed storage."
+          "notes": "Padded headboard on the north wall with wardrobe space to the east."
         },
         "r_b2": {
           "floor": "Honey oak",

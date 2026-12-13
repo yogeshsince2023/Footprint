@@ -169,6 +169,7 @@ export function components(items) {
         ...f,
         index,
         kind: role,
+        piece: f.kind,
         x0: Math.min(a, c),
         x1: Math.max(a, c),
         z0: Math.min(b, e),
@@ -185,12 +186,17 @@ export function components(items) {
           add(W * a, D * b, W * 0.06, D * 0.06, 0, height, wood, "desk");
     };
     if (f.kind === "bed") {
+      legs(0.08);
+      for (let j = 0; j < 6; j++)
+        add(W*(j+.02)/6,D*.06,W*.16,D*.016,.53,.46,0xbea284,"linen");
       add(0, 0, W, D, 0.08, 0.23, wood, "bed");
       add(0, 0, W, 0.06 * D, 0.31, 0.7, 0x98785d);
-      add(0.02 * W, 0.06 * D, 0.96 * W, 0.93 * D, 0.31, 0.21, 0xf4ede1);
-      for (const x of [0.08, 0.54]) add(x * W, 0.1 * D, 0.38 * W, 0.2 * D, 0.52, 0.105, 0xfffaf2);
+      add(0.02 * W, 0.06 * D, 0.96 * W, 0.93 * D, 0.31, 0.21, 0xf4ede1,"linen");
+      for (const x of [0.08, 0.54]) add(x * W, 0.1 * D, 0.38 * W, 0.2 * D, 0.52, 0.135, 0xfffaf2,"linen");
+      for (let j=0;j<9;j++)
+        add(.015*W,(.796+j*.011)*D,.97*W,.005*D,.625,.003,0x896747,"linen");
       add(0.012 * W, 0.35 * D, 0.976 * W, 0.64 * D, 0.52, 0.07, 0x96a9a1, "sofa");
-      add(0.01 * W, 0.79 * D, 0.98 * W, 0.105 * D, 0.59, 0.035, 0xe4d7be);
+      add(0.01 * W, 0.79 * D, 0.98 * W, 0.105 * D, 0.59, 0.035, 0xe4d7be,"linen");
     } else if (f.kind === "sofa") {
       legs(0.14);
       add(0, 0, W, D, 0.14, 0.19, f.color, "sofa");
@@ -200,6 +206,8 @@ export function components(items) {
         add(u, 0.23 * D, 0.264 * W, 0.76 * D, 0.33, 0.15, f.color, "sofa");
         add(u, 0, 0.264 * W, 0.23 * D, 0.33, 0.53, f.color, "sofa");
       }
+      for(const x of [.102,.70])
+        add(x*W,.245*D,.19*W,.2*D,.48,.34,x<.5?0xe4c593:0xb76643,"linen");
     } else if (f.kind === "wardrobe" || f.kind === "counter") {
       const kitchen = f.kind === "counter",
         H = kitchen ? 0.87 : 2.1;
@@ -210,12 +218,18 @@ export function components(items) {
       }
       if (kitchen) add(0, 0, W, D, H, 0.045, 0x494844);
     } else if (f.kind === "tv") {
-      add(0, 0, W, D, 0, 0.42, wood, "desk");
+      add(0, 0, W, D*.94, 0, 0.42, wood, "desk");
+      for(let j=0;j<24;j++) add(W*j/24,D*.94,W*.033,D*.06,.045,.35,wood,"desk");
       add(0.08 * W, 0.3 * D, 0.84 * W, 0.1 * D, 0.56, 0.68, 0x22282b);
       add(0.45 * W, 0.3 * D, 0.1 * W, 0.1 * D, 0.42, 0.14, 0x313131);
     } else {
       legs(f.h - 0.06);
       add(0, 0, W, D, f.h - 0.06, 0.06, f.kind === "chair" ? f.color : wood, f.kind);
+      if(f.kind==="table" && f.h<.6){
+        add(W*.3,D*.38,W*.34,D*.24,f.h,.032,0xf2e5cb);
+        add(W*.32,D*.4,W*.32,D*.22,f.h+.032,.02,0x434e47);
+      }
+      if(f.kind==="chair") add(W*.04,D*.1,W*.92,D*.86,f.h,.045,0xd7c4a8,"linen");
       if (f.kind === "chair") add(0, 0, W, D * 0.1, f.h, 0.43, f.color, "chair");
     }
   }
