@@ -26,10 +26,12 @@ export function present(args) {
   const write = (name, data) => fs.writeFileSync(file(name), data, { flag: "wx" });
   write("model.json", fs.readFileSync(model));
   write("brief.json", fs.readFileSync(briefPath));
-  const views = [];
+  const views = [], presentations = [];
   function build(input, folder, variant) {
     const out = (n) => path.join(folder, n);
     const flags = [
+      "--pitch",
+      out("pitch.html"),
       "--sketch",
       image,
       "--title",
@@ -67,6 +69,7 @@ export function present(args) {
     }
     if (variant) run("check", input);
     run("build", input, out("viewer.html"), ...flags);
+    presentations.push(path.relative(dir, out("pitch.html")));
     views.push(path.relative(dir, out("viewer.html")));
   }
   build(model, dir, false);
@@ -87,6 +90,7 @@ export function present(args) {
   }
   const result = {
     views,
+    presentations,
     localProcessingSeconds: Number(((performance.now() - start) / 1000).toFixed(2)),
     localApiCalls: 0,
     estimatedModelUSD: estimate,
@@ -95,5 +99,6 @@ export function present(args) {
   };
   write("run.json", JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
+  console.log("Present " + file("pitch.html"));
   console.log("Open " + file("viewer.html"));
 }

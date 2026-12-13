@@ -21,6 +21,8 @@ def render_house(
     exchange: bool = False,
     samples: int = 16,
     interior: str | None = None,
+    gpu: bool = False,
+    large: bool = False,
 ) -> list[str]:
     """Render a GLB with Blender Cycles, save an animated .blend, optionally export FBX and USD.
     Pass filenames relative to the configured directory. North is clockwise from plan up.
@@ -59,6 +61,8 @@ def render_house(
                 str(samples),
                 str(int(exchange)),
                 details,
+                *(["--gpu"] if gpu else []),
+                *(["--large"] if large else []),
             ],
             stdin=subprocess.DEVNULL,
             stdout=log,

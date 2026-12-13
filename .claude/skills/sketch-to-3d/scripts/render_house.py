@@ -18,6 +18,9 @@ async def main():
     parser.add_argument("--north", type=float, required=True)
     parser.add_argument("--hour", type=float, default=10)
     parser.add_argument("--june", action="store_true")
+    parser.add_argument("--samples", type=int, default=16)
+    parser.add_argument("--large", action="store_true")
+    parser.add_argument("--gpu", action="store_true")
     parser.add_argument("--exchange", action="store_true")
     parser.add_argument("--interior", help="Interior JSON filename beside the GLB")
     args = parser.parse_args()
@@ -31,16 +34,19 @@ async def main():
         await session.initialize()
         result = await session.call_tool(
             "render_house",
-            dict(
-                glb=source.name,
-                output_folder=args.output_folder,
-                latitude=args.lat,
-                north=args.north,
-                solar_hour=args.hour,
-                december=not args.june,
-                exchange=args.exchange,
-                interior=args.interior,
-            ),
+            {
+                "glb": source.name,
+                "output_folder": args.output_folder,
+                "latitude": args.lat,
+                "north": args.north,
+                "solar_hour": args.hour,
+                "december": not args.june,
+                "exchange": args.exchange,
+                "samples": args.samples,
+                "gpu": args.gpu,
+                "large": args.large,
+                "interior": args.interior,
+            },
         )
         for block in result.content:
             print(block.text)

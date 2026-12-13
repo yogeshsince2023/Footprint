@@ -75,6 +75,14 @@ function setup(args) {
 
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === "setup") setup(rest);
+else if (cmd === "export" || cmd === "render") {
+  const args = cmd === "export"
+    ? ["run","--script",path.join(here,"scripts","drawings.py")]
+    : ["run","--no-project","--python","3.13","--with","bpy==5.3.1","--with","mcp==1.30.0","python",path.join(here,"scripts","render_house.py")];
+  const result = run("uv", [...args,...rest], {stdio:"inherit"});
+  if(result.error) die("Install uv for optional architecture tools. "+result.error.message);
+  process.exit(result.status ?? 1);
+}
 else if (cmd === "present") {
   const {present} = await import("./present.mjs");
   try { present(rest); } catch(error) { die(error.message); }
@@ -88,4 +96,4 @@ else if (cmd === "check" || cmd === "build") {
     r = run(p, [script, ...rest], { stdio: "inherit" });
   } else r = run(process.execPath, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
-} else die("usage: node sf.mjs setup [--dest DIR] [--here] | present <model.json> <image> <new-folder> <brief.json> | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);
+} else die("usage: node sf.mjs export <presentation> <new-folder> [--option 1] [--images render-folder] | render <glb> <new-folder> --lat N --north N [--interior interior-1.json] | setup [--dest DIR] [--here] | present <model.json> <image> <new-folder> <brief.json> | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);

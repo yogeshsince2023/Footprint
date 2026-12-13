@@ -7,7 +7,9 @@ description: Turn a hand sketch, floor-plan photo or builder brochure into a dim
 
 You are the vision model. You read the image, talk to the user, write one JSON file (the HouseModel, millimetres), then scripts check it and turn it into a 3D page. The HouseModel is the only source of truth: never build 3D any other way.
 
-For a full design request, follow **commands/plan-present.md** from this skill folder. It takes the confirmed reading through a personalized proposal, interactive furniture editing, optional Vastu alternative, downloadable plans and video. The user can attach a drawing directly in Claude Code. Use the single build command below for a basic preview only.
+For a request for Cycles room renders, CAD plans, printable sheets or an architect handoff, follow **commands/plan-export.md** after generating a presentation. Use the same option throughout and review the outputs before sharing.
+
+For a client presentation, provide the offline `pitch.html` alongside the architect’s `viewer.html`. Both include the original drawing and model. For a full design request, follow **commands/plan-present.md** from this skill folder. It takes the confirmed reading through a personalized proposal, interactive furniture editing, optional Vastu alternative, downloadable plans and video. The user can attach a drawing directly in Claude Code. Use the single build command below for a basic preview only.
 
 ## 0. First message of a session: setup advice (once, brief)
 
