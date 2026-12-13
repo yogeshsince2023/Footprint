@@ -119,65 +119,72 @@ export function review([input, image, briefPath, response, ...rest]) {
     visualCheck:
       "The host agent must compare the drawing to the model. Local checks cannot verify image interpretation.",
   };
-  if (response) {
-    const data = read(response);
-    if (data.revision !== revision)
-      throw Error(
-        "Revision mismatch. Find the original sketch, model and brief before applying comments.",
-      );
-    if (
-      !Array.isArray(data.notes) ||
-      data.notes.some(
-        (n) =>
-          typeof n?.text !== "string" ||
-          n.text.length > 2500 ||
-          !Number.isInteger(n.option) ||
-          n.option < 1 ||
-          n.option > (brief.designs?.length ?? 3) ||
-          (n.room !== "" && !model.rooms.some((r) => r.id === n.room)),
-      )
+  if (response)
+    result.clientFeedback = validateFeedback(
+      read(response),
+      revision,
+      model,
+      brief,
+    );
+  return result;
+}
+
+export function validateFeedback(data, revision, model, brief) {
+  if (data.revision !== revision)
+    throw Error(
+      "Revision mismatch. Find the original sketch, model and brief before applying comments.",
+    );
+  if (
+    !Array.isArray(data.notes) ||
+    data.notes.some(
+      (n) =>
+        typeof n?.text !== "string" ||
+        n.text.length > 2500 ||
+        !Number.isInteger(n.option) ||
+        n.option < 1 ||
+        n.option > (brief.designs?.length ?? 3) ||
+        (n.room !== "" && !model.rooms.some((r) => r.id === n.room)),
     )
-      throw Error("Invalid review note, option or room.");
+  )
+    throw Error("Invalid review note, option or room.");
+  if (
+    data.preferred !== null &&
+    (!Number.isInteger(data.preferred) ||
+      data.preferred < 1 ||
+      data.preferred > (brief.designs?.length ?? 3))
+  )
+    throw Error("Unknown preferred design.");
+  const edits = data.edits ?? [];
+  if (!Array.isArray(edits) || edits.length > (brief.designs?.length ?? 3))
+    throw Error("Invalid layout changes.");
+  const seen = new Set();
+  const layouts = edits.map(({ option, layout }) => {
     if (
-      data.preferred !== null &&
-      (!Number.isInteger(data.preferred) ||
-        data.preferred < 1 ||
-        data.preferred > (brief.designs?.length ?? 3))
+      !Number.isInteger(option) ||
+      option < 1 ||
+      option > (brief.designs?.length ?? 3) ||
+      seen.has(option)
     )
-      throw Error("Unknown preferred design.");
-    const edits = data.edits ?? [];
-    if (!Array.isArray(edits) || edits.length > (brief.designs?.length ?? 3))
-      throw Error("Invalid layout changes.");
-    const seen = new Set();
-    const layouts = edits.map(({ option, layout }) => {
-      if (
-        !Number.isInteger(option) ||
-        option < 1 ||
-        option > (brief.designs?.length ?? 3) ||
-        seen.has(option)
-      )
-        throw Error("Unknown or duplicate layout option.");
-      seen.add(option);
-      checkLayout(model, layout);
-      return {
-        option,
-        layout: layout.map(({ room, kind, side, rect }) => ({
-          room,
-          kind,
-          side,
-          rect,
-        })),
-      };
-    });
-    result.clientFeedback = {
-      edits: layouts,
-      preferred: data.preferred,
-      notes: data.notes.map(({ room, option, text }) => ({
+      throw Error("Unknown or duplicate layout option.");
+    seen.add(option);
+    checkLayout(model, layout);
+    return {
+      option,
+      layout: layout.map(({ room, kind, side, rect }) => ({
         room,
-        option,
-        text,
+        kind,
+        side,
+        rect,
       })),
     };
-  }
-  return result;
+  });
+  return {
+    edits: layouts,
+    preferred: data.preferred,
+    notes: data.notes.map(({ room, option, text }) => ({
+      room,
+      option,
+      text,
+    })),
+  };
 }

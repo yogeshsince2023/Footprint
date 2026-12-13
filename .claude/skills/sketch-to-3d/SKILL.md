@@ -11,7 +11,9 @@ Resolve `<skill-dir>` to this SKILL.md's directory. Read **commands/plan-review.
 
 For a request for Cycles room renders, CAD plans, printable sheets or an architect handoff, follow **commands/plan-export.md** after generating a presentation. Use the same option throughout and review the outputs before sharing.
 
-For a full proposal follow **commands/plan-present.md**. Lead with one workspace, `present.html` if exported with stills, otherwise `pitch.html`. Edit and Services open in that file. Present returns to the meeting. Share only approved files because the source drawing, model and editor are included. Use the single build command below for a basic preview only.
+For edits in the local viewer or “check my changes”, use **commands/plan-live.md**. Remember the active presentation directory and read its latest saved draft directly on request. Do not ask for an attachment when a local draft is available.
+
+For a full proposal follow **commands/plan-present.md**. For local authoring launch the live workspace using commands/plan-live.md. For offline sharing lead with one workspace, `present.html` if exported with stills, otherwise `pitch.html`. Edit and Services open in that file. Present returns to the meeting. Share only approved files because the source drawing, model and editor are included. Use the single build command below for a basic preview only.
 
 ## 0. Local tools
 

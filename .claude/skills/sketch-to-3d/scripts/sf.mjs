@@ -75,6 +75,16 @@ function setup(args) {
 
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === "setup") setup(rest);
+else if (cmd === "live" || cmd === "changes") {
+  const { serve, changes } = await import("./live.mjs");
+  try {
+    if (cmd === "live") {
+      const session = await serve(...rest);
+      console.log("Footprint live (private to this computer) " + session.url);
+      console.log("Keep this process open while editing. Stop with Ctrl+C.");
+    } else console.log(JSON.stringify(changes(...rest),null,2));
+  } catch(error) { die(error.message); }
+}
 else if (cmd === "review") {
   const {review} = await import("./review.mjs");
   try { console.log(JSON.stringify(review(rest),null,2)); }
@@ -101,4 +111,4 @@ else if (cmd === "check" || cmd === "build") {
     r = run(p, [script, ...rest], { stdio: "inherit" });
   } else r = run(process.execPath, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
-} else die("usage: node sf.mjs review <model> <image> <brief> [feedback] | export <presentation> <new-folder> [--option 1] [--images render-folder] | render <glb> <new-folder> --lat N --north N [--interior interior-1.json] | setup [--dest DIR] [--here] | present <model.json> <image> <new-folder> <brief.json> | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);
+} else die("usage: node sf.mjs live <presentation> [relative-viewer.html] | changes <presentation> | review <model> <image> <brief> [feedback] | export <presentation> <new-folder> [--option 1] [--images render-folder] | render <glb> <new-folder> --lat N --north N [--interior interior-1.json] | setup [--dest DIR] [--here] | present <model.json> <image> <new-folder> <brief.json> | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);

@@ -35,6 +35,8 @@ test-results/
 coverage/
 debug_out/
 
+**/.footprint-live.json*
+
 # Local-only notes (never pushed)
 PROGRESS.local.md
 docs/PROJECT_STATUS.md

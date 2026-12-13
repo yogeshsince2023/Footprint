@@ -318,5 +318,6 @@ function mountPresentation() {
   view("model");
   choose(0);
   resizeView();
+  /* FOOTPRINT_LIVE */
 }
 mountPresentation();

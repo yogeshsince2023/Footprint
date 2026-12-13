@@ -9,7 +9,7 @@ Attach the plan in that chat and ask “Use Footprint to read this sketch. Check
 1. The agent separates written dimensions from guesses and flags unresolved details. For local setup use `node .claude/skills/sketch-to-3d/scripts/sf.mjs setup --here`. This leaves other apps’ settings alone.
 2. Run `node .claude/skills/sketch-to-3d/scripts/sf.mjs review model.json sketch.png brief.json` to compare the model to recorded counts and wall measurements. The checker cannot independently interpret the image. [Review instructions](.claude/skills/sketch-to-3d/commands/plan-review.md) describe the optional sketchCheck fields.
 3. Open the generated pitch.html, or present.html with rendered stills. **Services** opens the plan and model with wiring, cooling, water and drains. **Edit** opens the furniture tools. **Present** returns to the same meeting.
-4. In **Review design**, choose **Save for agent** before closing. Attach Footprint-changes.json to the original chat and request a revision. The agent can append the file to the review command to check revision identity, notes and edited layouts. The file contains no automatic chat connection. Only load trusted projects and review client requests before applying edits.
+4. For automatic local saving, start the live viewer from the same project. For offline file sharing only, in **Review design**, choose **Save for agent** before closing. Attach Footprint-changes.json to the original chat and request a revision. The agent can append the file to the review command to check revision identity, notes and edited layouts. The file contains no automatic chat connection. Only load trusted projects and review client requests before applying edits.
 
 **Turn a floor-plan sketch into a dimension-correct 3D house, room-by-room interior designs, a Vastu review and a walkthrough video. Inside Claude Code. No web app, no API key, no server.**
 
@@ -18,6 +18,19 @@ You give Claude Code a picture of a plan (hand drawing, photo of paper, builder 
 | Your sketch | What you get |
 |---|---|
 | <img src="examples/villa-3bhk/sketch.png" width="380" alt="Hand-drawn style floor plan of a 3-bedroom villa"> | <img src="examples/villa-3bhk/demo.gif" width="520" alt="Generated walkthrough: sketch, walls rising, furnished model, walk inside"> |
+
+### Review viewer edits in the same chat
+
+Ask your agent to open your generated presentation in live mode. The two commands below run from the project root in separate terminals. Use the presentation directory containing review.json, model.json, brief.json and the original layouts. Supply the optional relative path to a matching exported present.html inside that directory to include stills.
+
+```sh
+node .claude/skills/sketch-to-3d/scripts/sf.mjs live out/meeting
+node .claude/skills/sketch-to-3d/scripts/sf.mjs changes out/meeting
+```
+
+Open the private loopback link printed by the first command. After editing, wait for **Saved locally** and say **Check my changes** in the original chat. The agent reads the second command’s result with before/after furniture coordinates, notes, preferences and view context. It must have access to the same project files. This does not initiate an AI call or automatically update approved drawings or renders.
+
+Keep the private link on this computer. Only serve a trusted, locally generated workspace. A standalone HTML opened from disk remains offline. Stop the server with Ctrl+C. It also expires after eight hours without a page load or save. Run live again for a fresh link and the same draft. Details are in [the live workflow](.claude/skills/sketch-to-3d/commands/plan-live.md).
 
 **[Download the Pune villa presentation](examples/villa-3bhk/pitch.html)** using GitHub’s Download raw file button. Open it in a WebGL2 browser. Everything runs offline.
 

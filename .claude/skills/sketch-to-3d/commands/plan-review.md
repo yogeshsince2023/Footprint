@@ -31,7 +31,7 @@ Follow plan-present.md for a proposal. After generation compare the emitted floo
 
 ## Changes from chat or the workspace
 
-For direct chat edits use the last confirmed project. For a saved workspace review use the matching source files and append the returned file.
+For viewer edits check the live draft first using plan-live.md. For direct chat edits use the last confirmed project. For a saved workspace review use the matching source files and append the returned file.
 
 ```
 node "<skill-dir>/scripts/sf.mjs" review model.json sketch.png brief.json Footprint-changes.json
