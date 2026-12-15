@@ -1,16 +1,14 @@
 #!/usr/bin/env node
 // Footprint MCP stdio server (JSON-RPC 2.0 over newline-delimited stdio).
-// Gives Claude Code, Codex, Antigravity, Cursor and Windsurf structured access to Footprint projects.
+// Gives Claude Code, Codex, Antigravity, Cursor and Windsurf direct access to CAD, BIM, Blender & BOQ workflows.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { budgetCsv, estimateBudget } from "./budget.mjs";
-import { CONCEPTS } from "./concepts.mjs";
+import { buildCadPackage } from "./cad.mjs";
 import { checkLayout } from "./layout.mjs";
-import { changes, readLiveDraft } from "./live.mjs";
-import { present } from "./present.mjs";
 import { planServices } from "./services.mjs";
 
 const cliPath = fileURLToPath(new URL("./sf.mjs", import.meta.url));
@@ -18,7 +16,7 @@ const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const writeJson = (p, d) => fs.writeFileSync(p, JSON.stringify(d, null, 2));
 
 function resolveDir(dir) {
-  if (!dir || typeof dir !== "string") throw Error("Provide a presentation directory.");
+  if (!dir || typeof dir !== "string") throw Error("Provide a project directory.");
   const abs = path.resolve(dir);
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) throw Error("Directory not found: " + dir);
   return fs.realpathSync(abs);
@@ -36,31 +34,22 @@ function findSketch(dir, review) {
     if (/^sketch\.(png|jpe?g)$/i.test(name)) return path.join(dir, name);
   }
   if (review?.sketchPath && fs.existsSync(review.sketchPath)) return review.sketchPath;
-  throw Error("Original sketch PNG/JPEG not found in " + dir);
+  return null;
 }
 
 export const TOOLS = [
   {
     name: "get_project",
-    description: "Inspect a Footprint presentation folder: rooms, openings, options, services, budget and review status.",
+    description: "Inspect a Footprint CAD project folder: rooms, walls, openings, options, services, budget and review status.",
     inputSchema: {
       type: "object",
-      properties: { dir: { type: "string", description: "Path to the presentation directory" } },
-      required: ["dir"],
-    },
-  },
-  {
-    name: "get_viewer_changes",
-    description: "Read saved live-viewer edits (.footprint-live.json): moved furniture, preferred option and room notes.",
-    inputSchema: {
-      type: "object",
-      properties: { dir: { type: "string", description: "Path to the presentation directory" } },
+      properties: { dir: { type: "string", description: "Path to the project directory" } },
       required: ["dir"],
     },
   },
   {
     name: "check_design",
-    description: "Run HouseModel schema/rule checks, optional Vastu evaluation and services feasibility warnings.",
+    description: "Run HouseModel schema/rule checks, optional Vastu evaluation and MEP service clash warnings.",
     inputSchema: {
       type: "object",
       properties: {
@@ -68,6 +57,7 @@ export const TOOLS = [
         vastu: { type: "boolean" },
         strict: { type: "boolean" },
         entrance: { type: "string", enum: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] },
+        services: { type: "boolean", description: "Include conceptual electrical, plumbing and HVAC clash checks" },
       },
       required: ["dir"],
     },
@@ -142,7 +132,7 @@ export const TOOLS = [
   },
   {
     name: "estimate_budget",
-    description: "Compute itemized Indian-market BOQ and cost estimate (INR) for a presentation option and tier.",
+    description: "Compute itemized Indian-market BOQ and cost estimate (INR) for a design option and tier.",
     inputSchema: {
       type: "object",
       properties: {
@@ -154,21 +144,22 @@ export const TOOLS = [
     },
   },
   {
-    name: "sync_presentation",
-    description: "Regenerate viewer, 2D SVGs, GLB, services, sun, Vastu and BOQ into a fresh revision directory, preserving live viewer edits.",
+    name: "sync_cad",
+    description: "Regenerate CAD (.dxf), BIM (.ifc), 3D (.glb, .obj), PDF sheets, SVGs and BOQ (.xlsx) into a fresh revision folder.",
     inputSchema: {
       type: "object",
       properties: {
-        dir: { type: "string", description: "Source presentation directory with model.json, brief.json and sketch" },
+        dir: { type: "string", description: "Source project directory with model.json and brief.json" },
         outDir: { type: "string", description: "Optional new output folder path" },
-        applyLiveDraft: { type: "boolean", description: "Merge saved .footprint-live.json edits before regenerating (default true)" },
+        option: { type: "integer", minimum: 1 },
+        services: { type: "boolean", description: "Generate conceptual electrical, plumbing & HVAC layouts" },
       },
       required: ["dir"],
     },
   },
   {
     name: "export_drawings",
-    description: "Export scaled A3 PDF sheets, layered DXF CAD files and rooms.csv for an option.",
+    description: "Export AutoCAD DXF, IFC4 BIM, Wavefront OBJ, A3 PDF sheets and boq.xlsx for a specific option.",
     inputSchema: {
       type: "object",
       properties: {
@@ -186,7 +177,7 @@ export async function callTool(name, args = {}) {
   if (name === "get_project") {
     const dir = resolveDir(args.dir);
     const model = readJson(path.join(dir, "model.json"));
-    const brief = readJson(path.join(dir, "brief.json"));
+    const brief = fs.existsSync(path.join(dir, "brief.json")) ? readJson(path.join(dir, "brief.json")) : {};
     const review = fs.existsSync(path.join(dir, "review.json")) ? readJson(path.join(dir, "review.json")) : null;
     const budget = fs.existsSync(path.join(dir, "budget.json")) ? readJson(path.join(dir, "budget.json")) : null;
     const services = fs.existsSync(path.join(dir, "services.json")) ? readJson(path.join(dir, "services.json")) : null;
@@ -199,13 +190,9 @@ export async function callTool(name, args = {}) {
       wallsCount: model.walls.length,
       optionsCount: brief.designs?.length ?? 3,
       reviewIssues: review?.issues ?? [],
-      servicesSummary: services ? { electrical: services.electrical, water: services.water, notes: services.notes } : null,
+      servicesSummary: services ? { electrical: services.electrical, water: services.water, clashes: services.clashes ?? [], notes: services.notes } : null,
       budgetSummary: budget ? { tier: budget.tier, totalINR: budget.totalINR, formattedTotal: budget.formattedTotal } : null,
     };
-  }
-
-  if (name === "get_viewer_changes") {
-    return changes(resolveDir(args.dir));
   }
 
   if (name === "check_design") {
@@ -221,12 +208,16 @@ export async function callTool(name, args = {}) {
       if (args.entrance) vArgs.push("--entrance", args.entrance);
       vastuReport = JSON.parse(runSf(...vArgs));
     }
-    const services = planServices(model, { vastu: vastuReport, services: brief.services });
+    const wantsServices = Boolean(args.services || brief.services || fs.existsSync(path.join(dir, "services.json")));
+    const services = wantsServices
+      ? planServices(model, { vastu: vastuReport, services: typeof brief.services === "object" ? brief.services : undefined })
+      : null;
     return {
       rulesOutput,
       vastu: vastuReport,
-      serviceNotes: services.notes,
-      serviceTips: services.tips,
+      clashes: services?.clashes ?? [],
+      serviceNotes: services?.notes ?? [],
+      serviceTips: services?.tips ?? [],
     };
   }
 
@@ -234,7 +225,7 @@ export async function callTool(name, args = {}) {
     const dir = resolveDir(args.dir);
     const model = readJson(path.join(dir, "model.json"));
     const briefPath = path.join(dir, "brief.json");
-    const brief = readJson(briefPath);
+    const brief = fs.existsSync(briefPath) ? readJson(briefPath) : {};
     const opt = Number(args.option);
     const layoutPath = path.join(dir, `layout-${opt}.json`);
     if (!fs.existsSync(layoutPath)) throw Error(`Option ${opt} layout not found.`);
@@ -253,9 +244,17 @@ export async function callTool(name, args = {}) {
     writeJson(layoutPath, next);
     if (Array.isArray(brief.designs) && brief.designs[opt - 1]) {
       brief.designs[opt - 1].layout = next;
+      delete brief.retainedLayout;
+      writeJson(briefPath, brief);
+    } else {
+      brief.retainedLayout = next;
       writeJson(briefPath, brief);
     }
-    const services = fs.existsSync(path.join(dir, "services.json")) ? readJson(path.join(dir, "services.json")) : planServices(model, { services: brief.services });
+    const services = fs.existsSync(path.join(dir, "services.json"))
+      ? readJson(path.join(dir, "services.json"))
+      : brief.services
+        ? planServices(model, { services: typeof brief.services === "object" ? brief.services : undefined })
+        : null;
     const est = estimateBudget(model, { layout: next, services, tier: brief.budget?.tier ?? "standard", rates: brief.budget?.rates ?? {} });
     return { option: opt, moved: target, layoutCount: next.length, budgetTotal: est.formattedTotal };
   }
@@ -377,7 +376,9 @@ export async function callTool(name, args = {}) {
     const layout = fs.existsSync(layoutPath) ? readJson(layoutPath) : [];
     const services = fs.existsSync(path.join(dir, "services.json"))
       ? readJson(path.join(dir, "services.json"))
-      : planServices(model, { services: brief.services });
+      : brief.services
+        ? planServices(model, { services: typeof brief.services === "object" ? brief.services : undefined })
+        : null;
     const est = estimateBudget(model, {
       layout,
       services,
@@ -387,93 +388,20 @@ export async function callTool(name, args = {}) {
     return { ...est, csvPreviewLines: budgetCsv(est).split("\n").slice(0, 8) };
   }
 
-  if (name === "sync_presentation") {
+  if (name === "sync_cad" || name === "sync_presentation") {
     const dir = resolveDir(args.dir);
     const review = fs.existsSync(path.join(dir, "review.json")) ? readJson(path.join(dir, "review.json")) : null;
     const sketch = findSketch(dir, review);
     const outDir = args.outDir ? path.resolve(args.outDir) : path.join(path.dirname(dir), `${path.basename(dir)}-rev-${Date.now()}`);
-    const briefPath = path.join(dir, "brief.json");
     const modelPath = path.join(dir, "model.json");
-    const brief = readJson(briefPath);
-    let syncBriefPath = briefPath;
-    let syncModelPath = modelPath;
-    let appliedLiveDraft = false;
-    let appliedEditsCount = 0;
-    let appliedModelEdits = false;
-    let liveSummary = null;
-    if (args.applyLiveDraft !== false && fs.existsSync(path.join(dir, ".footprint-live.json"))) {
-      const draft = readLiveDraft(dir);
-      if (draft) {
-        let activeModel = draft.model;
-        if (draft.modelEdits) {
-          const nextModel = structuredClone(draft.model);
-          nextModel.rooms = draft.modelEdits.rooms;
-          nextModel.walls = draft.modelEdits.walls;
-          nextModel.openings = draft.modelEdits.openings;
-          syncModelPath = path.join(dir, ".model-sync-tmp.json");
-          writeJson(syncModelPath, nextModel);
-          runSf("check", syncModelPath);
-          activeModel = nextModel;
-          appliedModelEdits = true;
-        }
-        const merged = structuredClone(brief);
-        if (draft.edits?.length) {
-          if (!Array.isArray(merged.designs) || !merged.designs.length) {
-            merged.designs = CONCEPTS.map((c, idx) => ({
-              base: c.id,
-              name: c.name,
-              reason: c.blurb,
-              layout: draft.layouts[idx] ?? [],
-              rooms: Object.fromEntries(
-                activeModel.rooms.map((rm) => {
-                  const [fname, fcol] = c.floors[rm.type] ?? c.floors.other;
-                  return [rm.id, {
-                    floor: fname,
-                    floorColor: fcol,
-                    lightColor: c.light.color,
-                    accentColor: c.accent,
-                    notes: c.lighting[rm.type] ?? c.lighting.other,
-                  }];
-                }),
-              ),
-            }));
-          }
-          for (const edit of draft.edits) {
-            checkLayout(activeModel, edit.layout);
-            const target = merged.designs[edit.option - 1];
-            if (target) {
-              target.layout = edit.layout;
-              appliedEditsCount++;
-            }
-          }
-          if (appliedEditsCount > 0) delete merged.retainedLayout;
-        }
-        if (draft.notes?.length) {
-          const existing = Array.isArray(merged.reviewPoints) ? merged.reviewPoints : [];
-          const noteLines = draft.notes.map((n) => `Live note (Option ${n.option}${n.room ? `, ${n.room}` : ""}): ${n.text}`);
-          merged.reviewPoints = [...new Set([...existing, ...noteLines])];
-        }
-        syncBriefPath = path.join(dir, ".brief-sync-tmp.json");
-        writeJson(syncBriefPath, merged);
-        appliedLiveDraft = true;
-        liveSummary = { version: draft.version, preferred: draft.preferred, notesCount: draft.notes?.length ?? 0 };
-      }
-    }
-    try {
-      present([syncModelPath, sketch, outDir, syncBriefPath]);
-    } finally {
-      if (syncBriefPath !== briefPath && fs.existsSync(syncBriefPath)) fs.rmSync(syncBriefPath, { force: true });
-      if (syncModelPath !== modelPath && fs.existsSync(syncModelPath)) fs.rmSync(syncModelPath, { force: true });
-    }
-    return {
-      syncedTo: outDir,
-      appliedLiveDraft,
-      appliedModelEdits,
-      appliedEditsCount,
-      liveSummary,
-      viewer: path.join(outDir, "viewer.html"),
-      pitch: path.join(outDir, "pitch.html"),
-    };
+    const briefPath = path.join(dir, "brief.json");
+    const cmdArgs = [modelPath, outDir, "--option", String(args.option ?? 1)];
+    if (fs.existsSync(briefPath)) cmdArgs.push("--brief-json", briefPath);
+    if (sketch) cmdArgs.push("--sketch", sketch);
+    if (fs.existsSync(path.join(dir, "vastu.json"))) cmdArgs.push("--vastu-json", path.join(dir, "vastu.json"));
+    if (args.services || fs.existsSync(path.join(dir, "services.json"))) cmdArgs.push("--services");
+    if (args.noExport) cmdArgs.push("--no-export");
+    return await buildCadPackage(cmdArgs);
   }
 
   if (name === "export_drawings") {
@@ -491,7 +419,7 @@ export async function callTool(name, args = {}) {
 export async function handleMessage(msg) {
   if (!msg || typeof msg !== "object") return null;
   const { id, method, params } = msg;
-  if (id === undefined) return null; // notification
+  if (id === undefined) return null;
   try {
     if (method === "initialize") {
       return {

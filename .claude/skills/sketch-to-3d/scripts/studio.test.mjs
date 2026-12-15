@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildCadPackage } from "./cad.mjs";
 import { checkLayout, components, propose } from "./layout.mjs";
 import { siteFromBrief } from "./plot.mjs";
 import { planSvgs } from "./plan_svg.mjs";
@@ -74,12 +77,19 @@ test("lot features have bounded footprints in plan coordinates", () => {
   assert.throws(() => siteFromBrief(hand, { ...site, driveway: [0, 0, 1500, 2000] }), /overlaps/);
   assert.throws(() => siteFromBrief(hand, { ...site, patio: [0, 10000, 1200, 14000] }), /outside/);
 });
-test("bundled browser runtime includes every THREE symbol used by the viewer", () => {
-  const bundle = fs.readFileSync(fileURLToPath(new URL("./vendor/browser.js", import.meta.url)), "utf8");
-  const scripts = ["build_viewer.mjs", "finishes.js", "framing.js", "studio_view.mjs", "workspace_tools.js"]
-    .map((name) => fs.readFileSync(fileURLToPath(new URL("./" + name, import.meta.url)), "utf8"))
-    .join("\n");
-  const used = [...new Set([...scripts.matchAll(/THREE\.(\w+)/g)].map((m) => m[1]))].sort();
-  assert.ok(used.includes("CanvasTexture"));
-  for (const name of used) assert.ok(new RegExp(`\\b${name}\\b`).test(bundle), `missing THREE.${name} in vendor/browser.js`);
+test("buildCadPackage outputs house.glb, layouts, interiors, SVGs and BOQ (with services opt-in)", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fp-cad-test-"));
+  const outDir = path.join(dir, "pkg");
+  const modelPath = fileURLToPath(new URL("../assets/templates/two-storey.json", import.meta.url));
+  const summary = await buildCadPackage([modelPath, outDir, "--no-export"]);
+  assert.equal(summary.rooms > 0, true);
+  for (const name of ["house.glb", "model.json", "brief.json", "layout-1.json", "interior-1.json", "plan-1-floor-1.svg", "sun.json", "budget.json", "boq.csv"]) {
+    assert.ok(fs.statSync(path.join(outDir, name)).size > 0, `missing ${name}`);
+  }
+  assert.equal(fs.existsSync(path.join(outDir, "services.json")), false, "services.json should be omitted unless asked");
+  assert.ok(fs.statSync(path.join(outDir, "house.glb")).size > 5000, "house.glb too small");
+
+  const svcDir = path.join(dir, "pkg-svc");
+  await buildCadPackage([modelPath, svcDir, "--services", "--no-export"]);
+  assert.ok(fs.statSync(path.join(svcDir, "services.json")).size > 0, "expected services.json when --services is set");
 });

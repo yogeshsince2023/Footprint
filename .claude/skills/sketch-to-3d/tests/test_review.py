@@ -14,7 +14,7 @@ def test_sketch_review_and_revision(tmp_path):
     brief = tmp_path / "brief.json"
     reply = tmp_path / "feedback.json"
     cli = ["node", str(SKILL / "scripts/sf.mjs")]
-    source = json.loads((VILLA / "pitch-brief.json").read_bytes())
+    source = json.loads((VILLA / "brief.json").read_bytes())
     source["sketchCheck"] = {
         "rooms": 12,
         "levels": 1,

@@ -20,22 +20,21 @@ import drawings
 def test_metric_drawing_set(tmp_path):
     model_path = SKILL / "assets/templates/two-storey.json"
     data = json.loads(model_path.read_bytes())
-    (tmp_path / "model.json").write_bytes(model_path.read_bytes())
-    (tmp_path / "brief.json").write_text("{}")
+    pkg = tmp_path / "pkg"
     subprocess.run(
         [
             "node",
             SKILL / "scripts/sf.mjs",
-            "build",
+            "cad",
             model_path,
-            tmp_path / "viewer.html",
-            "--package-dir",
-            tmp_path,
+            pkg,
+            "--no-export",
         ],
         check=True,
     )
+    assert not (pkg / "services.json").exists()
     folder = tmp_path / "sheets"
-    drawings.export(tmp_path, folder, 2)
+    drawings.export(pkg, folder, 2)
     with fitz.open(folder / "proposal.pdf") as pdf:
         assert len(pdf) == 2
         for i, page in enumerate(pdf, 1):
@@ -48,32 +47,46 @@ def test_metric_drawing_set(tmp_path):
             dims = [e.get_measurement() for e in d.modelspace().query("DIMENSION")]
             assert dims == pytest.approx([8000, 7000])
             assert len(d.modelspace().query('LWPOLYLINE[layer=="A-FURN"]')) > 0
+            for layer in ("A-ELEC", "A-PLUMB", "A-HVAC"):
+                assert layer not in d.layers
     with (folder / "rooms.csv").open(encoding="utf-8-sig") as f:
         assert len(list(csv.DictReader(f))) == len(data["rooms"])
+    assert not (folder / "services.csv").exists()
+
+    pkg_svc = tmp_path / "pkg-svc"
+    subprocess.run(
+        ["node", SKILL / "scripts/sf.mjs", "cad", model_path, pkg_svc, "--services", "--no-export"],
+        check=True,
+    )
+    assert (pkg_svc / "services.json").exists()
+    svc_folder = tmp_path / "sheets-svc"
+    drawings.export(pkg_svc, svc_folder, 2)
+    d_svc = ezdxf.readfile(svc_folder / "A001-floor.dxf")
+    for layer in ("A-ELEC", "A-PLUMB", "A-HVAC"):
+        assert layer in d_svc.layers
+    assert (svc_folder / "services.csv").exists()
     assert (folder / "house.obj").exists() and "o wall_" in (folder / "house.obj").read_text(encoding="utf8")
     assert (folder / "boq.xlsx").exists() and (folder / "boq.xlsx").stat().st_size > 500
     ifc_text = (folder / "house.ifc").read_text(encoding="utf8")
     assert "FILE_SCHEMA(('IFC4'))" in ifc_text and "IFCWALL(" in ifc_text and "IFCSPACE(" in ifc_text
     with pytest.raises(FileExistsError):
-        drawings.export(tmp_path, folder, 2)
+        drawings.export(pkg, folder, 2)
     with pytest.raises(ValueError, match="metadata"):
-        drawings.export(tmp_path, tmp_path / "invalid", 1, folder)
+        drawings.export(pkg, tmp_path / "invalid", 1, folder)
     from PIL import Image
 
-    (tmp_path / "pitch.html").write_text("<html><body></body></html>")
     Image.new("RGB", (10, 10), "tan").save(folder / "room-1.png")
-    (folder / "views.json").write_text(json.dumps({"room-1.png": "Study </script>"}))
+    (folder / "views.json").write_text(json.dumps({"room-1.png": "Study view"}))
     (folder / "interior.sha256").write_text(
-        hashlib.sha256((tmp_path / "interior-2.json").read_bytes()).hexdigest()
+        hashlib.sha256((pkg / "interior-2.json").read_bytes()).hexdigest()
     )
     combined = tmp_path / "combined"
-    drawings.export(tmp_path, combined, 2, folder)
+    drawings.export(pkg, combined, 2, folder)
     with fitz.open(combined / "proposal.pdf") as pdf:
         assert len(pdf) == 3 and len(pdf[2].get_images()) == 1
-    html = (combined / "present.html").read_text(encoding="utf8")
-    assert "data:image/png;base64," in html and "Study </script>" not in html
+    assert not (combined / "present.html").exists()
     with pytest.raises(ValueError, match="metadata"):
-        drawings.export(tmp_path, tmp_path / "other-option", 1, folder)
+        drawings.export(pkg, tmp_path / "other-option", 1, folder)
 
 
 def test_shapes_and_opening_offsets():

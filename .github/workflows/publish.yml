@@ -1,0 +1,82 @@
+name: Publish Footprint
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: footprint-npm
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check release tag and build one archive
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$(node -p "require('./package.json').name")" = footprint-ai
+          python -m pip install uv
+          npm pack --ignore-scripts
+      - name: Verify the packed installer and exports
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir test-project
+          cd test-project
+          npm install --ignore-scripts --no-save "$GITHUB_WORKSPACE"/footprint-ai-*.tgz
+          ./node_modules/.bin/footprint-ai install codex
+          node "$GITHUB_WORKSPACE/bin/verify-release.mjs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: footprint-ai-*.tgz
+          if-no-files-found: error
+          overwrite: true
+  publish:
+    needs: [tests, package]
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+      - name: Publish the tested archive with npm trusted publishing
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          archive="footprint-ai-$version.tgz"
+          current=$(npm view footprint-ai version --prefer-online)
+          test "$current" != "$version"
+          test "$(printf '%s\n' "$version" "$current" | sort -V | tail -1)" = "$version"
+          npm publish "./$archive" --ignore-scripts --access public --provenance
+      - name: Confirm latest is the tested archive
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          expected="sha512-$(openssl dgst -sha512 -binary "footprint-ai-$version.tgz" | openssl base64 -A)"
+          for attempt in {1..60}; do
+            actual=$(npm view footprint-ai@latest dist.integrity --prefer-online --fetch-retries=1 || true)
+            if [[ "$actual" == "$expected" ]]; then exit 0; fi
+            sleep 10
+          done
+          echo "Registry has not confirmed the package. Inspect npm before retrying."
+          exit 1

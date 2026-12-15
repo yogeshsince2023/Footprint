@@ -1,12 +1,12 @@
 {
   "name": "footprint",
   "owner": { "name": "Yogesh Taparia" },
-  "description": "Footprint: sketch-to-3d house skills for Claude Code.",
+  "description": "Footprint: sketch-to-3d CAD, BIM and 3D architecture skills for AI coding agents.",
   "plugins": [
     {
       "name": "sketch-to-3d",
       "source": "./",
-      "description": "Sketch or floor-plan photo to a dimension-correct 3D house, in Claude Code."
+      "description": "Floor-plan sketch or photo to AutoCAD DXF, IFC4 BIM, Blender GLB/OBJ, A3 PDF sheets and Indian BOQ."
     }
   ]
 }
