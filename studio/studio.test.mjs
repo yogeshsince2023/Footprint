@@ -78,6 +78,10 @@ test("Studio project boundaries, draft checks, client links and persistence", as
   );
   writeFileSync(join(folder, "proposal.pdf"), "%PDF-1.7");
   writeFileSync(join(folder, "rooms.csv"), "Rooms");
+  writeFileSync(join(folder, "services.csv"), "Services");
+  writeFileSync(join(folder, "boq.xlsx"), "XLSX");
+  writeFileSync(join(folder, "house.obj"), "o wall_1");
+  writeFileSync(join(folder, "house.ifc"), "ISO-10303-21;");
   const rid = store.publish("A", id, folder, ".");
   const base = root + rid + "/";
   for (const url of [
@@ -86,6 +90,10 @@ test("Studio project boundaries, draft checks, client links and persistence", as
     base,
     base + "changes",
     base + "rooms.csv",
+    base + "services.csv",
+    base + "boq.xlsx",
+    base + "house.obj",
+    base + "house.ifc",
     base + "pdf",
     base + "cover",
     base + "reviews",
@@ -93,6 +101,10 @@ test("Studio project boundaries, draft checks, client links and persistence", as
   ])
     assert.equal((await send(url, b)).status, 404, url);
   assert.equal(await (await send(base + "rooms.csv", a)).text(), "Rooms");
+  assert.equal(await (await send(base + "services.csv", a)).text(), "Services");
+  assert.equal(await (await send(base + "boq.xlsx", a)).text(), "XLSX");
+  assert.equal(await (await send(base + "house.obj", a)).text(), "o wall_1");
+  assert.equal(await (await send(base + "house.ifc", a)).text(), "ISO-10303-21;");
   const draft = {
     version: 0,
     revision,

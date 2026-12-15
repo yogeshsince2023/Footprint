@@ -88,9 +88,9 @@ Review the candidates against the sketch. Save confirmed items as a JSON array, 
 - For MCP integration in Claude Code, Codex, Antigravity, Cursor or Windsurf, run `node <skill-dir>/scripts/sf.mjs mcp` (or `npx footprint mcp-config`) to expose `get_project`, `get_viewer_changes`, `check_design`, `move_furniture`, `update_room`, `edit_opening`, `estimate_budget`, `sync_presentation` and `export_drawings`.
 - For direct sun, see /plan-sun. Add `--sun-json out/house-sun.json` for the calculated per-room report. For local Blender MCP rendering use /plan-blender and `--glb out/house.glb`. Both optional output files require fresh names.
 - Home-inspector style review: use the findings from `check_model.py` plus your own read (see the last stage in `references/prompt-kit.md`).
-- Exports: the viewer saves the plan as SVG, layout as JSON, and BOQ as CSV; `--glb` writes a GLB; /plan-blender renders stills with Blender. Use commands/plan-export.md for DXF, PDF and CSV. IFC is unavailable.
-- Fix mistakes by editing the JSON and rebuilding (or using MCP `sync_presentation`); never edit the HTML.
+- Exports: the viewer saves the plan as SVG, layout as JSON, edited model as `model.json`, and BOQ as CSV; `--glb` writes a GLB; /plan-blender renders stills with Blender. Use commands/plan-export.md for DXF, PDF, IFC4 (`house.ifc`), OBJ (`house.obj`), XLSX (`boq.xlsx`) and CSV schedules.
+- Fix mistakes by editing the JSON and rebuilding (or using **Edit structure** in the workspace / MCP `sync_presentation`); never edit the HTML.
 
 ## Not built yet (say so instead of faking it)
 
-Only rectangular custom plots and manually confirmed outdoor features are supported. Furniture detection needs human review. A single room-use swap cannot validate building services or guarantee a better layout. Direct wall/opening dragging inside the 3D viewport is handled via `update_room` / `edit_opening` + `sync_presentation` rather than in-browser wall editing.
+Only rectangular custom plots and manually confirmed outdoor features are supported. Furniture detection needs human review. A single room-use swap cannot validate building services or guarantee a better layout.

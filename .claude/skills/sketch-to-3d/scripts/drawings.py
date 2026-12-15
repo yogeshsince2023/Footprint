@@ -13,6 +13,7 @@ import math
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_esc
+from ifc_export import export_ifc
 
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
@@ -374,6 +375,7 @@ def export(root, out, option, images=None):
                 ]
             )
     write_obj(out / "house.obj", model, interior.get("parts", []))
+    export_ifc(out / "house.ifc", model, brief.get("title", "Footprint"))
     boq_sheets = [("Rooms", room_rows)]
     budget_file = root / "budget.json"
     if budget_file.exists():

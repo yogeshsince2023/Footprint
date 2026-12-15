@@ -219,7 +219,7 @@ export class Store {
       );
       if (sub)
         for (const name of fs.readdirSync(path.join(dir, sub))) {
-          if (!/^(rooms\.csv|A[0-9]+-floor\.dxf)$/.test(name)) continue;
+          if (!/^(rooms\.csv|services\.csv|boq\.xlsx|house\.obj|house\.ifc|A[0-9]+-floor\.dxf)$/.test(name)) continue;
           this.sql("INSERT INTO deliveries VALUES(?,?,?)").run(
             rid,
             name,

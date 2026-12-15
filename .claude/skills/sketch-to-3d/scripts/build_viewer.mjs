@@ -160,6 +160,8 @@ renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,innerWidth<800?1.75:1)
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.04;
 $("stage").appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xeeeae2);
@@ -218,13 +220,24 @@ if (S) {
   const px = Math.max(Math.abs(S.plot.x0 - mid.x), Math.abs(S.plot.x1 - mid.x)), pz = Math.max(Math.abs(S.plot.z0 - mid.z), Math.abs(S.plot.z1 - mid.z));
   reach = Math.max(span, Math.hypot(px, pz));
 }
-const furnMeshes = [], staticSolids=solid.length;
+const furnMeshes = [], staticSolids=[];
+function resetStaticSolids() {
+  staticSolids.length = 0;
+  for (const o of solid) staticSolids.push(o);
+}
+resetStaticSolids();
+function furnMat(f) {
+  if (["sofa", "chair", "linen"].includes(f.kind)) return new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.9, metalness: 0.02 });
+  if (f.kind === "counter") return new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.28, metalness: 0.08 });
+  if (f.kind === "tv") return new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.18, metalness: 0.35 });
+  return new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.48, metalness: 0.04 });
+}
 function mountFurniture(parts) {
  for(const {o} of furnMeshes){o.geometry.dispose();o.material.dispose();}
- furnGroup.clear();solid.length=staticSolids;furnMeshes.length=0;
+ furnGroup.clear();solid.length=0;for(const s of staticSolids)solid.push(s);furnMeshes.length=0;
  $("furn").style.display=parts.length?"":"none";
  for (const f of parts) {
-  const o = slab({ x0: f.x0, x1: f.x1, z0: f.z0, z1: f.z1 }, f.y0 - gy, f.h, f.color, furnGroup, new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.85 }));
+  const o = slab({ x0: f.x0, x1: f.x1, z0: f.z0, z1: f.z1 }, f.y0 - gy, f.h, f.color, furnGroup, furnMat(f));
   if (["linen","sofa","chair"].includes(f.kind)) {
     const w=f.x1-f.x0, d=f.z1-f.z0, h=f.h;
     const radius=Math.min(.075, Math.min(w,d,h)*.35);

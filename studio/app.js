@@ -206,15 +206,30 @@ async function detail(id) {
       link.rel = "noopener";
       box.append(link);
     }
+    const labels = {
+      "rooms.csv": "Room schedule · CSV",
+      "services.csv": "Services schedule · CSV",
+      "boq.xlsx": "BOQ & estimate · XLSX",
+      "house.obj": "3D mesh · OBJ",
+      "house.ifc": "BIM model · IFC",
+    };
     for (const file of info.downloads) {
       const a = el(
         "a",
-        file === "rooms.csv"
-          ? "Room schedule · CSV"
-          : file.replace("-floor.dxf", " · DXF"),
+        labels[file] ?? file.replace("-floor.dxf", " · DXF"),
       );
       a.href = prefix + file;
       box.append(el("br"), a);
+    }
+    if (info.previous) {
+      const pc = info.previous.counts;
+      const cc = info.counts;
+      const diff = (k, label) => {
+        const d = (cc[k] ?? 0) - (pc[k] ?? 0);
+        return `${label}: ${cc[k] ?? 0}` + (d ? ` (${d > 0 ? "+" : ""}${d})` : "");
+      };
+      box.append(el("h3", "Compared to previous revision"));
+      box.append(el("p", [diff("rooms", "Rooms"), diff("openings", "Openings"), diff("levels", "Levels")].join(" · ")));
     }
     box.append(el("h3", "Latest edits"));
     if (!changes.version) box.append(el("p", "No draft changes saved."));

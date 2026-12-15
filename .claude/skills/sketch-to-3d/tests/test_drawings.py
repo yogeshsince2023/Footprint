@@ -52,6 +52,8 @@ def test_metric_drawing_set(tmp_path):
         assert len(list(csv.DictReader(f))) == len(data["rooms"])
     assert (folder / "house.obj").exists() and "o wall_" in (folder / "house.obj").read_text(encoding="utf8")
     assert (folder / "boq.xlsx").exists() and (folder / "boq.xlsx").stat().st_size > 500
+    ifc_text = (folder / "house.ifc").read_text(encoding="utf8")
+    assert "FILE_SCHEMA(('IFC4'))" in ifc_text and "IFCWALL(" in ifc_text and "IFCSPACE(" in ifc_text
     with pytest.raises(FileExistsError):
         drawings.export(tmp_path, folder, 2)
     with pytest.raises(ValueError, match="metadata"):

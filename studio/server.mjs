@@ -172,7 +172,7 @@ export async function serve({
         );
       }
       const delivery = route.match(
-        /^\/p\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/(rooms\.csv|A[0-9]+-floor\.dxf)$/,
+        /^\/p\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/(rooms\.csv|services\.csv|boq\.xlsx|house\.obj|house\.ifc|A[0-9]+-floor\.dxf)$/,
       );
       if (delivery && !post) {
         const [, projectId, releaseId, name] = delivery;
@@ -260,10 +260,14 @@ export async function serve({
             .sql("SELECT name FROM deliveries WHERE release=? ORDER BY name")
             .all(rid)
             .map((r) => r.name);
+          const hist = store.history(studio, id);
+          const idx = hist.findIndex((h) => h.id === rid);
+          const prevMeta = idx >= 0 && hist[idx + 1] ? store.release(studio, id, hist[idx + 1].id) : null;
           return data({
             downloads,
             revision: p.revision,
             counts: p.review.counts,
+            previous: prevMeta ? { counts: prevMeta.review.counts, options: prevMeta.layouts.map((items, i) => ({ name: prevMeta.brief.designs?.[i]?.name ?? "Option " + (i + 1), pieces: items.length })) } : null,
             issues: p.review.issues,
             options: p.layouts.map((items, i) => ({
               name: p.brief.designs?.[i]?.name ?? "Option " + (i + 1),

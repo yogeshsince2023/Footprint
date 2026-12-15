@@ -53,5 +53,9 @@ function floorFinish(mesh,room,finish,items) {
  old?.dispose();
  const texture=new THREE.CanvasTexture(canvas);
  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- material.map=texture;material.needsUpdate=true;
+ material.map=texture;
+ material.bumpMap=texture;
+ material.bumpScale=wood?.008:.004;
+ material.roughness=wood?.52:.42;
+ material.needsUpdate=true;
 }

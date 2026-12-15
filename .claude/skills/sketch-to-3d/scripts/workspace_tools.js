@@ -247,17 +247,122 @@ function initWorkspaceTools({ estimateBudget, budgetCsv, formatINR }) {
       $("aeOpWid").value = String(op.width);
     }
   }
+  // Real-time 3D house rebuild on structural edits (walls, openings, rooms)
+  function rebuildHouse3D() {
+    house.traverse((o) => { if (o.isMesh) o.geometry?.dispose(); });
+    house.clear();
+    solid.length = 0; cutters.length = 0; growers.length = 0; doors.length = 0;
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.88 });
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x7c5839, roughness: 0.52 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ec9dc, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.38 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c4, roughness: 0.85, side: THREE.DoubleSide });
+    const levels = new Map(CFG.model.levels.map((l) => [l.id, l]));
+    const DOORS = new Set(["door", "french_door", "sliding_door"]);
+
+    for (const w of CFG.model.walls) {
+      const lv = levels.get(w.level) ?? CFG.model.levels[0];
+      const x0 = w.start[0] / 1000, y0 = w.start[1] / 1000;
+      const x1 = w.end[0] / 1000, y1 = w.end[1] / 1000;
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      if (len < 0.02) continue;
+      const ux = (x1 - x0) / len, uy = (y1 - y0) / len;
+      const ang = Math.atan2(uy, ux);
+      const ey = lv.elevation / 1000;
+      const h = (lv.floorToFloor - lv.slabThickness) / 1000;
+      const th = (w.thickness || 115) / 1000;
+      const ops = CFG.model.openings
+        .filter((o) => o.wall === w.id)
+        .map((o) => {
+          const off = (o.offsetMode === "ratio" ? o.offset * len * 1000 : o.offset) / 1000;
+          const ow = o.width / 1000;
+          return { o, a: Math.max(0, off), b: Math.min(len, off + ow) };
+        })
+        .filter((x) => x.b > x.a)
+        .sort((p, q) => p.a - q.a);
+
+      const addSeg = (a, b, yBot, yTop, matRef, type, id) => {
+        const sl = b - a, sh = yTop - yBot;
+        if (sl < 0.01 || sh < 0.01) return;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(sl, sh, type === "opening" ? Math.max(0.03, th * 0.25) : th), matRef);
+        const midT = (a + b) / 2;
+        m.position.set(x0 + ux * midT, ey + yBot + sh / 2, -(y0 + uy * midT));
+        m.rotation.y = ang;
+        m.castShadow = type !== "opening";
+        m.receiveShadow = true;
+        m.userData = { elementType: type, elementId: id };
+        house.add(m);
+        if (type === "wall") { solid.push(m); growers.push(m); }
+        else if (type === "opening" && DOORS.has(CFG.model.openings.find((x) => x.id === id)?.kind)) { doors.push(m); }
+        else if (type === "opening") { solid.push(m); }
+      };
+
+      let cur = 0;
+      for (const { o, a, b } of ops) {
+        if (a > cur) addSeg(cur, a, 0, h, wallMat, "wall", w.id);
+        const sill = (o.sill ?? (DOORS.has(o.kind) ? 0 : 900)) / 1000;
+        const oh = (o.height ?? (DOORS.has(o.kind) ? 2100 : 1200)) / 1000;
+        const top = Math.min(h, sill + oh);
+        if (sill > 0.01) addSeg(a, b, 0, sill, wallMat, "wall", w.id);
+        if (top < h - 0.01) addSeg(a, b, top, h, wallMat, "wall", w.id);
+        if (o.kind !== "opening") addSeg(a, b, sill, top, DOORS.has(o.kind) ? doorMat : glassMat, "opening", o.id);
+        cur = Math.max(cur, b);
+      }
+      if (cur < len) addSeg(cur, len, 0, h, wallMat, "wall", w.id);
+    }
+
+    const cutOn = $("cut")?.classList.contains("on");
+    for (const rf of CFG.model.roofs ?? []) {
+      const lv = levels.get(rf.level) ?? CFG.model.levels[0];
+      if (!rf.polygon?.length) continue;
+      const shape = new THREE.Shape(rf.polygon.map((p) => new THREE.Vector2(p[0] / 1000, p[1] / 1000)));
+      const g = new THREE.ShapeGeometry(shape);
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, roofMat);
+      m.position.y = (lv.elevation + lv.floorToFloor - lv.slabThickness) / 1000;
+      m.castShadow = m.receiveShadow = true;
+      m.visible = !cutOn;
+      m.userData = { elementType: "roof", elementId: rf.id };
+      house.add(m);
+      cutters.push(m);
+    }
+
+    for (const m of roomSlabs.values()) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    roomSlabs.clear(); roomGeo.clear();
+    CFG.roomsGeo = CFG.model.rooms.map((r) => {
+      const lv = levels.get(r.level) ?? CFG.model.levels[0];
+      return { id: r.id, level: r.level, name: r.name, type: r.type, poly: r.polygon.map((p) => [p[0] / 1000, p[1] / 1000]), y: lv.elevation / 1000, ceil: (lv.floorToFloor - lv.slabThickness) / 1000 };
+    });
+    for (const r of CFG.roomsGeo) {
+      roomGeo.set(r.id, r);
+      const g = new THREE.ShapeGeometry(new THREE.Shape(r.poly.map((p) => new THREE.Vector2(p[0], p[1]))));
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+      m.position.y = r.y + 0.004; m.receiveShadow = true; m.userData.roomId = r.id;
+      scene.add(m); roomSlabs.set(r.id, m);
+    }
+    for (const c of CFG.concepts) {
+      for (const cr of c.rooms) {
+        const rm = CFG.model.rooms.find((x) => x.id === cr.room);
+        if (rm) { cr.name = rm.name; cr.type = rm.type; }
+      }
+    }
+    if (typeof resetStaticSolids === "function") resetStaticSolids();
+    box.setFromObject(house);
+    box.getSize(size); box.getCenter(mid);
+  }
+
   function commitArch(mutate) {
     const snap = structuredClone({ rooms: CFG.model.rooms, walls: CFG.model.walls, openings: CFG.model.openings });
     try {
       mutate();
       if (conIdx >= 0 && studio.checkLayout) studio.checkLayout(CFG.model, CFG.options[conIdx].layout);
       window.__modelDirty = true;
+      rebuildHouse3D();
       populateArch();
       applyConcept(conIdx >= 0 ? conIdx : -1);
       if ($("plan").style.display === "block") showPlan();
       $("aeNote").style.color = "#405849";
-      $("aeNote").textContent = "Updated 2D plan & BOQ. Sync with agent to rebuild 3D/renders.";
+      $("aeNote").textContent = "Updated 2D, 3D & BOQ.";
     } catch (e) {
       Object.assign(CFG.model, snap);
       populateArch();

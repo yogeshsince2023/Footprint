@@ -187,7 +187,11 @@ function mountPresentation() {
     $("reviewDialog").showModal();
   };
   $("reviewRoom").onchange = readNote;
-  $("reviewNote").oninput = () => notes.set(noteKey(), $("reviewNote").value);
+  function updateBadge() {
+    const count = [...notes.values()].filter((v) => v.trim()).length;
+    $("feedback").textContent = count ? `Review design (${count})` : "Review design";
+  }
+  $("reviewNote").oninput = () => { notes.set(noteKey(), $("reviewNote").value); updateBadge(); };
   $("favorite").onchange = () => {
     favorite = $("favorite").checked ? conIdx : -1;
   };
