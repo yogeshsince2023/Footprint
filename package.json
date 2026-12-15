@@ -1,0 +1,17 @@
+{
+  "name": "footprint-architect-skill",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "bin": { "footprint": "bin/footprint.mjs" },
+  "files": [
+    "bin/footprint.mjs",
+    ".claude/skills/sketch-to-3d/SKILL.md",
+    ".claude/skills/sketch-to-3d/assets",
+    ".claude/skills/sketch-to-3d/commands",
+    ".claude/skills/sketch-to-3d/references",
+    ".claude/skills/sketch-to-3d/scripts",
+    "!**/__pycache__/**",
+    "!**/*.test.mjs"
+  ]
+}
