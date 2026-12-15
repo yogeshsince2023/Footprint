@@ -1,0 +1,115 @@
+{
+  "schemaVersion": "1.0",
+  "id": "hm_commercial_office",
+  "projectId": "prj_commercial_office",
+  "region": "IN",
+  "displayUnits": "metric",
+  "conventions": { "roomSizes": "clear" },
+  "north": { "angle": 0, "source": "user" },
+  "levels": [
+    {
+      "id": "L0",
+      "name": "Office Floor",
+      "index": 0,
+      "elevation": 150,
+      "floorToFloor": 3300,
+      "slabThickness": 150,
+      "isRoof": false
+    }
+  ],
+  "walls": [
+    { "id": "w_1", "level": "L0", "start": [0, 0], "end": [12000, 0], "thickness": 230, "kind": "exterior", "source": "user" },
+    { "id": "w_2", "level": "L0", "start": [12000, 0], "end": [12000, 8000], "thickness": 230, "kind": "exterior", "source": "user" },
+    { "id": "w_3", "level": "L0", "start": [12000, 8000], "end": [0, 8000], "thickness": 230, "kind": "exterior", "source": "user" },
+    { "id": "w_4", "level": "L0", "start": [0, 8000], "end": [0, 0], "thickness": 230, "kind": "exterior", "source": "user" },
+    { "id": "w_5", "level": "L0", "start": [4000, 0], "end": [4000, 8000], "thickness": 115, "kind": "interior", "source": "user" },
+    { "id": "w_6", "level": "L0", "start": [8500, 0], "end": [8500, 8000], "thickness": 115, "kind": "interior", "source": "user" },
+    { "id": "w_7", "level": "L0", "start": [0, 4200], "end": [4000, 4200], "thickness": 115, "kind": "interior", "source": "user" },
+    { "id": "w_8", "level": "L0", "start": [8500, 4800], "end": [12000, 4800], "thickness": 115, "kind": "interior", "source": "user" },
+    { "id": "w_9", "level": "L0", "start": [8500, 6400], "end": [12000, 6400], "thickness": 115, "kind": "interior", "source": "user" }
+  ],
+  "openings": [
+    { "id": "o_1", "wall": "w_1", "kind": "french_door", "subtype": "double", "offset": 1200, "offsetMode": "absolute", "width": 1500, "height": 2250, "sill": 0, "swing": "left_in", "source": "user" },
+    { "id": "o_2", "wall": "w_1", "kind": "window", "subtype": "sliding_3", "offset": 5000, "offsetMode": "absolute", "width": 2400, "height": 1500, "sill": 750, "source": "user" },
+    { "id": "o_3", "wall": "w_2", "kind": "window", "subtype": "sliding_3", "offset": 1200, "offsetMode": "absolute", "width": 2200, "height": 1500, "sill": 750, "source": "user" },
+    { "id": "o_4", "wall": "w_3", "kind": "window", "subtype": "sliding_3", "offset": 4500, "offsetMode": "absolute", "width": 2400, "height": 1500, "sill": 750, "source": "user" },
+    { "id": "o_5", "wall": "w_3", "kind": "ventilator", "subtype": "fixed", "offset": 1000, "offsetMode": "absolute", "width": 600, "height": 450, "sill": 2200, "source": "user" },
+    { "id": "o_6", "wall": "w_5", "kind": "door", "subtype": "single", "offset": 1500, "offsetMode": "absolute", "width": 1050, "height": 2100, "sill": 0, "swing": "right_in", "source": "user" },
+    { "id": "o_7", "wall": "w_7", "kind": "door", "subtype": "single", "offset": 1400, "offsetMode": "absolute", "width": 1050, "height": 2100, "sill": 0, "swing": "left_in", "source": "user" },
+    { "id": "o_8", "wall": "w_6", "kind": "door", "subtype": "single", "offset": 1500, "offsetMode": "absolute", "width": 950, "height": 2100, "sill": 0, "swing": "left_in", "source": "user" },
+    { "id": "o_9", "wall": "w_6", "kind": "door", "subtype": "single", "offset": 5100, "offsetMode": "absolute", "width": 900, "height": 2100, "sill": 0, "swing": "left_in", "source": "user" },
+    { "id": "o_10", "wall": "w_6", "kind": "door", "subtype": "single", "offset": 6700, "offsetMode": "absolute", "width": 750, "height": 2100, "sill": 0, "swing": "left_in", "source": "user" }
+  ],
+  "rooms": [
+    {
+      "id": "r_rec",
+      "level": "L0",
+      "name": "Reception",
+      "type": "living",
+      "polygon": [[115, 115], [3942.5, 115], [3942.5, 4142.5], [115, 4142.5]],
+      "boundaryWalls": ["w_1", "w_5", "w_7", "w_4"],
+      "labelText": "RECEPTION",
+      "source": "user"
+    },
+    {
+      "id": "r_conf",
+      "level": "L0",
+      "name": "Conference Room",
+      "type": "dining",
+      "polygon": [[115, 4257.5], [3942.5, 4257.5], [3942.5, 7885], [115, 7885]],
+      "boundaryWalls": ["w_7", "w_5", "w_3", "w_4"],
+      "labelText": "CONFERENCE",
+      "source": "user"
+    },
+    {
+      "id": "r_studio",
+      "level": "L0",
+      "name": "Open Workspace",
+      "type": "study",
+      "polygon": [[4057.5, 115], [8442.5, 115], [8442.5, 7885], [4057.5, 7885]],
+      "boundaryWalls": ["w_1", "w_6", "w_3", "w_5"],
+      "labelText": "WORKSPACE",
+      "source": "user"
+    },
+    {
+      "id": "r_dir",
+      "level": "L0",
+      "name": "Director Cabin",
+      "type": "study",
+      "polygon": [[8557.5, 115], [11885, 115], [11885, 4742.5], [8557.5, 4742.5]],
+      "boundaryWalls": ["w_1", "w_2", "w_8", "w_6"],
+      "labelText": "DIRECTOR",
+      "source": "user"
+    },
+    {
+      "id": "r_pan",
+      "level": "L0",
+      "name": "Pantry",
+      "type": "kitchen",
+      "polygon": [[8557.5, 4857.5], [11885, 4857.5], [11885, 6342.5], [8557.5, 6342.5]],
+      "boundaryWalls": ["w_8", "w_2", "w_9", "w_6"],
+      "labelText": "PANTRY",
+      "source": "user"
+    },
+    {
+      "id": "r_wc",
+      "level": "L0",
+      "name": "Restroom",
+      "type": "toilet",
+      "polygon": [[8557.5, 6457.5], [11885, 6457.5], [11885, 7885], [8557.5, 7885]],
+      "boundaryWalls": ["w_9", "w_2", "w_3", "w_6"],
+      "labelText": "WC",
+      "source": "user"
+    }
+  ],
+  "roofs": [
+    {
+      "id": "rf_1",
+      "level": "L0",
+      "kind": "flat",
+      "polygon": [[-115, -115], [12115, -115], [12115, 8115], [-115, 8115]],
+      "parapetHeight": 1000
+    }
+  ],
+  "style": { "preset": "modern" }
+}

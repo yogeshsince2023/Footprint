@@ -40,11 +40,38 @@ function mountPresentation() {
     $("limitations").textContent,
     ...questions,
   ].join(" ");
-  $("paperMode").hidden = !CFG.sketch;
+  $("paperMode").hidden = $("overlayMode").hidden = !CFG.sketch;
   if (CFG.sketch) $("paper").src = CFG.sketch;
   $("plotMode").hidden = !S;
   let mode = "model",
     floor = 0;
+  function syncOverlay() {
+    const active = mode === "overlay";
+    $("sheet").classList.toggle("overlaying", active);
+    $("sheet").classList.toggle(
+      "flag-uncertain",
+      (active || mode === "drawing") && $("ovUncertain").checked,
+    );
+    $("overlayBar").hidden = !active;
+    const draw = $("drawing");
+    if (active) {
+      draw.style.opacity = String(Number($("ovOpacity").value) / 100);
+      draw.style.transform = `translate(${$("ovX").value}%, ${$("ovY").value}%) scale(${Number($("ovScale").value) / 100})`;
+    } else {
+      draw.style.opacity = "";
+      draw.style.transform = "";
+    }
+  }
+  ["ovOpacity", "ovScale", "ovX", "ovY", "ovUncertain"].forEach((id) => {
+    $(id).oninput = $(id).onchange = syncOverlay;
+  });
+  $("ovReset").onclick = () => {
+    $("ovOpacity").value = "68";
+    $("ovScale").value = "100";
+    $("ovX").value = "0";
+    $("ovY").value = "0";
+    syncOverlay();
+  };
   function drawing() {
     const el = $("drawing");
     el.innerHTML = CFG.plans[floor].svg;
@@ -74,24 +101,25 @@ function mountPresentation() {
   }
   function view(next) {
     mode = next;
-    const flat = mode === "paper" || mode === "drawing";
+    const flat = mode === "paper" || mode === "drawing" || mode === "overlay";
     $("sheet").hidden = !flat;
-    $("paper").hidden = mode !== "paper";
-    $("drawing").hidden = mode !== "drawing";
+    $("paper").hidden = mode !== "paper" && mode !== "overlay";
+    $("drawing").hidden = mode !== "drawing" && mode !== "overlay";
     $("recenter").hidden = flat;
-    for (const id of ["paper", "drawing", "model", "plot"]) {
+    for (const id of ["paper", "overlay", "drawing", "model", "plot"]) {
       const active = id === mode;
       $(id + "Mode").classList.toggle("on", active);
       $(id + "Mode").setAttribute("aria-pressed", active);
     }
-    if (mode === "drawing") drawing();
+    if (mode === "drawing" || mode === "overlay") drawing();
+    syncOverlay();
     showSite = mode === "plot";
     siteGroup.visible = showSite;
     if ($("cut").classList.contains("on") === showSite) $("cut").click();
     $("fit").click();
     $("roomCaption").hidden = true;
   }
-  for (const id of ["paper", "drawing", "model", "plot"])
+  for (const id of ["paper", "overlay", "drawing", "model", "plot"])
     $(id + "Mode").onclick = () => view(id);
   $("recenter").onclick = () => view(mode);
   function choose(i) {
@@ -145,10 +173,22 @@ function mountPresentation() {
   let favorite = -1;
   $("reviewRoom").add(new Option("Whole project", ""));
   rooms.forEach((r) => $("reviewRoom").add(new Option(r.name, r.id)));
+  function fillPieces() {
+    const rid = $("reviewRoom").value;
+    $("reviewPiece").replaceChildren(new Option("General room note", ""));
+    const items = CFG.options[conIdx]?.layout ?? [];
+    items.forEach((it, idx) => {
+      if (!rid || it.room === rid) {
+        const rn = rooms.find((r) => r.id === it.room)?.name || it.room;
+        $("reviewPiece").add(new Option((rid ? "" : rn + " · ") + it.kind + " #" + (idx + 1), it.kind + " #" + (idx + 1)));
+      }
+    });
+  }
   function noteKey() {
     return JSON.stringify([conIdx, $("reviewRoom").value]);
   }
   function readNote() {
+    fillPieces();
     $("reviewNote").value = notes.get(noteKey()) || "";
   }
   $("feedback").onclick = () => {
@@ -159,7 +199,22 @@ function mountPresentation() {
     $("reviewDialog").showModal();
   };
   $("reviewRoom").onchange = readNote;
-  $("reviewNote").oninput = () => notes.set(noteKey(), $("reviewNote").value);
+  $("reviewPiece").onchange = () => {
+    const tag = $("reviewPiece").value;
+    if (!tag) return;
+    const prefix = "[" + tag + "] ";
+    const cur = $("reviewNote").value;
+    if (!cur.startsWith(prefix)) {
+      $("reviewNote").value = prefix + cur.replace(/^\[[^\]]+\]\s*/, "");
+      notes.set(noteKey(), $("reviewNote").value);
+      updateBadge();
+    }
+  };
+  function updateBadge() {
+    const count = [...notes.values()].filter((v) => v.trim()).length;
+    $("feedback").textContent = count ? `Review design (${count})` : "Review design";
+  }
+  $("reviewNote").oninput = () => { notes.set(noteKey(), $("reviewNote").value); updateBadge(); };
   $("favorite").onchange = () => {
     favorite = $("favorite").checked ? conIdx : -1;
   };
@@ -186,6 +241,46 @@ function mountPresentation() {
       new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }),
     );
     a.download = "Footprint-review.txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  };
+  const initialLayouts = CFG.options.map((o) => JSON.stringify(o.layout));
+  const changedLayouts = () =>
+    CFG.options.flatMap((o, i) =>
+      JSON.stringify(o.layout) === initialLayouts[i]
+        ? []
+        : [{ option: i + 1, layout: o.layout }],
+    );
+  const review = CFG.sketchReview;
+  const issues = review?.issues ?? [];
+  $("sketchIssues").hidden = !issues.length;
+  $("sketchIssues").querySelector("summary").textContent =
+    "Sketch checks · " + issues.length + " to review";
+  for (const issue of issues) {
+    const li = document.createElement("li");
+    li.textContent = issue.message;
+    $("sketchIssues").querySelector("ul").append(li);
+  }
+  $("handoff").hidden = $("handoffHelp").hidden = !review;
+  $("handoff").onclick = () => {
+    const payload = {
+      revision: review.revision,
+      preferred: favorite < 0 ? null : favorite + 1,
+      notes: [],
+      edits: changedLayouts(),
+    };
+    for (const [key, text] of notes) {
+      if (!text.trim()) continue;
+      const [index, room] = JSON.parse(key);
+      payload.notes.push({ room, option: index + 1, text: text.trim() });
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      }),
+    );
+    a.download = "Footprint-changes.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 20000);
   };
@@ -226,9 +321,58 @@ function mountPresentation() {
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && xf) finish();
   });
+  const back = document.createElement("button");
+  back.id = "returnMeeting";
+  back.textContent = "Present";
+  $("bar").prepend(back);
+  const meetingStyle = $("meetingStyle").sheet;
+  function editProject(services) {
+    $("meeting").hidden = true;
+    meetingStyle.disabled = true;
+    document.body.classList.add("editingProject");
+    if (mode === "plot") view("model");
+    planLevel = floor;
+    if (services) $("svcbtn").click();
+    else {
+      panel(true);
+      if (conIdx >= 0) $("edit").open = true;
+    }
+    resizeView();
+  }
+  $("systems").hidden = !SV;
+  $("systems").onclick = () => editProject(true);
+  $("workspace").onclick = () => editProject(false);
+  back.onclick = () => {
+    const room = selectedRoom?.id;
+    $("fit").click();
+    if (SV && $("svc").style.display === "block") $("svcbtn").click();
+    if ($("plan").style.display === "block") $("plan2d").click();
+    $("more").open = false;
+    floor = planLevel;
+    panel(false);
+    document.body.classList.remove("editingProject");
+    meetingStyle.disabled = false;
+    $("meeting").hidden = false;
+    view("model");
+    choose(Math.max(0, conIdx));
+    const gallery = $("openGallery");
+    if (gallery) {
+      const changed = changedLayouts().length > 0;
+      gallery.textContent = changed ? "Original renders" : "Renders";
+      gallery.title = changed
+        ? "Saved renders predate the layout edits. Return the changes to your agent to regenerate."
+        : "";
+    }
+    resizeView();
+    if (room) {
+      selectRoom(room, false);
+      caption();
+    }
+  };
   panel(false);
   view("model");
   choose(0);
   resizeView();
+  /* FOOTPRINT_LIVE */
 }
 mountPresentation();

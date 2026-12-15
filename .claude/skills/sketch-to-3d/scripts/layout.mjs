@@ -216,7 +216,11 @@ export function components(items) {
         add(((i + 0.015) * W) / 3, D * 0.94, W * 0.32, D * 0.045, 0.06, H - 0.07, f.color, f.kind);
         add(((i + 0.83) * W) / 3, D * 0.985, W * 0.016, D * 0.015, H * 0.55, 0.17, 0x4c4034);
       }
-      if (kitchen) add(0, 0, W, D, H, 0.045, 0x494844);
+      if (kitchen) {
+        add(0, 0, W, D, H, 0.045, 0x494844);
+        add(0.14 * W, 0.16 * D, Math.min(0.56, 0.28 * W), 0.62 * D, H + 0.045, 0.015, 0xb8bec2, "tv"); // sink bowl
+        add(0.58 * W, 0.18 * D, Math.min(0.6, 0.28 * W), 0.58 * D, H + 0.045, 0.014, 0x1e2224); // cooktop
+      }
     } else if (f.kind === "tv") {
       add(0, 0, W, D*.94, 0, 0.42, wood, "desk");
       for(let j=0;j<24;j++) add(W*j/24,D*.94,W*.033,D*.06,.045,.35,wood,"desk");
@@ -228,6 +232,10 @@ export function components(items) {
       if(f.kind==="table" && f.h<.6){
         add(W*.3,D*.38,W*.34,D*.24,f.h,.032,0xf2e5cb);
         add(W*.32,D*.4,W*.32,D*.22,f.h+.032,.02,0x434e47);
+      }
+      if(f.kind==="desk"){
+        add(0.24 * W, 0.16 * D, 0.52 * W, 0.06 * D, f.h + 0.08, 0.32, 0x1e2326, "tv");
+        add(0.45 * W, 0.14 * D, 0.1 * W, 0.14 * D, f.h, 0.08, 0x3b3f42);
       }
       if(f.kind==="chair") add(W*.04,D*.1,W*.92,D*.86,f.h,.045,0xd7c4a8,"linen");
       if (f.kind === "chair") add(0, 0, W, D * 0.1, f.h, 0.43, f.color, "chair");

@@ -1,5 +1,42 @@
 # Footprint
 
+## Install the skill with npx
+
+Run from the project folder with Node.js 18+, Python 3.10+ and Git installed. To use the current GitHub branch, run
+
+```sh
+npx --yes "github:yogeshsince2023/Footprint#codex/architect-presentation" install
+```
+
+The npm package command is `npx footprint-ai install` once the package is published. Verify the package links to this repository before running it.
+
+Footprint checks local settings folders and executable names without launching the apps. Detection is a hint. Select any combination by number (for example `1,2`), type `detected` or `all`, or press Enter to cancel. To skip the picker, append one or more IDs after `install`, for example `install codex claude-code`.
+
+| ID | Project skill folder |
+| --- | --- |
+| `codex`, `antigravity` | `.agents/skills/sketch-to-3d` (one shared copy) |
+| `claude-code` | `.claude/skills/sketch-to-3d` plus commands in `.claude/commands` |
+| `cursor` | `.cursor/skills/sketch-to-3d` |
+| `windsurf` | `.windsurf/skills/sketch-to-3d` |
+| `vscode` (Copilot) | `.github/skills/sketch-to-3d` |
+
+The installer checks every destination for conflicts before copying. If a skill or command already exists, rerun with only new destinations. Each new folder gets its own Python environment, dependency installation, sample model check and test viewer build. If setup fails, use the printed retry command, then install any remaining destinations. Keep `.venv/` and `__pycache__/` out of version control.
+
+After “Skill ready”, reopen the project, attach a plan and ask “Use Footprint to check this sketch and flag missing dimensions.” The Studio server requires the repository checkout.
+
+**[Footprint Studio pilot](studio/README.md)** adds project intake, private studio accounts, issued revisions, saved edits and revocable client PDF reviews to this repository. Run the local preview with sample data before enrolling a studio.
+
+## Start in the chat where you attach the sketch
+
+Open the repository root as your workspace, or extract the portable skill package into a fresh project. Keep both hidden directories together. Claude Code uses `.claude/skills/sketch-to-3d`. Codex and Antigravity can discover `.agents/skills/footprint`, which points to the same implementation. VS Code needs a skill-capable agent such as Copilot Chat in agent mode. Select a host with image access and permission to run workspace commands.
+
+Attach the plan in that chat and ask “Use Footprint to read this sketch. Check the dimensions and door access with me before building the design.” If the skill is not discovered, ask the same host to read `.claude/skills/sketch-to-3d/SKILL.md` directly. Give it the local image path if the attachment cannot be saved. The host handles vision and questions. The local scripts make no separate AI calls. Your host's own data policy still applies.
+
+1. The agent separates written dimensions from guesses and flags unresolved details. For local setup use `node .claude/skills/sketch-to-3d/scripts/sf.mjs setup --here`. This leaves other apps’ settings alone.
+2. Run `node .claude/skills/sketch-to-3d/scripts/sf.mjs review model.json sketch.png brief.json` to compare the model to recorded counts and wall measurements. The checker cannot independently interpret the image. [Review instructions](.claude/skills/sketch-to-3d/commands/plan-review.md) describe the optional sketchCheck fields.
+3. Open the generated pitch.html, or present.html with rendered stills. **Services** opens the plan and model with wiring, cooling, water and drains. **Edit** opens the furniture tools. **Present** returns to the same meeting.
+4. For automatic local saving, start the live viewer from the same project. For offline file sharing only, in **Review design**, choose **Save for agent** before closing. Attach Footprint-changes.json to the original chat and request a revision. The agent can append the file to the review command to check revision identity, notes and edited layouts. The file contains no automatic chat connection. Only load trusted projects and review client requests before applying edits.
+
 **Turn a floor-plan sketch into a dimension-correct 3D house, room-by-room interior designs, a Vastu review and a walkthrough video. Inside Claude Code. No web app, no API key, no server.**
 
 You give Claude Code a picture of a plan (hand drawing, photo of paper, builder brochure). Claude reads it, asks only what is missing, and writes one HTML file you can open in any browser, share, or send to a client.
@@ -7,6 +44,19 @@ You give Claude Code a picture of a plan (hand drawing, photo of paper, builder 
 | Your sketch | What you get |
 |---|---|
 | <img src="examples/villa-3bhk/sketch.png" width="380" alt="Hand-drawn style floor plan of a 3-bedroom villa"> | <img src="examples/villa-3bhk/demo.gif" width="520" alt="Generated walkthrough: sketch, walls rising, furnished model, walk inside"> |
+
+### Review viewer edits in the same chat
+
+Ask your agent to open your generated presentation in live mode. The two commands below run from the project root in separate terminals. Use the presentation directory containing review.json, model.json, brief.json and the original layouts. Supply the optional relative path to a matching exported present.html inside that directory to include stills.
+
+```sh
+node .claude/skills/sketch-to-3d/scripts/sf.mjs live out/meeting
+node .claude/skills/sketch-to-3d/scripts/sf.mjs changes out/meeting
+```
+
+Open the private loopback link printed by the first command. After editing, wait for **Saved locally** and say **Check my changes** in the original chat. The agent reads the second command’s result with before/after furniture coordinates, notes, preferences and view context. It must have access to the same project files. This does not initiate an AI call or automatically update approved drawings or renders.
+
+Keep the private link on this computer. Only serve a trusted, locally generated workspace. A standalone HTML opened from disk remains offline. Stop the server with Ctrl+C. It also expires after eight hours without a page load or save. Run live again for a fresh link and the same draft. Details are in [the live workflow](.claude/skills/sketch-to-3d/commands/plan-live.md).
 
 **[Download the Pune villa presentation](examples/villa-3bhk/pitch.html)** using GitHub’s Download raw file button. Open it in a WebGL2 browser. Everything runs offline.
 

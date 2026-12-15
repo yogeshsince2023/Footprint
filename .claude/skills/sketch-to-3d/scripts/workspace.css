@@ -1,0 +1,98 @@
+#returnMeeting {
+  background: #20493d;
+  color: white;
+}
+body.editingProject.svcMode.planning #plan {
+  width: 43vw;
+}
+body.editingProject.svcMode.planning #stage {
+  left: 43vw;
+}
+body.editingProject #svcChips {
+  gap: 4px;
+  justify-content: center;
+  bottom: 6px;
+}
+body.editingProject #svcChips button {
+  font-size: 12px;
+  padding: 6px 8px;
+  gap: 4px;
+}
+@media (max-width: 1000px), (max-height: 550px) {
+  body.editingProject #bar {
+    gap: 3px;
+    padding: 0 3px;
+  }
+  body.editingProject #bar > button,
+  body.editingProject #more summary {
+    padding: 7px 4px;
+    font-size: 11px;
+  }
+  body.editingProject #svcChips {
+    position: fixed;
+    background: #fbfaf6;
+    bottom: 0;
+    left: 0;
+    max-width: none;
+    width: 100%;
+    padding: 4px 0;
+    gap: 3px;
+  }
+  body.editingProject #svcChips button {
+    font-size: 11px;
+    padding: 4px;
+    gap: 2px;
+  }
+  body.editingProject:has(#svcbtn.on) #stage {
+    bottom: 47px;
+  }
+  body.editingProject:has(#svcbtn.on) #plan {
+    bottom: 47px;
+  }
+  body.editingProject.planning.svcMode #plan {
+    width: 50vw;
+  }
+  body.editingProject.planning.svcMode #stage {
+    left: 50vw;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  body.editingProject.planning.svcMode #plan {
+    width: 100%;
+    height: 42dvh;
+  }
+  body.editingProject.planning.svcMode #stage {
+    left: 0;
+    top: calc(var(--header) + 42dvh);
+  }
+}
+@media (max-width: 540px) and (orientation: landscape) {
+  body.editingProject.planning #plan {
+    width: 50vw;
+    height: auto;
+    bottom: 0;
+  }
+  body.editingProject.planning #stage {
+    left: 50vw;
+    top: var(--header);
+  }
+  body.editingProject.planning #plan svg {
+    max-height: calc(100dvh - 155px);
+  }
+}
+@media (max-width: 440px) {
+  body.editingProject #site {
+    display: none;
+  }
+  body.editingProject #svcChips button:before {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  body.editingProject #fit {
+    display: none;
+  }
+  body.editingProject:has(#svcbtn.on) #stage {
+    bottom: 88px;
+  }
+}

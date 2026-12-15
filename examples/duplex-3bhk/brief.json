@@ -1,0 +1,11 @@
+{
+  "title": "Duplex 3BHK Residence · Footprint",
+  "city": "Pune",
+  "latitude": 18.52,
+  "requirements": "Two-storey duplex residence: ground-floor living, dining, kitchen, two bedrooms, temple and parking; first-floor family lounge, study and upper bedrooms.",
+  "clearance": 900,
+  "budget": { "tier": "standard" },
+  "vastu": { "strict": false, "entrance": "S", "alignFurniture": true },
+  "services": { "occupants": 6, "climate": "composite", "cooling": "ac", "ac": ["r_b1", "r_b2", "r_b1_u", "r_b2_u", "r_kit_u"], "phase": 3 },
+  "sketchCheck": { "rooms": 24, "levels": 2 }
+}

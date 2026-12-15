@@ -107,5 +107,15 @@ export function editor({ model, options, report, services = null, draw, refresh,
       $("edit").open = true;
       $("edit").scrollIntoView({ block: "nearest" });
     },
+    nudge(index, dxMm, dyMm) {
+      if (current < 0) return;
+      const next = structuredClone(options[current].layout),
+        p = next[index];
+      if (!p) return;
+      selected = index;
+      select.value = String(index);
+      p.rect = p.rect.map((x, i) => x + (i % 2 ? dyMm : dxMm));
+      commit(next);
+    },
   };
 }

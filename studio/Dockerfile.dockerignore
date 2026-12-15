@@ -1,0 +1,12 @@
+**
+!studio/
+!studio/*.mjs
+!studio/app.css
+!studio/app.js
+!studio/index.html
+!.claude/
+!.claude/skills/
+!.claude/skills/sketch-to-3d/
+!.claude/skills/sketch-to-3d/scripts/
+!.claude/skills/sketch-to-3d/scripts/*.mjs
+!.claude/skills/sketch-to-3d/scripts/*.js

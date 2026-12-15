@@ -18,6 +18,7 @@ import { propose, checkLayout, components } from "./layout.mjs";
 import { planSvgs, legendHtml } from "./plan_svg.mjs";
 import { planServices } from "./services.mjs";
 import { planExterior } from "./exterior.mjs";
+import { estimateBudget, budgetCsv } from "./budget.mjs";
 
 globalThis.FileReader ??= class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then((b) => { this.result = b; this.onloadend?.(); }); }
@@ -80,8 +81,11 @@ if(has("package-dir")){
   write("interior-"+(i+1)+".json",{concept:c,rooms:design.rooms,walls:model.walls,openings:model.openings,parts:components(items),notes:option.notes});
   planSvgs(model,items,{vastu}).forEach((level,k)=>write("plan-"+(i+1)+"-floor-"+(k+1)+".svg",level.svg));
  });
+ const firstEst=estimateBudget(model,{layout:options[0]?.layout??[],concept:design.concepts[0]??null,services,tier:brief.budget?.tier??"standard",rates:brief.budget?.rates??{}});
+ write("budget.json",firstEst);
+ write("boq.csv",budgetCsv(firstEst));
 }
-const studioCode=["sunlight","sketch_furniture","layout","plan_svg","studio_view"].map(name=>
+const studioCode=["sunlight","sketch_furniture","layout","plan_svg","budget","studio_view"].map(name=>
  fs.readFileSync(new URL("./"+name+".mjs",import.meta.url),"utf8").replace(/^import .*;$/gm,"").replace(/^export /gm,"")).join("\n");
 
 const plans = planSvgs(model, furniture.items, { vastu, services }).map((p) => ({ level: p.level, name: p.name, svg: p.svg }));
@@ -104,6 +108,8 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <div id="bar"><b>${cfg.title.replace(/</g, "&lt;")}</b>
 <button id="fit">Reset</button><button id="plan2d">2D plan</button><button id="site">Site</button><button id="svcbtn">Services</button><button id="panel" aria-controls="side">Design</button>
 <details id="more"><summary>More</summary><div id="actions">
+<label style="font-size:12px;color:#4f5c55">View mode<select id="viewMode" aria-label="View mode"><option value="shaded">Shaded</option><option value="white">White model</option><option value="wire">Wireframe</option><option value="exploded">Exploded floors</option><option value="section">Section cut</option></select></label>
+<div id="secWrap" hidden>Section <span id="secVal">2.2 m</span><input id="secSlider" type="range" min="0.4" max="8" step="0.1" value="2.2"></div>
 <button id="play">Play</button><button id="cut" class="on">Roof cutaway</button><button id="walk">Walk</button><button id="tour">Tour</button><button id="furn" class="on">Furniture</button><button id="vbtn">Vastu</button><button id="xform">Transform</button><button id="rec">Record video</button><a id="dl" style="display:none" download="transformation.webm">Download video</a>
 </div></details></div>
 <div id="stage"></div>
@@ -114,22 +120,38 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <button data-delta="-1,0" aria-label="Move left">←</button><button data-delta="0,1" aria-label="Move up">↑</button><button data-delta="0,-1" aria-label="Move down">↓</button><button data-delta="1,0" aria-label="Move right">→</button><button id="rotatePiece">Rotate</button></fieldset>
 <div id="editNote" role="status"></div>
 <button id="undoMove">Undo</button> <button id="restoreLayout">Reset</button>
-<button id="saveLayout">Save layout</button> <button id="savePlan">Save SVG</button></details><div id="sun" class="card"><div id="clock">12:00</div><input id="time" type="range" min="6" max="21" step="0.25" value="12">
+<button id="saveLayout">Save layout</button> <button id="savePlan">Save SVG</button></details>
+<details class="card" id="archEdit"><summary>Edit structure</summary>
+<div class="ae-sec"><b>Room</b>
+<select id="aeRoom" aria-label="Room"></select>
+<div class="ae-row"><input id="aeRoomName" placeholder="Room name"><select id="aeRoomType" aria-label="Room type"><option value="living">living</option><option value="dining">dining</option><option value="bedroom">bedroom</option><option value="kitchen">kitchen</option><option value="study">study</option><option value="puja">puja</option><option value="bath">bath</option><option value="toilet">toilet</option><option value="wc">wc</option><option value="store">store</option><option value="utility">utility</option><option value="passage">passage</option></select></div>
+<button id="aeApplyRoom" type="button">Apply room</button></div>
+<div class="ae-sec"><b>Wall</b>
+<select id="aeWall" aria-label="Wall"></select>
+<div class="ae-row"><input id="aeWStart" aria-label="Wall start mm" placeholder="x1,y1"><input id="aeWEnd" aria-label="Wall end mm" placeholder="x2,y2"><input id="aeWThick" type="number" min="50" max="600" aria-label="Thickness mm" placeholder="mm"></div>
+<div class="ae-row"><button id="aeApplyWall" type="button">Apply wall</button><button id="aeAddWall" type="button">Add wall</button></div></div>
+<div class="ae-sec"><b>Door / Window</b>
+<select id="aeOpening" aria-label="Opening"></select>
+<div class="ae-row"><select id="aeOpKind" aria-label="Opening kind"><option value="door">door</option><option value="window">window</option><option value="french_door">french_door</option><option value="sliding_door">sliding_door</option><option value="ventilator">ventilator</option></select><input id="aeOpOff" type="number" min="0" aria-label="Offset mm" placeholder="offset"><input id="aeOpWid" type="number" min="300" max="4000" aria-label="Width mm" placeholder="width"></div>
+<div class="ae-row"><button id="aeApplyOp" type="button">Apply</button><button id="aeAddOp" type="button">Add</button><button id="aeDelOp" type="button">Remove</button></div></div>
+<div id="aeNote" role="status"></div>
+<button id="saveModel" type="button">Save model.json</button></details><div id="sun" class="card"><div id="clock">12:00</div><input id="time" type="range" min="6" max="21" step="0.25" value="12">
 <div style="margin-top:6px"><button id="summer" class="on">Summer</button> <button id="winter">Winter</button></div>
 <div id="sunInfo" style="margin-top:6px;color:#555"></div>
 <details id="exposure"><summary style="cursor:pointer;margin-top:8px">Direct sun hours</summary>
 <div id="hours"></div><small>Average over each floor or pool surface, sampled every 10 minutes in solar time. Clear sky, building shadows only. Excludes neighbours, trees and furnishings.</small></details></div>
 <div id="concept" class="card"><div id="conBtns"></div><div id="conInfo" style="margin-top:6px"></div></div>
+<div id="budget" class="card"></div>
 <div id="vastu" class="card" style="display:none"></div>
 <div id="svc" class="card" style="display:none"></div>
 <div id="roomInfo" class="card" style="display:none"></div></div>
-<div id="plan" class="card"><div id="planTabs"></div><div id="planSvg"></div></div>
+<div id="plan" class="card"><div id="planTabs"></div><div id="planTools"><button id="measureBtn" type="button">Measure</button><span id="measureOut"></span></div><div id="planSvg"></div></div>
 <div id="ov"><img id="ovImg" alt="original layout"></div><div id="cap"></div>
 <div id="hint">Click to look · arrows move · Esc exits</div>
 <script type="module">
 ${fs.readFileSync(new URL("./vendor/browser.js",import.meta.url),"utf8").replaceAll(/<\/script/gi,"<\\/script")}
 const { OrbitControls, GLTFLoader } = THREE;
-const CFG = ${JSON.stringify({ model, options, exposure, assumptions, reviewPoints: has("pitch") ? brief.reviewPoints : undefined, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, exterior: cfg.exterior, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
+const CFG = ${JSON.stringify({ model, options, exposure, assumptions, budgetTier: brief.budget?.tier ?? "standard", budgetRates: brief.budget?.rates ?? {}, sketchReview: has("review-json") ? JSON.parse(fs.readFileSync(opt("review-json"),"utf8")) : undefined, reviewPoints: has("pitch") ? brief.reviewPoints : undefined, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, exterior: cfg.exterior, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
 const GLB = "${cfg.glb}";
 const $ = (id) => document.getElementById(id);
 
@@ -138,6 +160,8 @@ renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,innerWidth<800?1.75:1)
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.04;
 $("stage").appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xeeeae2);
@@ -196,13 +220,24 @@ if (S) {
   const px = Math.max(Math.abs(S.plot.x0 - mid.x), Math.abs(S.plot.x1 - mid.x)), pz = Math.max(Math.abs(S.plot.z0 - mid.z), Math.abs(S.plot.z1 - mid.z));
   reach = Math.max(span, Math.hypot(px, pz));
 }
-const furnMeshes = [], staticSolids=solid.length;
+const furnMeshes = [], staticSolids=[];
+function resetStaticSolids() {
+  staticSolids.length = 0;
+  for (const o of solid) staticSolids.push(o);
+}
+resetStaticSolids();
+function furnMat(f) {
+  if (["sofa", "chair", "linen"].includes(f.kind)) return new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.9, metalness: 0.02 });
+  if (f.kind === "counter") return new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.28, metalness: 0.08 });
+  if (f.kind === "tv") return new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.18, metalness: 0.35 });
+  return new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.48, metalness: 0.04 });
+}
 function mountFurniture(parts) {
  for(const {o} of furnMeshes){o.geometry.dispose();o.material.dispose();}
- furnGroup.clear();solid.length=staticSolids;furnMeshes.length=0;
+ furnGroup.clear();solid.length=0;for(const s of staticSolids)solid.push(s);furnMeshes.length=0;
  $("furn").style.display=parts.length?"":"none";
  for (const f of parts) {
-  const o = slab({ x0: f.x0, x1: f.x1, z0: f.z0, z1: f.z1 }, f.y0 - gy, f.h, f.color, furnGroup, new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.85 }));
+  const o = slab({ x0: f.x0, x1: f.x1, z0: f.z0, z1: f.z1 }, f.y0 - gy, f.h, f.color, furnGroup, furnMat(f));
   if (["linen","sofa","chair"].includes(f.kind)) {
     const w=f.x1-f.x0, d=f.z1-f.z0, h=f.h;
     const radius=Math.min(.075, Math.min(w,d,h)*.35);
@@ -251,9 +286,15 @@ let footprints=[];
 const originalPlans=CFG.plans;
 const studio=(()=>{
 ${studioCode}
-return editor({model:CFG.model,options:CFG.options,report:CFG.vastu,services:CFG.services,$,blocked:()=>!!(xf||intro||tour||walking),refresh:applyConcept,
- draw(parts,plans,items){footprints=items;mountFurniture(parts);CFG.plans=plans;}});
+return {
+ ...editor({model:CFG.model,options:CFG.options,report:CFG.vastu,services:CFG.services,$,blocked:()=>!!(xf||intro||tour||walking),refresh:applyConcept,
+  draw(parts,plans,items){footprints=items;mountFurniture(parts);CFG.plans=plans;}}),
+ budget: { estimateBudget, budgetCsv, formatINR },
+ checkLayout,
+};
 })();
+${fs.readFileSync(new URL("./workspace_tools.js",import.meta.url),"utf8")}
+const wsTools = initWorkspaceTools(studio.budget);
 function applyConcept(i, fade = 1) {
   studio.show(i);
   if(i<0){mountFurniture(CFG.furniture);CFG.plans=originalPlans;}
@@ -273,6 +314,7 @@ function applyConcept(i, fade = 1) {
   const dots = (c?.palette ?? []).map((h) => '<span class="sw" style="background:' + h + '"></span>').join("");
   $("conInfo").innerHTML = c ? "<b>" + escapeHtml(c.name) + "</b> " + dots + '<div style="color:#555;margin-top:3px">' + escapeHtml(c.blurb) + "</div>" + c.rooms.map((r) => '<div class="rl"><b>' + escapeHtml(r.name) + "</b>" + escapeHtml(r.text) + "</div>").join("") : '<span style="color:#555">Original: plain floors and walls. Pick a concept to compare designs.</span>';
   if (selectedRoom) updateRoomInfo(selectedRoom);
+  wsTools.onConcept();
 }
 $("conBtns").innerHTML = ["Original", ...CFG.concepts.map((c) => c.name)].map((n) => "<button>" + escapeHtml(n) + "</button>").join(" ");
 document.querySelectorAll("#conBtns button").forEach((b, k) => (b.onclick = () => {
@@ -293,6 +335,7 @@ function showPlan() {
   $("planSvg").querySelectorAll(".room").forEach((p) => p.classList.toggle("sel", p.dataset.room === selectedRoom?.id));
   $("planTabs").querySelectorAll("button").forEach((b) => (b.onclick = () => { planLevel = Number(b.dataset.k); showPlan(); }));
   $("planSvg").querySelectorAll(".room").forEach((p) => (p.onclick = () => selectRoom(p.dataset.room, true)));
+  wsTools.onPlanRender();
 }
 $("plan2d").onclick = () => { const on = $("plan").style.display !== "block"; $("plan").style.display = on ? "block" : "none"; $("plan2d").classList.toggle("on", on); document.body.classList.toggle("planning",on); if (on) {showPlan();if(compact.matches)panel(false);} resizeView(); };
 function selectRoom(id, fly) {
@@ -413,12 +456,12 @@ if (SV) {
   const box = (w, h, d, m, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry), cyl = (r, h, m, x, y, z) => put(new THREE.CylinderGeometry(r, r, h, 20), m, x, y, z);
   // Runs follow the planned routes: cables on the ceiling (sockets low), water pipes low on the wall, AC pipes high, drains under the floor.
   // Short vertical legs join each run to its fixtures and the roof tank pipe drops down its shaft.
-  const RUN = { wire: ["elec", 0xf2a900, 0.07], supply: ["water", 0x1f6fa5, 0.09], riser: ["water", 0x1f6fa5, 0.11], pipe: ["cool", 0x3d9be0, 0.09], drain: ["drain", 0x7a4b2a, 0.13] };
+  const RUN = { wire: ["elec", 0xf2a900, 0.07], supply: ["water", 0x1f6fa5, 0.09], riser: ["water", 0x1f6fa5, 0.11], pipe: ["cool", 0x3d9be0, 0.09], duct: ["cool", 0x94a3b8, 0.15], drain: ["drain", 0x7a4b2a, 0.13] };
   const seg = (g, m, a, b, y, w) => { const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz); if (len < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(len + w, w, w), m); o.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); o.rotation.y = -Math.atan2(dz, dx); g.add(o); };
   const leg = (g, m, p, y0, y1, w) => { if (Math.abs(y1 - y0) < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(w, Math.abs(y1 - y0), w), m); o.position.set(p[0], (y0 + y1) / 2, p[1]); g.add(o); };
   for (const r of SV.runs) {
     const spec = RUN[r.kind]; if (!spec) continue; const l = lvl.get(r.level) || top, fy = l.elevation / 1000, ceil = fy + l.floorToFloor / 1000 - 0.25;
-    const y = r.kind === "wire" ? (r.sub === "sock" ? fy + 0.3 : ceil) : r.kind === "supply" ? fy + 0.35 : r.kind === "pipe" ? fy + 2.55 : r.kind === "riser" ? roofY - 0.1 : fy + 0.05;
+    const y = r.kind === "wire" ? (r.sub === "sock" ? fy + 0.3 : ceil) : r.kind === "supply" ? fy + 0.35 : r.kind === "pipe" ? fy + 2.55 : r.kind === "duct" ? ceil - 0.06 : r.kind === "riser" ? roofY - 0.1 : fy + 0.05;
     const m = mat(spec[1], 0.5, r.kind === "wire" ? { emissive: 0x7a5200 } : undefined), w = r.sub === "lf" || r.sub === "sock" ? spec[2] * 0.7 : spec[2], g = svcGroups[spec[0]];
     const pts = r.path.map((p) => [p[0] / 1000, -p[1] / 1000]);
     if (r.sub === "rise") { const up = lvl.get(r.toLevel); if (up) leg(g, m, pts[0], ceil, up.elevation / 1000 + up.floorToFloor / 1000 - 0.25, w * 1.3); continue; }
@@ -699,8 +742,9 @@ renderer.setAnimationLoop((now) => {
 
 if (has("pitch")) {
   const asset=(name)=>fs.readFileSync(new URL("./pitch."+name,import.meta.url),"utf8");
-  const pitch=html.replace("</style>",()=>asset("css")+"\n</style>")
-    .replace("<body>",()=>"<body>"+asset("html"))
+  const workspace=fs.readFileSync(new URL("./workspace.css",import.meta.url),"utf8");
+  const pitch=html.replace("</style>",()=>workspace+'</style><style id="meetingStyle">'+asset("css")+'</style>')
+    .replace("<body>",()=>'<body><div id="meeting">'+asset("html")+'</div>' )
     .replace("</script></body>",()=>asset("js")+"\n</script></body>");
   fs.writeFileSync(opt("pitch"),pitch,{flag:"wx"});
 }

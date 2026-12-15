@@ -70,11 +70,54 @@ function setup(args) {
   const b = run(process.execPath, [path.join(target, "scripts", "build_viewer.mjs"), tmpl, out]);
   if (b.status !== 0 || !fs.existsSync(out) || fs.statSync(out).size < 50_000) die(`Self-test failed (build):\n${b.stdout}${b.stderr}`);
   fs.rmSync(out, { force: true });
-  console.log(`\nOK. Skill ready at ${target}\nOpen Claude Code in any folder and share a sketch, or type /sketch-to-3d.`);
+  console.log(`\nOK. Skill ready at ${target}\nOpen the project in your image-capable agent and attach the sketch. Ask it to use Footprint.`);
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === "setup") setup(rest);
+else if (cmd === "mcp") {
+  const { serveStdio } = await import("./mcp.mjs");
+  serveStdio();
+}
+else if (cmd === "sync") {
+  const { callTool } = await import("./mcp.mjs");
+  if (!rest[0]) die("Usage: node sf.mjs sync <presentation> [new-folder]");
+  try { console.log(JSON.stringify(await callTool("sync_presentation", { dir: rest[0], outDir: rest[1] }), null, 2)); }
+  catch (error) { die(error.message); }
+}
+else if (cmd === "budget") {
+  const { estimateBudget, budgetCsv } = await import("./budget.mjs");
+  const { propose } = await import("./layout.mjs");
+  const { planServices } = await import("./services.mjs");
+  const pos = [];
+  const opts = {};
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i].startsWith("--")) opts[rest[i].slice(2)] = rest[++i];
+    else pos.push(rest[i]);
+  }
+  if (!pos[0]) die("Usage: node sf.mjs budget <model.json> [--layout layout.json] [--tier economy|standard|premium] [--csv out.csv]");
+  const model = JSON.parse(fs.readFileSync(pos[0], "utf8"));
+  const layout = opts.layout ? JSON.parse(fs.readFileSync(opts.layout, "utf8")) : propose(model, 0).layout;
+  const services = planServices(model);
+  const est = estimateBudget(model, { layout, services, tier: opts.tier ?? "standard" });
+  if (opts.csv) fs.writeFileSync(opts.csv, budgetCsv(est));
+  console.log(JSON.stringify(est, null, 2));
+}
+else if (cmd === "live" || cmd === "changes") {
+  const { serve, changes } = await import("./live.mjs");
+  try {
+    if (cmd === "live") {
+      const session = await serve(...rest);
+      console.log("Footprint live (private to this computer) " + session.url);
+      console.log("Keep this process open while editing. Stop with Ctrl+C.");
+    } else console.log(JSON.stringify(changes(...rest),null,2));
+  } catch(error) { die(error.message); }
+}
+else if (cmd === "review") {
+  const {review} = await import("./review.mjs");
+  try { console.log(JSON.stringify(review(rest),null,2)); }
+  catch(error) { die(error.message); }
+}
 else if (cmd === "export" || cmd === "render") {
   const args = cmd === "export"
     ? ["run","--script",path.join(here,"scripts","drawings.py")]
@@ -96,4 +139,4 @@ else if (cmd === "check" || cmd === "build") {
     r = run(p, [script, ...rest], { stdio: "inherit" });
   } else r = run(process.execPath, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
-} else die("usage: node sf.mjs export <presentation> <new-folder> [--option 1] [--images render-folder] | render <glb> <new-folder> --lat N --north N [--interior interior-1.json] | setup [--dest DIR] [--here] | present <model.json> <image> <new-folder> <brief.json> | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);
+} else die("usage: node sf.mjs live <presentation> [relative-viewer.html] | changes <presentation> | review <model> <image> <brief> [feedback] | export <presentation> <new-folder> [--option 1] [--images render-folder] | render <glb> <new-folder> --lat N --north N [--interior interior-1.json] | setup [--dest DIR] [--here] | present <model.json> <image> <new-folder> <brief.json> | check <model.json> | build <model.json> <out.html> [--city X --lat N --title T]", 2);

@@ -76,7 +76,7 @@ test("lot features have bounded footprints in plan coordinates", () => {
 });
 test("bundled browser runtime includes every THREE symbol used by the viewer", () => {
   const bundle = fs.readFileSync(fileURLToPath(new URL("./vendor/browser.js", import.meta.url)), "utf8");
-  const scripts = ["build_viewer.mjs", "finishes.js", "framing.js", "studio_view.mjs"]
+  const scripts = ["build_viewer.mjs", "finishes.js", "framing.js", "studio_view.mjs", "workspace_tools.js"]
     .map((name) => fs.readFileSync(fileURLToPath(new URL("./" + name, import.meta.url)), "utf8"))
     .join("\n");
   const used = [...new Set([...scripts.matchAll(/THREE\.(\w+)/g)].map((m) => m[1]))].sort();

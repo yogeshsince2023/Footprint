@@ -13,7 +13,7 @@ Run the command below for plans without Blender. Replace the paths and option nu
 node "<skill-dir>/scripts/sf.mjs" export out/meeting out/drawings --option 1
 ```
 
-Review the A3 PDF and the millimetre DXF for each level against the input. Check the two overall extents, units, reference numbers, door and window positions, furniture footprints, room areas and sheet scale. The overall extents include room edges and wall axes. Room extents are bounding boxes. Area is the polygon area and may include porches or parking. Include rooms.csv for spreadsheet use. The six CAD layers separate walls, window lines, doors, furniture, rooms and dimensions. Door lines mark openings without specifying hinge direction. Check any stair, services, roof and site details separately. The exports are concept drawings for review. No construction approval or code compliance is implied.
+Review the A3 PDF, the millimetre DXF for each level, `house.ifc` (IFC4 BIM), `house.obj` (Wavefront 3D mesh) and `boq.xlsx` against the input. Check the two overall extents, units, reference numbers, door and window positions, furniture footprints, room areas and sheet scale. The overall extents include room edges and wall axes. Room extents are bounding boxes. Area is the polygon area and may include porches or parking. Include `rooms.csv` and `services.csv` for spreadsheet use. The six CAD layers separate walls, window lines, doors, furniture, rooms and dimensions. Door lines mark openings without specifying hinge direction. Check any stair, services, roof and site details separately. The exports are concept drawings for review. No construction approval or code compliance is implied.
 
 ## Rendered presentation
 
