@@ -120,7 +120,22 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <button data-delta="-1,0" aria-label="Move left">←</button><button data-delta="0,1" aria-label="Move up">↑</button><button data-delta="0,-1" aria-label="Move down">↓</button><button data-delta="1,0" aria-label="Move right">→</button><button id="rotatePiece">Rotate</button></fieldset>
 <div id="editNote" role="status"></div>
 <button id="undoMove">Undo</button> <button id="restoreLayout">Reset</button>
-<button id="saveLayout">Save layout</button> <button id="savePlan">Save SVG</button></details><div id="sun" class="card"><div id="clock">12:00</div><input id="time" type="range" min="6" max="21" step="0.25" value="12">
+<button id="saveLayout">Save layout</button> <button id="savePlan">Save SVG</button></details>
+<details class="card" id="archEdit"><summary>Edit structure</summary>
+<div class="ae-sec"><b>Room</b>
+<select id="aeRoom" aria-label="Room"></select>
+<div class="ae-row"><input id="aeRoomName" placeholder="Room name"><select id="aeRoomType" aria-label="Room type"><option value="living">living</option><option value="dining">dining</option><option value="bedroom">bedroom</option><option value="kitchen">kitchen</option><option value="study">study</option><option value="puja">puja</option><option value="bath">bath</option><option value="toilet">toilet</option><option value="wc">wc</option><option value="store">store</option><option value="utility">utility</option><option value="passage">passage</option></select></div>
+<button id="aeApplyRoom" type="button">Apply room</button></div>
+<div class="ae-sec"><b>Wall</b>
+<select id="aeWall" aria-label="Wall"></select>
+<div class="ae-row"><input id="aeWStart" aria-label="Wall start mm" placeholder="x1,y1"><input id="aeWEnd" aria-label="Wall end mm" placeholder="x2,y2"><input id="aeWThick" type="number" min="50" max="600" aria-label="Thickness mm" placeholder="mm"></div>
+<div class="ae-row"><button id="aeApplyWall" type="button">Apply wall</button><button id="aeAddWall" type="button">Add wall</button></div></div>
+<div class="ae-sec"><b>Door / Window</b>
+<select id="aeOpening" aria-label="Opening"></select>
+<div class="ae-row"><select id="aeOpKind" aria-label="Opening kind"><option value="door">door</option><option value="window">window</option><option value="french_door">french_door</option><option value="sliding_door">sliding_door</option><option value="ventilator">ventilator</option></select><input id="aeOpOff" type="number" min="0" aria-label="Offset mm" placeholder="offset"><input id="aeOpWid" type="number" min="300" max="4000" aria-label="Width mm" placeholder="width"></div>
+<div class="ae-row"><button id="aeApplyOp" type="button">Apply</button><button id="aeAddOp" type="button">Add</button><button id="aeDelOp" type="button">Remove</button></div></div>
+<div id="aeNote" role="status"></div>
+<button id="saveModel" type="button">Save model.json</button></details><div id="sun" class="card"><div id="clock">12:00</div><input id="time" type="range" min="6" max="21" step="0.25" value="12">
 <div style="margin-top:6px"><button id="summer" class="on">Summer</button> <button id="winter">Winter</button></div>
 <div id="sunInfo" style="margin-top:6px;color:#555"></div>
 <details id="exposure"><summary style="cursor:pointer;margin-top:8px">Direct sun hours</summary>
@@ -262,6 +277,7 @@ return {
  ...editor({model:CFG.model,options:CFG.options,report:CFG.vastu,services:CFG.services,$,blocked:()=>!!(xf||intro||tour||walking),refresh:applyConcept,
   draw(parts,plans,items){footprints=items;mountFurniture(parts);CFG.plans=plans;}}),
  budget: { estimateBudget, budgetCsv, formatINR },
+ checkLayout,
 };
 })();
 ${fs.readFileSync(new URL("./workspace_tools.js",import.meta.url),"utf8")}

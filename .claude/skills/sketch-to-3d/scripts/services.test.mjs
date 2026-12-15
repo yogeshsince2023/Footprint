@@ -76,3 +76,11 @@ test("plan SVG draws the services layer only when asked", () => {
   assert.ok(!/NaN|undefined/.test(on));
   assert.ok(!/class="svc"/.test(planSvgs(m, [])[0].svg));
 });
+
+test("services planner returns clash diagnostics array", () => {
+  const svc = planServices(models.villa);
+  assert.ok(Array.isArray(svc.clashes));
+  for (const cl of svc.clashes) {
+    assert.ok(cl.kind && cl.message);
+  }
+});

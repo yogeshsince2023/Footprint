@@ -49,6 +49,11 @@
       text + ". Once saved, say “Check my changes” in the original chat.";
   }
   if (saved) {
+    if (saved.modelEdits) {
+      Object.assign(CFG.model, saved.modelEdits);
+      window.__modelDirty = true;
+      if (typeof applyConcept === "function") applyConcept(Math.max(0, conIdx));
+    }
     for (const edit of saved.edits)
       CFG.options[edit.option - 1].layout = edit.layout;
     for (const n of saved.notes)
@@ -96,6 +101,7 @@
       notes: comments,
       preferred: favorite < 0 ? null : favorite + 1,
       edits: changedLayouts(),
+      ...(window.__modelDirty ? { modelEdits: { rooms: CFG.model.rooms, walls: CFG.model.walls, openings: CFG.model.openings } } : {}),
       view: {
         option: conIdx + 1,
         room: selectedRoom?.id ?? null,

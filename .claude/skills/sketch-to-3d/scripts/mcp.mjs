@@ -7,8 +7,9 @@ import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { budgetCsv, estimateBudget } from "./budget.mjs";
+import { CONCEPTS } from "./concepts.mjs";
 import { checkLayout } from "./layout.mjs";
-import { changes } from "./live.mjs";
+import { changes, readLiveDraft } from "./live.mjs";
 import { present } from "./present.mjs";
 import { planServices } from "./services.mjs";
 
@@ -122,6 +123,24 @@ export const TOOLS = [
     },
   },
   {
+    name: "edit_wall",
+    description: "Add, move/resize or remove a wall on a level in model.json and revalidate.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dir: { type: "string" },
+        action: { type: "string", enum: ["add", "update", "remove"] },
+        wallId: { type: "string" },
+        level: { type: "string" },
+        start: { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 },
+        end: { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 },
+        thickness: { type: "number" },
+        kind: { type: "string", enum: ["exterior", "interior", "partition", "parapet", "compound"] },
+      },
+      required: ["dir", "action"],
+    },
+  },
+  {
     name: "estimate_budget",
     description: "Compute itemized Indian-market BOQ and cost estimate (INR) for a presentation option and tier.",
     inputSchema: {
@@ -136,12 +155,13 @@ export const TOOLS = [
   },
   {
     name: "sync_presentation",
-    description: "Regenerate viewer, 2D SVGs, GLB, services, sun, Vastu and BOQ into a fresh revision directory.",
+    description: "Regenerate viewer, 2D SVGs, GLB, services, sun, Vastu and BOQ into a fresh revision directory, preserving live viewer edits.",
     inputSchema: {
       type: "object",
       properties: {
         dir: { type: "string", description: "Source presentation directory with model.json, brief.json and sketch" },
         outDir: { type: "string", description: "Optional new output folder path" },
+        applyLiveDraft: { type: "boolean", description: "Merge saved .footprint-live.json edits before regenerating (default true)" },
       },
       required: ["dir"],
     },
@@ -305,6 +325,49 @@ export async function callTool(name, args = {}) {
     }
   }
 
+  if (name === "edit_wall") {
+    const dir = resolveDir(args.dir);
+    const modelPath = path.join(dir, "model.json");
+    const raw = fs.readFileSync(modelPath, "utf8");
+    const model = JSON.parse(raw);
+    if (args.action === "remove") {
+      const idx = model.walls.findIndex((w) => w.id === args.wallId);
+      if (idx < 0) throw Error("Wall not found: " + args.wallId);
+      model.walls.splice(idx, 1);
+      model.openings = model.openings.filter((o) => o.wall !== args.wallId);
+    } else if (args.action === "add") {
+      const level = args.level || model.levels[0]?.id;
+      if (!level || !model.levels.some((l) => l.id === level)) throw Error("Valid level required.");
+      if (!Array.isArray(args.start) || !Array.isArray(args.end)) throw Error("start and end [x, y] required.");
+      const id = args.wallId || "w_" + (model.walls.length + 1 + "_" + Date.now().toString(36).slice(-3));
+      model.walls.push({
+        id,
+        level,
+        start: args.start.map(Number),
+        end: args.end.map(Number),
+        thickness: Number(args.thickness ?? 115),
+        kind: args.kind || "interior",
+        source: "user",
+      });
+    } else if (args.action === "update") {
+      const wall = model.walls.find((w) => w.id === args.wallId);
+      if (!wall) throw Error("Wall not found: " + args.wallId);
+      if (Array.isArray(args.start)) wall.start = args.start.map(Number);
+      if (Array.isArray(args.end)) wall.end = args.end.map(Number);
+      if (args.thickness != null) wall.thickness = Number(args.thickness);
+      if (args.kind) wall.kind = args.kind;
+      wall.source = "user";
+    }
+    writeJson(modelPath, model);
+    try {
+      const rulesOutput = runSf("check", modelPath);
+      return { wallsCount: model.walls.length, rulesOutput };
+    } catch (e) {
+      fs.writeFileSync(modelPath, raw);
+      throw e;
+    }
+  }
+
   if (name === "estimate_budget") {
     const dir = resolveDir(args.dir);
     const model = readJson(path.join(dir, "model.json"));
@@ -329,9 +392,88 @@ export async function callTool(name, args = {}) {
     const review = fs.existsSync(path.join(dir, "review.json")) ? readJson(path.join(dir, "review.json")) : null;
     const sketch = findSketch(dir, review);
     const outDir = args.outDir ? path.resolve(args.outDir) : path.join(path.dirname(dir), `${path.basename(dir)}-rev-${Date.now()}`);
-    present([path.join(dir, "model.json"), sketch, outDir, path.join(dir, "brief.json")]);
-    fs.copyFileSync(sketch, path.join(outDir, path.basename(sketch)));
-    return { syncedTo: outDir, viewer: path.join(outDir, "viewer.html"), pitch: path.join(outDir, "pitch.html") };
+    const briefPath = path.join(dir, "brief.json");
+    const modelPath = path.join(dir, "model.json");
+    const brief = readJson(briefPath);
+    let syncBriefPath = briefPath;
+    let syncModelPath = modelPath;
+    let appliedLiveDraft = false;
+    let appliedEditsCount = 0;
+    let appliedModelEdits = false;
+    let liveSummary = null;
+    if (args.applyLiveDraft !== false && fs.existsSync(path.join(dir, ".footprint-live.json"))) {
+      const draft = readLiveDraft(dir);
+      if (draft) {
+        let activeModel = draft.model;
+        if (draft.modelEdits) {
+          const nextModel = structuredClone(draft.model);
+          nextModel.rooms = draft.modelEdits.rooms;
+          nextModel.walls = draft.modelEdits.walls;
+          nextModel.openings = draft.modelEdits.openings;
+          syncModelPath = path.join(dir, ".model-sync-tmp.json");
+          writeJson(syncModelPath, nextModel);
+          runSf("check", syncModelPath);
+          activeModel = nextModel;
+          appliedModelEdits = true;
+        }
+        const merged = structuredClone(brief);
+        if (draft.edits?.length) {
+          if (!Array.isArray(merged.designs) || !merged.designs.length) {
+            merged.designs = CONCEPTS.map((c, idx) => ({
+              base: c.id,
+              name: c.name,
+              reason: c.blurb,
+              layout: draft.layouts[idx] ?? [],
+              rooms: Object.fromEntries(
+                activeModel.rooms.map((rm) => {
+                  const [fname, fcol] = c.floors[rm.type] ?? c.floors.other;
+                  return [rm.id, {
+                    floor: fname,
+                    floorColor: fcol,
+                    lightColor: c.light.color,
+                    accentColor: c.accent,
+                    notes: c.lighting[rm.type] ?? c.lighting.other,
+                  }];
+                }),
+              ),
+            }));
+          }
+          for (const edit of draft.edits) {
+            checkLayout(activeModel, edit.layout);
+            const target = merged.designs[edit.option - 1];
+            if (target) {
+              target.layout = edit.layout;
+              appliedEditsCount++;
+            }
+          }
+          if (appliedEditsCount > 0) delete merged.retainedLayout;
+        }
+        if (draft.notes?.length) {
+          const existing = Array.isArray(merged.reviewPoints) ? merged.reviewPoints : [];
+          const noteLines = draft.notes.map((n) => `Live note (Option ${n.option}${n.room ? `, ${n.room}` : ""}): ${n.text}`);
+          merged.reviewPoints = [...new Set([...existing, ...noteLines])];
+        }
+        syncBriefPath = path.join(dir, ".brief-sync-tmp.json");
+        writeJson(syncBriefPath, merged);
+        appliedLiveDraft = true;
+        liveSummary = { version: draft.version, preferred: draft.preferred, notesCount: draft.notes?.length ?? 0 };
+      }
+    }
+    try {
+      present([syncModelPath, sketch, outDir, syncBriefPath]);
+    } finally {
+      if (syncBriefPath !== briefPath && fs.existsSync(syncBriefPath)) fs.rmSync(syncBriefPath, { force: true });
+      if (syncModelPath !== modelPath && fs.existsSync(syncModelPath)) fs.rmSync(syncModelPath, { force: true });
+    }
+    return {
+      syncedTo: outDir,
+      appliedLiveDraft,
+      appliedModelEdits,
+      appliedEditsCount,
+      liveSummary,
+      viewer: path.join(outDir, "viewer.html"),
+      pitch: path.join(outDir, "pitch.html"),
+    };
   }
 
   if (name === "export_drawings") {

@@ -79,6 +79,12 @@ else if (cmd === "mcp") {
   const { serveStdio } = await import("./mcp.mjs");
   serveStdio();
 }
+else if (cmd === "sync") {
+  const { callTool } = await import("./mcp.mjs");
+  if (!rest[0]) die("Usage: node sf.mjs sync <presentation> [new-folder]");
+  try { console.log(JSON.stringify(await callTool("sync_presentation", { dir: rest[0], outDir: rest[1] }), null, 2)); }
+  catch (error) { die(error.message); }
+}
 else if (cmd === "budget") {
   const { estimateBudget, budgetCsv } = await import("./budget.mjs");
   const { propose } = await import("./layout.mjs");

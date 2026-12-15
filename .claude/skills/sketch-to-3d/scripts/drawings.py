@@ -10,7 +10,9 @@ import csv
 import hashlib
 import json
 import math
+import zipfile
 from pathlib import Path
+from xml.sax.saxutils import escape as xml_esc
 
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
@@ -351,6 +353,7 @@ def export(root, out, option, images=None):
             ["Level", "Room ID", "Room", "Area m2", "Floor finish", "Furniture count"]
         )
         floors = {r["room"]: r["floor"]["name"] for r in concept["rooms"]}
+        room_rows = [["Level", "Room ID", "Room", "Area m2", "Floor finish", "Furniture count"]]
         for r in model["rooms"]:
             values = [
                 r["level"],
@@ -360,6 +363,7 @@ def export(root, out, option, images=None):
                 floors[r["id"]],
                 sum(p["room"] == r["id"] for p in layout),
             ]
+            room_rows.append(values)
             rows.writerow(
                 [
                     "'" + v
@@ -369,7 +373,126 @@ def export(root, out, option, images=None):
                     for v in values
                 ]
             )
+    write_obj(out / "house.obj", model, interior.get("parts", []))
+    boq_sheets = [("Rooms", room_rows)]
+    budget_file = root / "budget.json"
+    if budget_file.exists():
+        bdata = load(budget_file)
+        boq_rows = [["Category", "Item", "Quantity", "Unit", "Rate (INR)", "Amount (INR)"]]
+        for cat in bdata.get("categories", []):
+            for it in cat.get("items", []):
+                boq_rows.append([cat["name"], it["item"], it["qty"], it["unit"], it["rate"] or "", it["cost"]])
+        boq_rows.append(["Total", f"{bdata.get('tierLabel', 'Standard')} ({bdata.get('areaSqft', 0)} sq ft)", "", "", bdata.get("perSqftINR", 0), bdata.get("totalINR", 0)])
+        boq_sheets.append(("BOQ", boq_rows))
+    services_file = root / "services.json"
+    if services_file.exists():
+        sdata = load(services_file)
+        svc_rows = [["Circuit / System", "MCB (A)", "Wire", "Load (W)"]]
+        for cir in sdata.get("circuits", []):
+            svc_rows.append([cir["name"], cir["mcb"], cir["wire"], cir["load"]])
+        for cl in sdata.get("clashes", []):
+            svc_rows.append(["Clash warning", "", "", cl["message"]])
+        boq_sheets.append(("Services", svc_rows))
+        with (out / "services.csv").open("w", newline="", encoding="utf-8-sig") as sf:
+            csv.writer(sf).writerows(svc_rows)
+    write_xlsx(out / "boq.xlsx", boq_sheets)
     print(out / "proposal.pdf")
+
+
+def write_obj(dest: Path, model: dict, parts: list[dict]):
+    """Export walls, floor slabs and furniture parts as a metre-scale Wavefront OBJ."""
+    lines = ["# Footprint Wavefront OBJ (metres, Y up)"]
+    v_idx = 1
+
+    def add_box(name: str, cx: float, cy: float, cz: float, sx: float, sy: float, sz: float, ang: float = 0.0):
+        nonlocal v_idx
+        lines.append(f"o {name}")
+        hx, hy, hz = sx / 2, sy / 2, sz / 2
+        ca, sa = math.cos(ang), math.sin(ang)
+        local = [
+            (-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz), (-hx, hy, -hz),
+            (-hx, -hy, hz), (hx, -hy, hz), (hx, hy, hz), (-hx, hy, hz),
+        ]
+        for lx, ly, lz in local:
+            wx = cx + lx * ca - lz * sa
+            wz = cz + lx * sa + lz * ca
+            lines.append(f"v {wx:.4f} {cy + ly:.4f} {wz:.4f}")
+        faces = [
+            (0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1),
+            (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0),
+        ]
+        for a, b, c, d in faces:
+            lines.append(f"f {v_idx + a} {v_idx + b} {v_idx + c} {v_idx + d}")
+        v_idx += 8
+
+    levels = {lv["id"]: lv for lv in model["levels"]}
+    for w in model["walls"]:
+        lv = levels[w["level"]]
+        x0, y0 = w["start"][0] / 1000, w["start"][1] / 1000
+        x1, y1 = w["end"][0] / 1000, w["end"][1] / 1000
+        length = math.hypot(x1 - x0, y1 - y0)
+        if length < 0.01:
+            continue
+        h = (lv["floorToFloor"] - lv["slabThickness"]) / 1000
+        ey = lv["elevation"] / 1000
+        ang = math.atan2(-(y1 - y0), x1 - x0)
+        add_box(f"wall_{w['id']}", (x0 + x1) / 2, ey + h / 2, -(y0 + y1) / 2, length, h, w["thickness"] / 1000, ang)
+    for i, p in enumerate(parts, 1):
+        add_box(
+            f"furn_{p.get('kind', 'item')}_{i}",
+            (p["x0"] + p["x1"]) / 2,
+            p["y0"] + p["h"] / 2,
+            (p["z0"] + p["z1"]) / 2,
+            max(0.02, p["x1"] - p["x0"]),
+            max(0.02, p["h"]),
+            max(0.02, p["z1"] - p["z0"]),
+        )
+    dest.write_text("\n".join(lines) + "\n", encoding="utf8")
+
+
+def write_xlsx(dest: Path, sheets: list[tuple[str, list[list]]]):
+    """Write a minimal valid OOXML .xlsx workbook using Python stdlib zipfile."""
+    def col_ref(col_i: int, row_i: int) -> str:
+        s = ""
+        n = col_i
+        while n >= 0:
+            s = chr(65 + (n % 26)) + s
+            n = n // 26 - 1
+        return f"{s}{row_i}"
+
+    def sheet_xml(rows: list[list]) -> str:
+        out = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>']
+        for r_idx, row in enumerate(rows, 1):
+            cells = []
+            for c_idx, val in enumerate(row):
+                ref = col_ref(c_idx, r_idx)
+                if isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val):
+                    cells.append(f'<c r="{ref}"><v>{val}</v></c>')
+                else:
+                    cells.append(f'<c r="{ref}" t="inlineStr"><is><t>{xml_esc("" if val is None else str(val))}</t></is></c>')
+            out.append(f'<row r="{r_idx}">{"".join(cells)}</row>')
+        out.append("</sheetData></worksheet>")
+        return "".join(out)
+
+    ct_overrides = "".join(
+        f'<Override PartName="/xl/worksheets/sheet{i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        for i in range(1, len(sheets) + 1)
+    )
+    wb_sheets = "".join(
+        f'<sheet name="{xml_esc(name[:31])}" sheetId="{i}" r:id="rId{i}"/>'
+        for i, (name, _) in enumerate(sheets, 1)
+    )
+    wb_rels = "".join(
+        f'<Relationship Id="rId{i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i}.xml"/>'
+        for i in range(1, len(sheets) + 1)
+    )
+    with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>{ct_overrides}</Types>')
+        zf.writestr("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')
+        zf.writestr("xl/workbook.xml", f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>{wb_sheets}</sheets></workbook>')
+        zf.writestr("xl/_rels/workbook.xml.rels", f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{wb_rels}</Relationships>')
+        for i, (_, rows) in enumerate(sheets, 1):
+            zf.writestr(f"xl/worksheets/sheet{i}.xml", sheet_xml(rows))
 
 
 if __name__ == "__main__":

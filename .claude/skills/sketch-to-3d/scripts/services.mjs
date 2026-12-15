@@ -333,8 +333,45 @@ export function planServices(model, opts = {}) {
   const longest = Math.max(0, ...stacks.map((s) => s.toChamberM ?? 0));
   design.push({ k: "water", title: "Drains fall by gravity", text: `Every drain slopes at least 1 in 40 (25 mm per metre) to its stack, then to an inspection chamber outside. Longest stack to chamber run is ${longest} m${longest > 12 ? ", longer than the 12 m a chamber should be from the stack: add an intermediate chamber" : ""}. About ${sumM((r) => r.kind === "drain")} m of drain pipe.` });
   const count = (k) => items.filter((i) => i.kind === k).length;
+  // Service coordination clash checks (conceptual warnings for architect/MEP review)
+  const clashes = [];
+  const elecItems = items.filter((i) => ["switchboard", "socket6", "db"].includes(i.kind) && !/shaver|RO/i.test(i.label || ""));
+  const wetItems = items.filter((i) => ["shower", "wc", "tap"].includes(i.kind));
+  for (const e of elecItems) {
+    for (const w of wetItems) {
+      if (e.level !== w.level) continue;
+      const d = dist([e.x, e.y], [w.x, w.y]);
+      if (d < 300) {
+        clashes.push({ kind: "elec_wet_proximity", level: e.level, room: e.room || "", distanceMm: Math.round(d), message: `${e.label || e.kind} is ${Math.round(d)} mm from ${w.label || w.kind} (< 300 mm splash-zone clearance).` });
+      }
+    }
+  }
+  const acOut = items.filter((i) => i.kind === "ac_outdoor");
+  const doorPts = model.openings.filter((o) => DOORS.includes(o.kind)).map((o) => {
+    const w = model.walls.find((x) => x.id === o.wall);
+    if (!w) return null;
+    const wl = dist(w.start, w.end), off = o.offsetMode === "ratio" ? o.offset * wl : o.offset;
+    const t = (off + o.width / 2) / wl;
+    return { level: w.level, x: w.start[0] + (w.end[0] - w.start[0]) * t, y: w.start[1] + (w.end[1] - w.start[1]) * t, id: o.id };
+  }).filter(Boolean);
+  for (const u of acOut) {
+    for (const dp of doorPts) {
+      if (u.level === dp.level && dist([u.x, u.y], [dp.x, dp.y]) < 600) {
+        clashes.push({ kind: "ac_door_clearance", level: u.level, room: u.room || "", message: `Outdoor AC unit (${u.label || u.kind}) is within 600 mm of doorway ${dp.id}.` });
+      }
+    }
+  }
+  for (const r of perRoom) {
+    if ((WET.has(r.type) || r.type === "kitchen") && !r.exhaust) {
+      const rm = model.rooms.find((x) => x.id === r.room);
+      const hasVent = rm && model.walls.some((w) => w.level === rm.level && model.openings.some((o) => o.wall === w.id && WINDOWS.includes(o.kind)));
+      if (!hasVent) clashes.push({ kind: "missing_ventilation", level: rm?.level || "", room: r.room, message: `${r.name} has no window/ventilator or exhaust fan.` });
+    }
+  }
+  for (const cl of clashes) notes.push("Clash check: " + cl.message);
+
   return {
-    items, runs, design, rooms: perRoom, stacks: stacks.map((s) => ({ id: s.id, level: s.level, levels: s.levels, rooms: s.rooms })), circuits, notes, tips,
+    items, runs, design, rooms: perRoom, stacks: stacks.map((s) => ({ id: s.id, level: s.level, levels: s.levels, rooms: s.rooms })), circuits, clashes, notes, tips,
     water: { occupants, litresPerDay: daily, overheadTank: oht, sump, tankZone, tankAt: [tank.x, tank.y] },
     electrical: { connectedW: connected, maxDemandKw: r1(maxDemand / 1000), sanctionKw: kw, phase, cableM: Math.round(cable), db: db ? [db.x, db.y] : null },
     totals: { supplyM: sumM((r) => r.kind === "supply" || r.kind === "riser"), drainM: sumM((r) => r.kind === "drain"), acPipeM: sumM((r) => r.kind === "pipe"), lights: count("light"), fans: count("fan"), ac: count("ac"), coolers: count("cooler"), sockets6: count("socket6"), sockets16: count("socket16"), geysers: count("geyser"), exhausts: count("exhaust"), taps: count("tap") + count("sink") + count("shower") + count("ro"), wcs: count("wc") },

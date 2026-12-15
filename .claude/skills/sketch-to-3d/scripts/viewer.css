@@ -44,6 +44,11 @@ body.planning #stage{left:min(35vw,450px)}
 #budget .b-ctrl{display:flex;gap:6px;margin:8px 0}#budget .b-ctrl select{flex:1;min-height:30px;padding:3px 6px}#budget .b-ctrl button{min-height:30px;padding:3px 8px;font-size:12px}
 #secWrap{display:grid;gap:3px;font-size:12px;color:#4f5c55}
 #actions select{width:100%;min-height:34px;padding:4px 8px}
+#archEdit{order:-2}#archEdit summary{font-weight:600}
+.ae-sec{border-top:1px solid #ecebe5;padding-top:8px;margin-top:8px;display:grid;gap:5px}
+.ae-row{display:flex;gap:4px}.ae-row>*{flex:1;min-width:0;padding:4px 6px;font:inherit;font-size:12px}
+#archEdit button{font-size:12px;padding:4px 7px;min-height:30px}
+#aeNote{font-size:12px;margin:6px 0;color:#405849}
 @media(max-width:1000px),(max-height:550px){
 :root{--header:54px}#bar{padding:0 8px;gap:5px}#bar button,#more summary{font-size:13px;min-height:40px;padding:9px 10px}
 #bar>b{display:none}#more{margin-left:auto}#side{width:min(100%,335px);box-shadow:-6px 0 24px #21362e16}

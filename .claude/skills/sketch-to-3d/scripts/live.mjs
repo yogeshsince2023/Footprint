@@ -70,9 +70,32 @@ export function validate(data, p) {
     !["summer", "winter"].includes(season)
   )
     throw Error("Invalid viewer context.");
+  let modelEdits;
+  if (data.modelEdits != null) {
+    const me = data.modelEdits;
+    if (
+      typeof me !== "object" ||
+      !Array.isArray(me.rooms) ||
+      !Array.isArray(me.walls) ||
+      !Array.isArray(me.openings) ||
+      !me.rooms.every((r) => r && typeof r.id === "string" && Array.isArray(r.polygon)) ||
+      !me.walls.every((w) => w && typeof w.id === "string" && Array.isArray(w.start) && Array.isArray(w.end)) ||
+      !me.openings.every((o) => o && typeof o.id === "string" && typeof o.wall === "string")
+    )
+      throw Error("Invalid structural model edits.");
+    for (const r of p.model.rooms) {
+      if (r.locked) {
+        const cur = me.rooms.find((x) => x.id === r.id);
+        if (!cur || cur.name !== r.name || cur.type !== r.type)
+          throw Error("Locked room cannot be modified: " + r.id);
+      }
+    }
+    modelEdits = { rooms: me.rooms, walls: me.walls, openings: me.openings };
+  }
   return {
     revision: p.revision,
     ...feedback,
+    ...(modelEdits ? { modelEdits } : {}),
     view: { option, room, level, layers, hour, season, cutaway, furniture },
   };
 }
@@ -85,6 +108,12 @@ function latest(p) {
   if (!Number.isSafeInteger(data.version) || data.version < 1)
     throw Error("Invalid draft version.");
   return { ...validate(data, p), version: data.version, saved: data.saved };
+}
+
+export function readLiveDraft(dir) {
+  const p = project(dir),
+    draft = latest(p);
+  return draft ? { ...draft, layouts: p.layouts, model: p.model, brief: p.brief } : null;
 }
 
 export function changes(dir) {
@@ -123,6 +152,8 @@ export function summarize(p, draft) {
     preferred: draft.preferred,
     notes: draft.notes,
     furniture,
+    modelChanged: !!draft.modelEdits,
+    modelEdits: draft.modelEdits ?? null,
     units: "mm",
     baseIssues: p.review.issues,
     draftFile: p.file,

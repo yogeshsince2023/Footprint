@@ -213,6 +213,127 @@ function initWorkspaceTools({ estimateBudget, budgetCsv, formatINR }) {
     else if (k === "z" && conIdx >= 0 && !$("undoMove").disabled) $("undoMove").click();
   });
 
+  // Architectural structure editor (rooms, walls, doors & windows)
+  function populateArch() {
+    if (!$("aeRoom")) return;
+    const prevR = $("aeRoom").value, prevW = $("aeWall").value, prevO = $("aeOpening").value;
+    $("aeRoom").replaceChildren();
+    CFG.model.rooms.forEach((r) => $("aeRoom").add(new Option(r.name + " (" + r.type + ")", r.id)));
+    if (prevR && CFG.model.rooms.some((r) => r.id === prevR)) $("aeRoom").value = prevR;
+    const rm = CFG.model.rooms.find((r) => r.id === $("aeRoom").value);
+    if (rm) {
+      $("aeRoomName").value = rm.name;
+      $("aeRoomType").value = rm.type;
+      $("aeApplyRoom").disabled = !!rm.locked;
+    }
+
+    $("aeWall").replaceChildren();
+    CFG.model.walls.forEach((w) => $("aeWall").add(new Option(`${w.id} (${w.kind})`, w.id)));
+    if (prevW && CFG.model.walls.some((w) => w.id === prevW)) $("aeWall").value = prevW;
+    const wl = CFG.model.walls.find((w) => w.id === $("aeWall").value);
+    if (wl) {
+      $("aeWStart").value = wl.start.join(",");
+      $("aeWEnd").value = wl.end.join(",");
+      $("aeWThick").value = String(wl.thickness);
+    }
+
+    $("aeOpening").replaceChildren();
+    CFG.model.openings.forEach((o) => $("aeOpening").add(new Option(`${o.id} (${o.kind} on ${o.wall})`, o.id)));
+    if (prevO && CFG.model.openings.some((o) => o.id === prevO)) $("aeOpening").value = prevO;
+    const op = CFG.model.openings.find((o) => o.id === $("aeOpening").value);
+    if (op) {
+      $("aeOpKind").value = op.kind;
+      $("aeOpOff").value = String(Math.round(op.offsetMode === "ratio" ? 300 : op.offset));
+      $("aeOpWid").value = String(op.width);
+    }
+  }
+  function commitArch(mutate) {
+    const snap = structuredClone({ rooms: CFG.model.rooms, walls: CFG.model.walls, openings: CFG.model.openings });
+    try {
+      mutate();
+      if (conIdx >= 0 && studio.checkLayout) studio.checkLayout(CFG.model, CFG.options[conIdx].layout);
+      window.__modelDirty = true;
+      populateArch();
+      applyConcept(conIdx >= 0 ? conIdx : -1);
+      if ($("plan").style.display === "block") showPlan();
+      $("aeNote").style.color = "#405849";
+      $("aeNote").textContent = "Updated 2D plan & BOQ. Sync with agent to rebuild 3D/renders.";
+    } catch (e) {
+      Object.assign(CFG.model, snap);
+      populateArch();
+      $("aeNote").style.color = "#a32c1d";
+      $("aeNote").textContent = e.message;
+    }
+  }
+  if ($("aeRoom")) {
+    $("aeRoom").onchange = populateArch;
+    $("aeWall").onchange = populateArch;
+    $("aeOpening").onchange = populateArch;
+    $("aeApplyRoom").onclick = () => commitArch(() => {
+      const rm = CFG.model.rooms.find((r) => r.id === $("aeRoom").value);
+      if (!rm || rm.locked) throw Error("Room is locked.");
+      rm.name = $("aeRoomName").value.trim() || rm.name;
+      rm.type = $("aeRoomType").value;
+      rm.source = "user";
+    });
+    const parsePt = (s) => {
+      const parts = String(s).split(",").map((x) => Number(x.trim()));
+      if (parts.length !== 2 || !parts.every(Number.isFinite)) throw Error("Use x,y in mm.");
+      return parts;
+    };
+    $("aeApplyWall").onclick = () => commitArch(() => {
+      const wl = CFG.model.walls.find((w) => w.id === $("aeWall").value);
+      if (!wl) throw Error("Select a wall.");
+      wl.start = parsePt($("aeWStart").value);
+      wl.end = parsePt($("aeWEnd").value);
+      wl.thickness = Math.max(50, Number($("aeWThick").value) || 115);
+      wl.source = "user";
+    });
+    $("aeAddWall").onclick = () => commitArch(() => {
+      const id = "w_" + (CFG.model.walls.length + 1) + "_" + Date.now().toString(36).slice(-2);
+      const level = CFG.model.levels[planLevel]?.id ?? CFG.model.levels[0].id;
+      CFG.model.walls.push({
+        id, level, start: parsePt($("aeWStart").value), end: parsePt($("aeWEnd").value),
+        thickness: Math.max(50, Number($("aeWThick").value) || 115), kind: "interior", source: "user",
+      });
+      $("aeWall").value = id;
+    });
+    $("aeApplyOp").onclick = () => commitArch(() => {
+      const op = CFG.model.openings.find((o) => o.id === $("aeOpening").value);
+      if (!op) throw Error("Select an opening.");
+      op.kind = $("aeOpKind").value;
+      op.offsetMode = "absolute";
+      op.offset = Math.max(0, Number($("aeOpOff").value) || 0);
+      op.width = Math.max(300, Number($("aeOpWid").value) || 900);
+      op.source = "user";
+    });
+    $("aeAddOp").onclick = () => commitArch(() => {
+      const wall = $("aeWall").value;
+      if (!wall) throw Error("Select a wall first.");
+      const kind = $("aeOpKind").value;
+      const id = "o_" + (CFG.model.openings.length + 1) + "_" + Date.now().toString(36).slice(-2);
+      CFG.model.openings.push({
+        id, wall, kind, offset: Math.max(0, Number($("aeOpOff").value) || 300), offsetMode: "absolute",
+        width: Math.max(300, Number($("aeOpWid").value) || (kind === "window" ? 1200 : 900)),
+        height: kind === "window" ? 1200 : 2100, sill: kind === "window" ? 900 : 0, source: "user",
+      });
+    });
+    $("aeDelOp").onclick = () => commitArch(() => {
+      const id = $("aeOpening").value;
+      const idx = CFG.model.openings.findIndex((o) => o.id === id);
+      if (idx < 0) throw Error("Select an opening.");
+      CFG.model.openings.splice(idx, 1);
+    });
+    $("saveModel").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(CFG.model, null, 2)], { type: "application/json" }));
+      a.download = "model.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    };
+    populateArch();
+  }
+
   return {
     onConcept: () => { renderBudget(); if (viewMode !== "shaded") applyViewMode(viewMode); },
     onPlanRender: wirePlanTools,

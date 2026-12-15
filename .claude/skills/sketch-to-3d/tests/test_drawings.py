@@ -50,6 +50,8 @@ def test_metric_drawing_set(tmp_path):
             assert len(d.modelspace().query('LWPOLYLINE[layer=="A-FURN"]')) > 0
     with (folder / "rooms.csv").open(encoding="utf-8-sig") as f:
         assert len(list(csv.DictReader(f))) == len(data["rooms"])
+    assert (folder / "house.obj").exists() and "o wall_" in (folder / "house.obj").read_text(encoding="utf8")
+    assert (folder / "boq.xlsx").exists() and (folder / "boq.xlsx").stat().st_size > 500
     with pytest.raises(FileExistsError):
         drawings.export(tmp_path, folder, 2)
     with pytest.raises(ValueError, match="metadata"):

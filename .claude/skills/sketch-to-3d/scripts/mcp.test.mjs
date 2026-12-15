@@ -7,6 +7,8 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { handleMessage, TOOLS } from "./mcp.mjs";
 import { propose } from "./layout.mjs";
+import { serve } from "./live.mjs";
+import { present } from "./present.mjs";
 
 const load = (p) => JSON.parse(fs.readFileSync(fileURLToPath(new URL(p, import.meta.url))));
 
@@ -68,4 +70,87 @@ test("MCP server initializes, lists tools and executes project/budget/furniture 
   assert.notEqual(validMove.result.isError, true);
   const movedData = JSON.parse(validMove.result.content[0].text);
   assert.match(movedData.budgetTotal, /^₹/);
+});
+
+test("MCP sync_presentation preserves live viewer furniture edits across regenerated revisions", async (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "footprint-sync-"));
+  const servers = [];
+  t.after(() => {
+    for (const s of servers) s.close();
+    fs.rmSync(base, { recursive: true, force: true });
+  });
+
+  const dir1 = path.join(base, "rev1");
+  const dir2 = path.join(base, "rev2");
+  const modelPath = fileURLToPath(new URL("../../../../examples/hand-2bhk/model.json", import.meta.url));
+  const sketchPath = fileURLToPath(new URL("../../../../examples/hand-2bhk/sketch.jpg", import.meta.url));
+  const briefPath = fileURLToPath(new URL("../assets/examples/hand-brief.json", import.meta.url));
+  present([modelPath, sketchPath, dir1, briefPath]);
+
+  const { server, url } = await serve(dir1);
+  servers.push(server);
+  const layout1 = JSON.parse(fs.readFileSync(path.join(dir1, "layout-1.json"), "utf8"));
+  const review1 = JSON.parse(fs.readFileSync(path.join(dir1, "review.json"), "utf8"));
+  const editedLayout = structuredClone(layout1);
+  editedLayout[0].rect = editedLayout[0].rect.map((v, i) => (i % 2 ? v : v + 50));
+
+  const saveRes = await fetch(new URL("./save", url), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: new URL(url).origin },
+    body: JSON.stringify({
+      version: 0,
+      revision: review1.revision,
+      preferred: 1,
+      notes: [{ option: 1, room: editedLayout[0].room, text: "Shifted sofa 50 mm right" }],
+      edits: [{ option: 1, layout: editedLayout }],
+      view: { option: 1, room: null, level: 0, layers: [], hour: 12, season: "summer", cutaway: true, furniture: true },
+    }),
+  });
+  assert.equal(saveRes.status, 200);
+
+  const syncRes = await handleMessage({
+    jsonrpc: "2.0",
+    id: 10,
+    method: "tools/call",
+    params: { name: "sync_presentation", arguments: { dir: dir1, outDir: dir2 } },
+  });
+  assert.notEqual(syncRes.result.isError, true);
+  const syncData = JSON.parse(syncRes.result.content[0].text);
+  assert.equal(syncData.appliedLiveDraft, true);
+  assert.equal(syncData.appliedEditsCount, 1);
+
+  const regenLayout = JSON.parse(fs.readFileSync(path.join(dir2, "layout-1.json"), "utf8"));
+  assert.deepEqual(regenLayout[0].rect, editedLayout[0].rect);
+  const regenBrief = JSON.parse(fs.readFileSync(path.join(dir2, "brief.json"), "utf8"));
+  assert.ok(regenBrief.reviewPoints.some((p) => p.includes("Shifted sofa 50 mm right")));
+
+  const dir3 = path.join(base, "rev3");
+  const model1 = JSON.parse(fs.readFileSync(path.join(dir1, "model.json"), "utf8"));
+  const editedRooms = structuredClone(model1.rooms);
+  editedRooms[0].name = "Grand Living";
+  const saveModelRes = await fetch(new URL("./save", url), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: new URL(url).origin },
+    body: JSON.stringify({
+      version: 1,
+      revision: review1.revision,
+      preferred: 1,
+      notes: [],
+      edits: [{ option: 1, layout: editedLayout }],
+      modelEdits: { rooms: editedRooms, walls: model1.walls, openings: model1.openings },
+      view: { option: 1, room: null, level: 0, layers: [], hour: 12, season: "summer", cutaway: true, furniture: true },
+    }),
+  });
+  assert.equal(saveModelRes.status, 200);
+  const syncModelRes = await handleMessage({
+    jsonrpc: "2.0",
+    id: 11,
+    method: "tools/call",
+    params: { name: "sync_presentation", arguments: { dir: dir1, outDir: dir3 } },
+  });
+  assert.notEqual(syncModelRes.result.isError, true);
+  const syncModelData = JSON.parse(syncModelRes.result.content[0].text);
+  assert.equal(syncModelData.appliedModelEdits, true);
+  const regenModel = JSON.parse(fs.readFileSync(path.join(dir3, "model.json"), "utf8"));
+  assert.equal(regenModel.rooms[0].name, "Grand Living");
 });
