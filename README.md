@@ -11,10 +11,12 @@ Requires **Node.js 18+**, **Python 3.10+**, and **[uv](https://docs.astral.sh/uv
 In your project folder:
 
 ```sh
-npx --yes "github:yogeshsince2023/Footprint#codex/architect-presentation" install
+npx footprint-ai install
 ```
 
-Or install for a specific agent: `install claude-code`, `install codex`, `install antigravity`, `install cursor`, `install windsurf`, or `install vscode`.
+Choose platforms by number, enter `detected` or `all`, or press Enter to cancel. For a specific agent use `npx footprint-ai install codex`. Other IDs are `claude-code`, `antigravity`, `cursor`, `windsurf` and `vscode`.
+
+**Upgrading from 0.1.0** — Version 0.2.0 replaces the HTML viewer with direct CAD/BIM exports. Existing project copies stay unchanged. Run `npx footprint-ai@latest install` in a fresh project to keep your old workspace available. Use `npm view footprint-ai version` to check the published release. To request pipes, wiring and HVAC, ask for services or use `--services` with the CAD command.
 
 **Claude Code plugin:**
 
@@ -26,7 +28,7 @@ Or install for a specific agent: `install claude-code`, `install codex`, `instal
 **MCP server config** (for live agent tools `get_project`, `check_design`, `move_furniture`, `update_room`, `edit_opening`, `edit_wall`, `estimate_budget`, `sync_cad`, `export_drawings`):
 
 ```sh
-npx --yes "github:yogeshsince2023/Footprint#codex/architect-presentation" mcp-config
+npx footprint-ai mcp-config
 ```
 
 ## Quick Start
