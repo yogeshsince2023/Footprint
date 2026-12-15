@@ -27,18 +27,19 @@ jobs:
       - run: python -m pytest -q .claude/skills/sketch-to-3d/tests
       # Install the skill into a throwaway folder and run the examples from it, exactly what a user does.
       - run: node .claude/skills/sketch-to-3d/scripts/sf.mjs setup --dest "${{ runner.temp }}/skills"
-      - name: Check, build and present both examples from the installed copy
+      - name: Check and generate CAD packages for both examples from the installed copy
         shell: bash
         run: |
           S="${{ runner.temp }}/skills/sketch-to-3d/scripts/sf.mjs"
           B="${{ runner.temp }}/skills/sketch-to-3d/assets/examples/hand-brief.json"
           node "$S" check examples/hand-2bhk/model.json
           node "$S" check examples/hand-2bhk/model.json --vastu --report "${{ runner.temp }}/review.json"
-          node "$S" build examples/hand-2bhk/model.json "${{ runner.temp }}/example.html" --city Pune --lat 18.5 --vastu-json "${{ runner.temp }}/review.json" --sun-json "${{ runner.temp }}/sun.json"
-          test -s "${{ runner.temp }}/sun.json"
-          test "$(wc -c < "${{ runner.temp }}/example.html")" -gt 50000
-          node "$S" present examples/hand-2bhk/model.json examples/hand-2bhk/sketch.jpg "${{ runner.temp }}/presentation" "$B"
-          test -s "${{ runner.temp }}/presentation/interior-3.json"
-          test -s "${{ runner.temp }}/presentation/plan-2-floor-1.svg"
-          node "$S" present examples/villa-3bhk/model.json examples/villa-3bhk/sketch.png "${{ runner.temp }}/villa" examples/villa-3bhk/brief.json
-          test -s "${{ runner.temp }}/villa/viewer.html"
+          node "$S" cad examples/hand-2bhk/model.json "${{ runner.temp }}/cad-hand" --brief-json "$B" --sketch examples/hand-2bhk/sketch.jpg --city Pune --lat 18.5 --vastu-json "${{ runner.temp }}/review.json" --no-export
+          test -s "${{ runner.temp }}/cad-hand/sun.json"
+          test -s "${{ runner.temp }}/cad-hand/interior-3.json"
+          test -s "${{ runner.temp }}/cad-hand/plan-2-floor-1.svg"
+          test -s "${{ runner.temp }}/cad-hand/budget.json"
+          test "$(wc -c < "${{ runner.temp }}/cad-hand/house.glb")" -gt 5000
+          node "$S" cad examples/villa-3bhk/model.json "${{ runner.temp }}/villa" --brief-json examples/villa-3bhk/brief.json --sketch examples/villa-3bhk/sketch.png --no-export
+          test -s "${{ runner.temp }}/villa/house.glb"
+          test -s "${{ runner.temp }}/villa/boq.csv"

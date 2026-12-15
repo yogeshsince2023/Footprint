@@ -64,7 +64,7 @@ def line(c, x, y, a, b, color=INK, weight=0.18):
     c.line(x * mm, y * mm, a * mm, b * mm)
 
 
-def sheet(c, folder, number, level, model, brief, concept, layout):
+def sheet(c, folder, number, level, model, brief, concept, layout, services=None):
     walls = [w for w in model["walls"] if w["level"] == level["id"]]
     rooms = [r for r in model["rooms"] if r["level"] == level["id"]]
     points = [w[k] for w in walls for k in ("start", "end")] + [
@@ -91,6 +91,9 @@ def sheet(c, folder, number, level, model, brief, concept, layout):
         ("FURN", 8),
         ("ROOM", 2),
         ("DIMS", 1),
+        ("ELEC", 2),
+        ("PLUMB", 5),
+        ("HVAC", 4),
     ]:
         doc.layers.add("A-" + name, color=color)
 
@@ -174,6 +177,29 @@ def sheet(c, folder, number, level, model, brief, concept, layout):
         c.setFillColor("#ffffff")
         c.setFont("Helvetica-Bold", 8)
         c.drawCentredString(u * mm, (v - 1) * mm, str(idx))
+    if services:
+        for run in services.get("runs", []):
+            if run.get("level") != level["id"] or len(run.get("path", [])) < 2:
+                continue
+            kind = run.get("kind")
+            layer = "A-ELEC" if kind == "wire" else "A-HVAC" if kind in ("pipe", "duct") else "A-PLUMB"
+            ms.add_lwpolyline(run["path"], dxfattribs={"layer": layer})
+        for item in services.get("items", []):
+            if item.get("level") != level["id"]:
+                continue
+            kind = item.get("kind", "")
+            layer = (
+                "A-ELEC"
+                if kind in ("db", "switchboard", "light", "socket6", "socket16", "exhaust", "ev", "bell")
+                else "A-HVAC"
+                if kind in ("fan", "ac", "ac_out", "cooler")
+                else "A-PLUMB"
+            )
+            ms.add_circle((item["x"], item["y"]), 110, dxfattribs={"layer": layer})
+            if item.get("label"):
+                ms.add_text(
+                    item["label"], height=scale * 1.3, dxfattribs={"layer": layer}
+                ).set_placement((item["x"], item["y"] + 160), align=TextEntityAlignment.BOTTOM_CENTER)
     for base, p1, p2, angle in [
         ((x0, y0 - 9 * scale), (x0, y0), (x1, y0), 0),
         ((x0 - 9 * scale, y0), (x0, y0), (x0, y1), 90),
@@ -302,24 +328,18 @@ def export(root, out, option, images=None):
             raise ValueError(
                 "Render the selected interior first. Render metadata does not match this option."
             )
+    services_file = root / "services.json"
+    services_data = load(services_file) if services_file.exists() else None
     out.mkdir()
     c = Canvas(str(out / "proposal.pdf"), pagesize=(420 * mm, 297 * mm))
     c.setTitle(brief.get("title", "Footprint"))
     for i, level in enumerate(model["levels"], 1):
         if any(w["level"] == level["id"] for w in model["walls"]):
-            sheet(c, out, i, level, model, brief, concept, layout)
+            sheet(c, out, i, level, model, brief, concept, layout, services_data)
     if images:
-        gallery = []
         for idx, (name, label) in enumerate(load(images / "views.json").items(), 1):
             if name != f"room-{idx}.png":
                 raise ValueError("Expected numbered room stills")
-            gallery.append(
-                [
-                    label,
-                    "data:image/png;base64,"
-                    + base64.b64encode((images / name).read_bytes()).decode("ascii"),
-                ]
-            )
             c.drawImage(
                 str(images / name),
                 15 * mm,
@@ -332,21 +352,6 @@ def export(root, out, option, images=None):
             title(c, 180, 15, concept["name"], 12)
             title(c, 311, 15, "Illustrative styling    /    Cycles", 10, RUST)
             c.showPage()
-        if gallery and (root / "pitch.html").exists():
-            html = (root / "pitch.html").read_text(encoding="utf8")
-            template = (
-                Path(__file__).with_name("gallery.html").read_text(encoding="utf8")
-            )
-            data = json.dumps({"name": concept["name"], "rooms": gallery}).replace(
-                "<", r"\u003c"
-            )
-            before, sep, after = html.rpartition("</body>")
-            if not sep:
-                raise ValueError("Missing presentation body")
-            (out / "present.html").write_text(
-                before + template.replace("/*RENDERS*/", data) + sep + after,
-                encoding="utf8",
-            )
     c.save()
     with (out / "rooms.csv").open("w", newline="", encoding="utf-8-sig") as f:
         rows = csv.writer(f)

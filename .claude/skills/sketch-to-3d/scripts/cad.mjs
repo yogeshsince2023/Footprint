@@ -1,0 +1,135 @@
+// Direct Sketch -> CAD / BIM / 3D / BOQ package generator (zero HTML / zero web server).
+// Outputs native industry files for AutoCAD (.dxf), Blender (.glb, .obj), Revit/BIM (.ifc),
+// print sheets (proposal.pdf, .svg), and Excel BOQ (boq.xlsx, .csv).
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { budgetCsv, estimateBudget } from "./budget.mjs";
+import { personalize, planConcepts } from "./concepts.mjs";
+import { checkLayout, components, propose } from "./layout.mjs";
+import { planSvgs } from "./plan_svg.mjs";
+import { siteFromBrief } from "./plot.mjs";
+import { review } from "./review.mjs";
+import { planServices } from "./services.mjs";
+import { entryPoint, planFurniture, planSite } from "./site_plan.mjs";
+import { sketchFurniture } from "./sketch_furniture.mjs";
+import { sunlight } from "./sunlight.mjs";
+
+globalThis.FileReader ??= class {
+  readAsArrayBuffer(blob) { blob.arrayBuffer().then((b) => { this.result = b; this.onloadend?.(); }); }
+  readAsDataURL(blob) { blob.arrayBuffer().then((b) => { this.result = `data:${blob.type || "application/octet-stream"};base64,${Buffer.from(b).toString("base64")}`; this.onloadend?.(); }); }
+};
+
+export async function buildCadPackage(args) {
+  const FLAGS = new Set(["pool", "no-site", "no-furniture", "no-services", "no-export"]);
+  const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
+  const has = (name) => args.includes(`--${name}`);
+  const pos = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i].startsWith("--")) { if (!FLAGS.has(args[i].slice(2))) i++; } else pos.push(args[i]);
+  }
+  const [input, outDir] = pos;
+  if (!input || !outDir) {
+    throw Error("Usage: sf.mjs cad <model.json> <new-folder> [--brief-json brief.json] [--sketch img] [--vastu-json v.json] [--option 1] [--city X --lat N]");
+  }
+  const modelPath = path.resolve(input);
+  const dir = path.resolve(outDir);
+  if (fs.existsSync(dir)) throw Error("Choose a new output folder to preserve prior approvals: " + dir);
+
+  const briefPath = opt("brief-json", null);
+  const brief = briefPath ? JSON.parse(fs.readFileSync(path.resolve(briefPath), "utf8")) : {};
+  const model = JSON.parse(fs.readFileSync(modelPath, "utf8"));
+  const sketchPath = opt("sketch", null) ? path.resolve(opt("sketch", null)) : null;
+
+  let reviewData = null;
+  if (sketchPath && briefPath) {
+    reviewData = review([modelPath, sketchPath, path.resolve(briefPath)]);
+  }
+
+  fs.mkdirSync(dir, { recursive: true });
+  const write = (name, data) => fs.writeFileSync(path.join(dir, name), typeof data === "string" ? data : JSON.stringify(data, null, 2), { flag: "wx" });
+  write("model.json", model);
+  write("brief.json", brief);
+  if (sketchPath) fs.copyFileSync(sketchPath, path.join(dir, "sketch" + (/\.png$/i.test(sketchPath) ? ".png" : ".jpg")));
+  if (reviewData) write("review.json", reviewData);
+
+  const { GLTFExporter, buildScene } = await import(new URL("./vendor/viewer_core.mjs", import.meta.url).href);
+  const building = buildScene(model);
+  const glb = await new Promise((res, rej) => new GLTFExporter().parse(building, res, rej, { binary: true }));
+  fs.writeFileSync(path.join(dir, "house.glb"), Buffer.from(glb), { flag: "wx" });
+
+  const vastu = opt("vastu-json", null) ? JSON.parse(fs.readFileSync(path.resolve(opt("vastu-json", null)), "utf8")) : null;
+  if (vastu) write("vastu.json", vastu);
+
+  const entry = entryPoint(model);
+  const services = has("no-services") ? null : planServices(model, { vastu, services: brief.services });
+  if (services) write("services.json", services);
+
+  const site = has("no-site") || brief.site === false
+    ? null
+    : brief.site ? siteFromBrief(model, brief.site) : planSite(model, entry, { pool: has("pool"), trees: Number(opt("trees", 6)) });
+  const lat = Number(opt("lat", brief.latitude ?? 20));
+  const exposure = sunlight(model, building, lat, site?.pool);
+  write("sun.json", { latitude: lat, city: opt("city", brief.city ?? ""), north: model.north, exposure });
+
+  const baseFurn = has("no-furniture")
+    ? { items: [], notes: [] }
+    : has("furniture-json")
+      ? sketchFurniture(model, JSON.parse(fs.readFileSync(path.resolve(opt("furniture-json")), "utf8")))
+      : brief.retainedLayout
+        ? sketchFurniture(model, brief.retainedLayout)
+        : planFurniture(model);
+
+  const defaults = planConcepts(model, baseFurn.items);
+  const choices = has("design-json") ? JSON.parse(fs.readFileSync(path.resolve(opt("design-json")), "utf8")) : brief.designs ?? null;
+  const design = choices ? personalize(defaults, choices) : defaults;
+
+  const options = design.concepts.map((concept, i) => {
+    const choice = choices?.[i];
+    const fixed = has("no-furniture")
+      ? []
+      : has("furniture-json")
+        ? JSON.parse(fs.readFileSync(path.resolve(opt("furniture-json")), "utf8"))
+        : brief.retainedLayout ?? choice?.layout;
+    const option = fixed != null
+      ? { layout: fixed, notes: [] }
+      : propose(model, i, { ...brief, preferredSides: { ...brief.preferredSides, ...choice?.preferredSides } });
+    const items = checkLayout(model, option.layout);
+    const variant = planConcepts(model, items);
+    const updated = choice ? personalize(variant, [choice]).concepts[0] : variant.concepts[i];
+    concept.rooms = updated.rooms;
+    write(`layout-${i + 1}.json`, option.layout);
+    write(`interior-${i + 1}.json`, { concept, rooms: design.rooms, walls: model.walls, openings: model.openings, parts: components(items), notes: option.notes });
+    planSvgs(model, items, { vastu, services }).forEach((lv, k) => write(`plan-${i + 1}-floor-${k + 1}.svg`, lv.svg));
+    return option;
+  });
+
+  const optIdx = Math.max(1, Number(opt("option", 1)));
+  const selectedLayout = options[optIdx - 1]?.layout ?? options[0]?.layout ?? [];
+  const selectedConcept = design.concepts[optIdx - 1] ?? design.concepts[0] ?? null;
+  const est = estimateBudget(model, { layout: selectedLayout, concept: selectedConcept, services, tier: brief.budget?.tier ?? "standard", rates: brief.budget?.rates ?? {} });
+  write("budget.json", est);
+  write("boq.csv", budgetCsv(est));
+
+  const files = ["house.glb", "model.json", "brief.json", "budget.json", "boq.csv", "sun.json"];
+  if (services) files.push("services.json");
+
+  if (!has("no-export")) {
+    const exportDir = path.join(dir, "cad");
+    const drawingsPy = fileURLToPath(new URL("./drawings.py", import.meta.url));
+    const pyResult = spawnSync("uv", ["run", "--script", drawingsPy, dir, exportDir, "--option", String(optIdx)], { encoding: "utf8" });
+    if (pyResult.status === 0) {
+      for (const f of fs.readdirSync(exportDir)) files.push(path.join("cad", f));
+    }
+  }
+
+  return {
+    outDir: dir,
+    option: optIdx,
+    rooms: model.rooms.length,
+    openings: model.openings.length,
+    budgetTotal: est.formattedTotal,
+    files,
+  };
+}
