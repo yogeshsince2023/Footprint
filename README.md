@@ -1,5 +1,23 @@
 # Footprint
 
+## Install the skill with npx
+
+In a fresh project folder, choose one command. Install Node.js 18+, Git and Python 3.10+ first. The first run downloads dependencies, validates a sample house and builds a test viewer.
+
+**Codex**
+
+```sh
+npx --yes "github:yogeshsince2023/Footprint#codex/architect-presentation" install codex
+```
+
+**Claude Code**
+
+```sh
+npx --yes "github:yogeshsince2023/Footprint#codex/architect-presentation" install claude-code
+```
+
+The installer writes to `.agents/skills/sketch-to-3d` for Codex or `.claude/skills/sketch-to-3d` and `.claude/commands` for Claude Code. It stops on conflicts. Keep `.venv/` and `__pycache__/` out of version control. After “Skill ready”, reopen the project, attach a plan and ask “Use Footprint to check this sketch and flag missing dimensions.” The Studio server requires the repository checkout.
+
 **[Footprint Studio pilot](studio/README.md)** adds project intake, private studio accounts, issued revisions, saved edits and revocable client PDF reviews to this repository. Run the local preview with sample data before enrolling a studio.
 
 ## Start in the chat where you attach the sketch
