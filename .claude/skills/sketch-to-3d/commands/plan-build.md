@@ -15,4 +15,4 @@ If the plan reading has not been confirmed in this conversation, run `/plan-read
 node "<skill-dir>/scripts/sf.mjs" cad out/<name>.json out/<name>-cad [--city "<city>" --lat <latitude>]
 ```
 
-4. Report the generated files (`cad/A001-floor.dxf`, `cad/house.ifc`, `house.glb`, `cad/house.obj`, `cad/proposal.pdf`, `cad/boq.xlsx`) and any room access, size, or MEP clash findings.
+4. Report the generated files (`cad/A001-floor.dxf`, `cad/house.ifc`, `house.glb`, `cad/house.obj`, `cad/proposal.pdf`, `cad/boq.xlsx`) and any room access or size findings (only add `--services` if wiring/plumbing/HVAC was asked).

@@ -32,6 +32,7 @@ def test_metric_drawing_set(tmp_path):
         ],
         check=True,
     )
+    assert not (pkg / "services.json").exists()
     folder = tmp_path / "sheets"
     drawings.export(pkg, folder, 2)
     with fitz.open(folder / "proposal.pdf") as pdf:
@@ -47,10 +48,23 @@ def test_metric_drawing_set(tmp_path):
             assert dims == pytest.approx([8000, 7000])
             assert len(d.modelspace().query('LWPOLYLINE[layer=="A-FURN"]')) > 0
             for layer in ("A-ELEC", "A-PLUMB", "A-HVAC"):
-                assert layer in d.layers
+                assert layer not in d.layers
     with (folder / "rooms.csv").open(encoding="utf-8-sig") as f:
         assert len(list(csv.DictReader(f))) == len(data["rooms"])
-    assert (folder / "services.csv").exists()
+    assert not (folder / "services.csv").exists()
+
+    pkg_svc = tmp_path / "pkg-svc"
+    subprocess.run(
+        ["node", SKILL / "scripts/sf.mjs", "cad", model_path, pkg_svc, "--services", "--no-export"],
+        check=True,
+    )
+    assert (pkg_svc / "services.json").exists()
+    svc_folder = tmp_path / "sheets-svc"
+    drawings.export(pkg_svc, svc_folder, 2)
+    d_svc = ezdxf.readfile(svc_folder / "A001-floor.dxf")
+    for layer in ("A-ELEC", "A-PLUMB", "A-HVAC"):
+        assert layer in d_svc.layers
+    assert (svc_folder / "services.csv").exists()
     assert (folder / "house.obj").exists() and "o wall_" in (folder / "house.obj").read_text(encoding="utf8")
     assert (folder / "boq.xlsx").exists() and (folder / "boq.xlsx").stat().st_size > 500
     ifc_text = (folder / "house.ifc").read_text(encoding="utf8")

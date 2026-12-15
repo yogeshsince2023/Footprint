@@ -22,7 +22,7 @@ globalThis.FileReader ??= class {
 };
 
 export async function buildCadPackage(args) {
-  const FLAGS = new Set(["pool", "no-site", "no-furniture", "no-services", "no-export"]);
+  const FLAGS = new Set(["pool", "no-site", "no-furniture", "services", "no-services", "no-export"]);
   const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
   const has = (name) => args.includes(`--${name}`);
   const pos = [];
@@ -63,7 +63,10 @@ export async function buildCadPackage(args) {
   if (vastu) write("vastu.json", vastu);
 
   const entry = entryPoint(model);
-  const services = has("no-services") ? null : planServices(model, { vastu, services: brief.services });
+  const wantsServices = !has("no-services") && (has("services") || Boolean(brief.services));
+  const services = wantsServices
+    ? planServices(model, { vastu, services: typeof brief.services === "object" ? brief.services : undefined })
+    : null;
   if (services) write("services.json", services);
 
   const site = has("no-site") || brief.site === false

@@ -9,7 +9,7 @@ Use the sketch-to-3d skill. Plan the services (electrical, HVAC, water, drainage
 2. Write or merge the `"services"` block in `out/<name>-brief.json` and run:
 
 ```sh
-node "<skill-dir>/scripts/sf.mjs" cad out/<name>.json out/<name>-services --brief-json out/<name>-brief.json
+node "<skill-dir>/scripts/sf.mjs" cad out/<name>.json out/<name>-services --services --brief-json out/<name>-brief.json
 ```
 
 3. Read `out/<name>-services/services.json` and report:

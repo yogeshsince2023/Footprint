@@ -77,14 +77,19 @@ test("lot features have bounded footprints in plan coordinates", () => {
   assert.throws(() => siteFromBrief(hand, { ...site, driveway: [0, 0, 1500, 2000] }), /overlaps/);
   assert.throws(() => siteFromBrief(hand, { ...site, patio: [0, 10000, 1200, 14000] }), /outside/);
 });
-test("buildCadPackage outputs house.glb, layouts, interiors, SVGs, services and Indian BOQ", async () => {
+test("buildCadPackage outputs house.glb, layouts, interiors, SVGs and BOQ (with services opt-in)", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fp-cad-test-"));
   const outDir = path.join(dir, "pkg");
   const modelPath = fileURLToPath(new URL("../assets/templates/two-storey.json", import.meta.url));
   const summary = await buildCadPackage([modelPath, outDir, "--no-export"]);
   assert.equal(summary.rooms > 0, true);
-  for (const name of ["house.glb", "model.json", "brief.json", "layout-1.json", "interior-1.json", "plan-1-floor-1.svg", "services.json", "sun.json", "budget.json", "boq.csv"]) {
+  for (const name of ["house.glb", "model.json", "brief.json", "layout-1.json", "interior-1.json", "plan-1-floor-1.svg", "sun.json", "budget.json", "boq.csv"]) {
     assert.ok(fs.statSync(path.join(outDir, name)).size > 0, `missing ${name}`);
   }
+  assert.equal(fs.existsSync(path.join(outDir, "services.json")), false, "services.json should be omitted unless asked");
   assert.ok(fs.statSync(path.join(outDir, "house.glb")).size > 5000, "house.glb too small");
+
+  const svcDir = path.join(dir, "pkg-svc");
+  await buildCadPackage([modelPath, svcDir, "--services", "--no-export"]);
+  assert.ok(fs.statSync(path.join(svcDir, "services.json")).size > 0, "expected services.json when --services is set");
 });

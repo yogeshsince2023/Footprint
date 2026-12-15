@@ -36,7 +36,9 @@ test("Benchmark 1 (Accuracy): all 5 showcase projects build CAD/BIM packages and
     const summary = await buildCadPackage(args);
     assert.ok(summary.rooms > 0, `${name} produced 0 rooms`);
     assert.ok(fs.statSync(path.join(outDir, "house.glb")).size > 5000, `${name} house.glb missing/small`);
-    assert.ok(fs.statSync(path.join(outDir, "services.json")).size > 0, `${name} services.json missing`);
+    const briefObj = briefPath ? JSON.parse(fs.readFileSync(briefPath, "utf8")) : {};
+    const hasServices = fs.existsSync(path.join(outDir, "services.json"));
+    assert.equal(hasServices, Boolean(briefObj.services), `${name} services.json mismatch`);
     assert.ok(fs.statSync(path.join(outDir, "budget.json")).size > 0, `${name} budget.json missing`);
     assert.ok(fs.statSync(path.join(outDir, "plan-1-floor-1.svg")).size > 0, `${name} SVG missing`);
   }

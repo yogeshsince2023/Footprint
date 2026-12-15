@@ -84,17 +84,17 @@ def sheet(c, folder, number, level, model, brief, concept, layout, services=None
 
     doc = ezdxf.new("R2010", setup=True, units=ezdxf.units.MM)
     ms = doc.modelspace()
-    for name, color in [
+    layers = [
         ("WALL", 7),
         ("GLAZ", 4),
         ("DOOR", 3),
         ("FURN", 8),
         ("ROOM", 2),
         ("DIMS", 1),
-        ("ELEC", 2),
-        ("PLUMB", 5),
-        ("HVAC", 4),
-    ]:
+    ]
+    if services:
+        layers.extend([("ELEC", 2), ("PLUMB", 5), ("HVAC", 4)])
+    for name, color in layers:
         doc.layers.add("A-" + name, color=color)
 
     def outline(poly, layer, fill, edge):

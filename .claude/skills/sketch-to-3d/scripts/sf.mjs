@@ -98,16 +98,18 @@ else if (cmd === "budget") {
   const { estimateBudget, budgetCsv } = await import("./budget.mjs");
   const { propose } = await import("./layout.mjs");
   const { planServices } = await import("./services.mjs");
+  const wantsServices = rest.includes("--services");
   const pos = [];
   const opts = {};
   for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === "--services") continue;
     if (rest[i].startsWith("--")) opts[rest[i].slice(2)] = rest[++i];
     else pos.push(rest[i]);
   }
-  if (!pos[0]) die("Usage: node sf.mjs budget <model.json> [--layout layout.json] [--tier economy|standard|premium] [--csv out.csv]");
+  if (!pos[0]) die("Usage: node sf.mjs budget <model.json> [--layout layout.json] [--tier economy|standard|premium] [--services] [--csv out.csv]");
   const model = JSON.parse(fs.readFileSync(pos[0], "utf8"));
   const layout = opts.layout ? JSON.parse(fs.readFileSync(opts.layout, "utf8")) : propose(model, 0).layout;
-  const services = planServices(model);
+  const services = wantsServices ? planServices(model) : null;
   const est = estimateBudget(model, { layout, services, tier: opts.tier ?? "standard" });
   if (opts.csv) fs.writeFileSync(opts.csv, budgetCsv(est));
   console.log(JSON.stringify(est, null, 2));

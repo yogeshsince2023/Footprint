@@ -34,11 +34,11 @@ npx --yes "github:yogeshsince2023/Footprint#codex/architect-presentation" mcp-co
 1. Attach a floor-plan image in your agent chat and ask: *"Use Footprint to read this sketch and generate AutoCAD DXF, IFC, Blender GLB, and BOQ."*
 2. Confirm the room sizes, openings, and assumptions.
 3. Footprint outputs a folder with:
-   - `cad/A001-floor.dxf` — layered metric AutoCAD DXF (`A-WALL`, `A-GLAZ`, `A-DOOR`, `A-FURN`, `A-ROOM`, `A-DIMS`, `A-ELEC`, `A-PLUMB`, `A-HVAC`)
+   - `cad/A001-floor.dxf` — layered metric AutoCAD DXF (`A-WALL`, `A-GLAZ`, `A-DOOR`, `A-FURN`, `A-ROOM`, `A-DIMS`, plus `A-ELEC`, `A-PLUMB`, `A-HVAC` when `--services` or `brief.services` is requested)
    - `cad/house.ifc` — IFC4 BIM model for Revit / ArchiCAD / FreeCAD
    - `house.glb` & `cad/house.obj` — 3D meshes for Blender / Rhino / 3ds Max
    - `cad/proposal.pdf` & `plan-1-floor-1.svg` — scaled A3 drawings & SVGs
-   - `cad/boq.xlsx`, `boq.csv`, `rooms.csv`, `services.csv` — Indian-market BOQ & MEP schedules
+   - `cad/boq.xlsx`, `boq.csv`, `rooms.csv` (and `services.csv` when services are requested) — Indian-market BOQ & schedules
 
 Run locally from the repo:
 

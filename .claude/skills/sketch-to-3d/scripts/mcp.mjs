@@ -57,6 +57,7 @@ export const TOOLS = [
         vastu: { type: "boolean" },
         strict: { type: "boolean" },
         entrance: { type: "string", enum: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] },
+        services: { type: "boolean", description: "Include conceptual electrical, plumbing and HVAC clash checks" },
       },
       required: ["dir"],
     },
@@ -151,6 +152,7 @@ export const TOOLS = [
         dir: { type: "string", description: "Source project directory with model.json and brief.json" },
         outDir: { type: "string", description: "Optional new output folder path" },
         option: { type: "integer", minimum: 1 },
+        services: { type: "boolean", description: "Generate conceptual electrical, plumbing & HVAC layouts" },
       },
       required: ["dir"],
     },
@@ -206,13 +208,16 @@ export async function callTool(name, args = {}) {
       if (args.entrance) vArgs.push("--entrance", args.entrance);
       vastuReport = JSON.parse(runSf(...vArgs));
     }
-    const services = planServices(model, { vastu: vastuReport, services: brief.services });
+    const wantsServices = Boolean(args.services || brief.services || fs.existsSync(path.join(dir, "services.json")));
+    const services = wantsServices
+      ? planServices(model, { vastu: vastuReport, services: typeof brief.services === "object" ? brief.services : undefined })
+      : null;
     return {
       rulesOutput,
       vastu: vastuReport,
-      clashes: services.clashes,
-      serviceNotes: services.notes,
-      serviceTips: services.tips,
+      clashes: services?.clashes ?? [],
+      serviceNotes: services?.notes ?? [],
+      serviceTips: services?.tips ?? [],
     };
   }
 
@@ -245,7 +250,11 @@ export async function callTool(name, args = {}) {
       brief.retainedLayout = next;
       writeJson(briefPath, brief);
     }
-    const services = fs.existsSync(path.join(dir, "services.json")) ? readJson(path.join(dir, "services.json")) : planServices(model, { services: brief.services });
+    const services = fs.existsSync(path.join(dir, "services.json"))
+      ? readJson(path.join(dir, "services.json"))
+      : brief.services
+        ? planServices(model, { services: typeof brief.services === "object" ? brief.services : undefined })
+        : null;
     const est = estimateBudget(model, { layout: next, services, tier: brief.budget?.tier ?? "standard", rates: brief.budget?.rates ?? {} });
     return { option: opt, moved: target, layoutCount: next.length, budgetTotal: est.formattedTotal };
   }
@@ -367,7 +376,9 @@ export async function callTool(name, args = {}) {
     const layout = fs.existsSync(layoutPath) ? readJson(layoutPath) : [];
     const services = fs.existsSync(path.join(dir, "services.json"))
       ? readJson(path.join(dir, "services.json"))
-      : planServices(model, { services: brief.services });
+      : brief.services
+        ? planServices(model, { services: typeof brief.services === "object" ? brief.services : undefined })
+        : null;
     const est = estimateBudget(model, {
       layout,
       services,
@@ -388,6 +399,7 @@ export async function callTool(name, args = {}) {
     if (fs.existsSync(briefPath)) cmdArgs.push("--brief-json", briefPath);
     if (sketch) cmdArgs.push("--sketch", sketch);
     if (fs.existsSync(path.join(dir, "vastu.json"))) cmdArgs.push("--vastu-json", path.join(dir, "vastu.json"));
+    if (args.services || fs.existsSync(path.join(dir, "services.json"))) cmdArgs.push("--services");
     if (args.noExport) cmdArgs.push("--no-export");
     return await buildCadPackage(cmdArgs);
   }
