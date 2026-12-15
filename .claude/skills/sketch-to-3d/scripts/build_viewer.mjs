@@ -18,6 +18,7 @@ import { propose, checkLayout, components } from "./layout.mjs";
 import { planSvgs, legendHtml } from "./plan_svg.mjs";
 import { planServices } from "./services.mjs";
 import { planExterior } from "./exterior.mjs";
+import { estimateBudget, budgetCsv } from "./budget.mjs";
 
 globalThis.FileReader ??= class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then((b) => { this.result = b; this.onloadend?.(); }); }
@@ -80,8 +81,11 @@ if(has("package-dir")){
   write("interior-"+(i+1)+".json",{concept:c,rooms:design.rooms,walls:model.walls,openings:model.openings,parts:components(items),notes:option.notes});
   planSvgs(model,items,{vastu}).forEach((level,k)=>write("plan-"+(i+1)+"-floor-"+(k+1)+".svg",level.svg));
  });
+ const firstEst=estimateBudget(model,{layout:options[0]?.layout??[],concept:design.concepts[0]??null,services,tier:brief.budget?.tier??"standard",rates:brief.budget?.rates??{}});
+ write("budget.json",firstEst);
+ write("boq.csv",budgetCsv(firstEst));
 }
-const studioCode=["sunlight","sketch_furniture","layout","plan_svg","studio_view"].map(name=>
+const studioCode=["sunlight","sketch_furniture","layout","plan_svg","budget","studio_view"].map(name=>
  fs.readFileSync(new URL("./"+name+".mjs",import.meta.url),"utf8").replace(/^import .*;$/gm,"").replace(/^export /gm,"")).join("\n");
 
 const plans = planSvgs(model, furniture.items, { vastu, services }).map((p) => ({ level: p.level, name: p.name, svg: p.svg }));
@@ -104,6 +108,8 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <div id="bar"><b>${cfg.title.replace(/</g, "&lt;")}</b>
 <button id="fit">Reset</button><button id="plan2d">2D plan</button><button id="site">Site</button><button id="svcbtn">Services</button><button id="panel" aria-controls="side">Design</button>
 <details id="more"><summary>More</summary><div id="actions">
+<label style="font-size:12px;color:#4f5c55">View mode<select id="viewMode" aria-label="View mode"><option value="shaded">Shaded</option><option value="white">White model</option><option value="wire">Wireframe</option><option value="exploded">Exploded floors</option><option value="section">Section cut</option></select></label>
+<div id="secWrap" hidden>Section <span id="secVal">2.2 m</span><input id="secSlider" type="range" min="0.4" max="8" step="0.1" value="2.2"></div>
 <button id="play">Play</button><button id="cut" class="on">Roof cutaway</button><button id="walk">Walk</button><button id="tour">Tour</button><button id="furn" class="on">Furniture</button><button id="vbtn">Vastu</button><button id="xform">Transform</button><button id="rec">Record video</button><a id="dl" style="display:none" download="transformation.webm">Download video</a>
 </div></details></div>
 <div id="stage"></div>
@@ -120,16 +126,17 @@ ${fs.readFileSync(new URL("./viewer.css",import.meta.url),"utf8")}
 <details id="exposure"><summary style="cursor:pointer;margin-top:8px">Direct sun hours</summary>
 <div id="hours"></div><small>Average over each floor or pool surface, sampled every 10 minutes in solar time. Clear sky, building shadows only. Excludes neighbours, trees and furnishings.</small></details></div>
 <div id="concept" class="card"><div id="conBtns"></div><div id="conInfo" style="margin-top:6px"></div></div>
+<div id="budget" class="card"></div>
 <div id="vastu" class="card" style="display:none"></div>
 <div id="svc" class="card" style="display:none"></div>
 <div id="roomInfo" class="card" style="display:none"></div></div>
-<div id="plan" class="card"><div id="planTabs"></div><div id="planSvg"></div></div>
+<div id="plan" class="card"><div id="planTabs"></div><div id="planTools"><button id="measureBtn" type="button">Measure</button><span id="measureOut"></span></div><div id="planSvg"></div></div>
 <div id="ov"><img id="ovImg" alt="original layout"></div><div id="cap"></div>
 <div id="hint">Click to look · arrows move · Esc exits</div>
 <script type="module">
 ${fs.readFileSync(new URL("./vendor/browser.js",import.meta.url),"utf8").replaceAll(/<\/script/gi,"<\\/script")}
 const { OrbitControls, GLTFLoader } = THREE;
-const CFG = ${JSON.stringify({ model, options, exposure, assumptions, sketchReview: has("review-json") ? JSON.parse(fs.readFileSync(opt("review-json"),"utf8")) : undefined, reviewPoints: has("pitch") ? brief.reviewPoints : undefined, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, exterior: cfg.exterior, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
+const CFG = ${JSON.stringify({ model, options, exposure, assumptions, budgetTier: brief.budget?.tier ?? "standard", budgetRates: brief.budget?.rates ?? {}, sketchReview: has("review-json") ? JSON.parse(fs.readFileSync(opt("review-json"),"utf8")) : undefined, reviewPoints: has("pitch") ? brief.reviewPoints : undefined, lat: cfg.lat, city: cfg.city, north: cfg.north, entry: cfg.entry, doorIds: cfg.doorIds, windowIds: cfg.windowIds, site: cfg.site, furniture: cfg.furniture, tour: cfg.tour, floorY: cfg.floorY, concepts: cfg.concepts, roomsGeo: cfg.roomsGeo, plans: cfg.plans, vastu: cfg.vastu, services: cfg.services, exterior: cfg.exterior, legend: cfg.legend, sketch: cfg.sketch }).replaceAll("<", "\\u003c")};
 const GLB = "${cfg.glb}";
 const $ = (id) => document.getElementById(id);
 
@@ -251,9 +258,14 @@ let footprints=[];
 const originalPlans=CFG.plans;
 const studio=(()=>{
 ${studioCode}
-return editor({model:CFG.model,options:CFG.options,report:CFG.vastu,services:CFG.services,$,blocked:()=>!!(xf||intro||tour||walking),refresh:applyConcept,
- draw(parts,plans,items){footprints=items;mountFurniture(parts);CFG.plans=plans;}});
+return {
+ ...editor({model:CFG.model,options:CFG.options,report:CFG.vastu,services:CFG.services,$,blocked:()=>!!(xf||intro||tour||walking),refresh:applyConcept,
+  draw(parts,plans,items){footprints=items;mountFurniture(parts);CFG.plans=plans;}}),
+ budget: { estimateBudget, budgetCsv, formatINR },
+};
 })();
+${fs.readFileSync(new URL("./workspace_tools.js",import.meta.url),"utf8")}
+const wsTools = initWorkspaceTools(studio.budget);
 function applyConcept(i, fade = 1) {
   studio.show(i);
   if(i<0){mountFurniture(CFG.furniture);CFG.plans=originalPlans;}
@@ -273,6 +285,7 @@ function applyConcept(i, fade = 1) {
   const dots = (c?.palette ?? []).map((h) => '<span class="sw" style="background:' + h + '"></span>').join("");
   $("conInfo").innerHTML = c ? "<b>" + escapeHtml(c.name) + "</b> " + dots + '<div style="color:#555;margin-top:3px">' + escapeHtml(c.blurb) + "</div>" + c.rooms.map((r) => '<div class="rl"><b>' + escapeHtml(r.name) + "</b>" + escapeHtml(r.text) + "</div>").join("") : '<span style="color:#555">Original: plain floors and walls. Pick a concept to compare designs.</span>';
   if (selectedRoom) updateRoomInfo(selectedRoom);
+  wsTools.onConcept();
 }
 $("conBtns").innerHTML = ["Original", ...CFG.concepts.map((c) => c.name)].map((n) => "<button>" + escapeHtml(n) + "</button>").join(" ");
 document.querySelectorAll("#conBtns button").forEach((b, k) => (b.onclick = () => {
@@ -293,6 +306,7 @@ function showPlan() {
   $("planSvg").querySelectorAll(".room").forEach((p) => p.classList.toggle("sel", p.dataset.room === selectedRoom?.id));
   $("planTabs").querySelectorAll("button").forEach((b) => (b.onclick = () => { planLevel = Number(b.dataset.k); showPlan(); }));
   $("planSvg").querySelectorAll(".room").forEach((p) => (p.onclick = () => selectRoom(p.dataset.room, true)));
+  wsTools.onPlanRender();
 }
 $("plan2d").onclick = () => { const on = $("plan").style.display !== "block"; $("plan").style.display = on ? "block" : "none"; $("plan2d").classList.toggle("on", on); document.body.classList.toggle("planning",on); if (on) {showPlan();if(compact.matches)panel(false);} resizeView(); };
 function selectRoom(id, fly) {

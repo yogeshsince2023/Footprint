@@ -27,6 +27,7 @@ export function present(args) {
   const write = (name, data) => fs.writeFileSync(file(name), data, { flag: "wx" });
   write("model.json", fs.readFileSync(model));
   write("brief.json", fs.readFileSync(briefPath));
+  write("sketch" + (/[.]png$/i.test(image) ? ".png" : ".jpg"), fs.readFileSync(image));
   const views = [], presentations = [];
   function build(input, folder, variant) {
     const out = (n) => path.join(folder, n);

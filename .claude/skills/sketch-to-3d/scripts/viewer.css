@@ -36,7 +36,14 @@ body.planning #stage{left:min(35vw,450px)}
 #edit summary{font-weight:600}#edit select{width:100%;margin-top:6px}
 #moves{border:0;margin:5px 0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
 #editNote{font-size:13px;margin:6px 0}#edit button{font-size:13px;padding:5px 7px;margin-bottom:4px}
-#plan svg .furn{pointer-events:all;cursor:pointer}#plan svg .furn:hover{fill:#ffda86}
+#plan svg .furn{pointer-events:all;cursor:grab}#plan svg .furn:active{cursor:grabbing}#plan svg .furn:hover{fill:#ffda86}
+#planTools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:12px}
+#planTools button{min-height:28px;padding:3px 8px;font-size:12px}
+#measureOut{color:#405849;font-weight:600}
+#budget{order:-1}#budget summary{cursor:pointer}#budget .b-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid #ecebe5}
+#budget .b-ctrl{display:flex;gap:6px;margin:8px 0}#budget .b-ctrl select{flex:1;min-height:30px;padding:3px 6px}#budget .b-ctrl button{min-height:30px;padding:3px 8px;font-size:12px}
+#secWrap{display:grid;gap:3px;font-size:12px;color:#4f5c55}
+#actions select{width:100%;min-height:34px;padding:4px 8px}
 @media(max-width:1000px),(max-height:550px){
 :root{--header:54px}#bar{padding:0 8px;gap:5px}#bar button,#more summary{font-size:13px;min-height:40px;padding:9px 10px}
 #bar>b{display:none}#more{margin-left:auto}#side{width:min(100%,335px);box-shadow:-6px 0 24px #21362e16}

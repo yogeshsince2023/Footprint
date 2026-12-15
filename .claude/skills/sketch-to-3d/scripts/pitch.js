@@ -40,11 +40,38 @@ function mountPresentation() {
     $("limitations").textContent,
     ...questions,
   ].join(" ");
-  $("paperMode").hidden = !CFG.sketch;
+  $("paperMode").hidden = $("overlayMode").hidden = !CFG.sketch;
   if (CFG.sketch) $("paper").src = CFG.sketch;
   $("plotMode").hidden = !S;
   let mode = "model",
     floor = 0;
+  function syncOverlay() {
+    const active = mode === "overlay";
+    $("sheet").classList.toggle("overlaying", active);
+    $("sheet").classList.toggle(
+      "flag-uncertain",
+      (active || mode === "drawing") && $("ovUncertain").checked,
+    );
+    $("overlayBar").hidden = !active;
+    const draw = $("drawing");
+    if (active) {
+      draw.style.opacity = String(Number($("ovOpacity").value) / 100);
+      draw.style.transform = `translate(${$("ovX").value}%, ${$("ovY").value}%) scale(${Number($("ovScale").value) / 100})`;
+    } else {
+      draw.style.opacity = "";
+      draw.style.transform = "";
+    }
+  }
+  ["ovOpacity", "ovScale", "ovX", "ovY", "ovUncertain"].forEach((id) => {
+    $(id).oninput = $(id).onchange = syncOverlay;
+  });
+  $("ovReset").onclick = () => {
+    $("ovOpacity").value = "68";
+    $("ovScale").value = "100";
+    $("ovX").value = "0";
+    $("ovY").value = "0";
+    syncOverlay();
+  };
   function drawing() {
     const el = $("drawing");
     el.innerHTML = CFG.plans[floor].svg;
@@ -74,24 +101,25 @@ function mountPresentation() {
   }
   function view(next) {
     mode = next;
-    const flat = mode === "paper" || mode === "drawing";
+    const flat = mode === "paper" || mode === "drawing" || mode === "overlay";
     $("sheet").hidden = !flat;
-    $("paper").hidden = mode !== "paper";
-    $("drawing").hidden = mode !== "drawing";
+    $("paper").hidden = mode !== "paper" && mode !== "overlay";
+    $("drawing").hidden = mode !== "drawing" && mode !== "overlay";
     $("recenter").hidden = flat;
-    for (const id of ["paper", "drawing", "model", "plot"]) {
+    for (const id of ["paper", "overlay", "drawing", "model", "plot"]) {
       const active = id === mode;
       $(id + "Mode").classList.toggle("on", active);
       $(id + "Mode").setAttribute("aria-pressed", active);
     }
-    if (mode === "drawing") drawing();
+    if (mode === "drawing" || mode === "overlay") drawing();
+    syncOverlay();
     showSite = mode === "plot";
     siteGroup.visible = showSite;
     if ($("cut").classList.contains("on") === showSite) $("cut").click();
     $("fit").click();
     $("roomCaption").hidden = true;
   }
-  for (const id of ["paper", "drawing", "model", "plot"])
+  for (const id of ["paper", "overlay", "drawing", "model", "plot"])
     $(id + "Mode").onclick = () => view(id);
   $("recenter").onclick = () => view(mode);
   function choose(i) {

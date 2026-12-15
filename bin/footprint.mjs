@@ -4,14 +4,35 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
+const ROOTS = {
+  codex: ".agents",
+  antigravity: ".agents",
+  "claude-code": ".claude",
+  cursor: ".cursor",
+  windsurf: ".windsurf",
+};
+
 const [command, agent, ...extra] = process.argv.slice(2);
-if (command !== 'install' || !['codex', 'claude-code'].includes(agent) || extra.length) {
-  console.log('Usage: footprint install <codex|claude-code> (current project only)');
-  process.exit(command && command !== '--help' ? 1 : 0);
+if (command === "mcp-config") {
+  const dir = path.resolve(agent || ".claude/skills/sketch-to-3d");
+  const entry = path.join(dir, "scripts", "sf.mjs");
+  console.log(JSON.stringify({
+    mcpServers: {
+      footprint: {
+        command: "node",
+        args: [entry, "mcp"],
+      },
+    },
+  }, null, 2));
+  process.exit(0);
+}
+if (command !== "install" || !ROOTS[agent] || extra.length) {
+  console.log("Usage: footprint install <codex|claude-code|antigravity|cursor|windsurf> | footprint mcp-config [skill-dir]");
+  process.exit(command && command !== "--help" ? 1 : 0);
 }
 
 const source = fileURLToPath(new URL('../.claude/skills/sketch-to-3d/', import.meta.url));
-const root = agent === 'codex' ? '.agents' : '.claude';
+const root = ROOTS[agent];
 const target = path.join(root, 'skills', 'sketch-to-3d');
 const commands = path.join(root, 'commands');
 const files = agent === 'claude-code' ? fs.readdirSync(path.join(source, 'commands')) : [];

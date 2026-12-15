@@ -31,3 +31,17 @@ test("vastu verdicts appear on room labels when given", () => {
   assert.match(planSvgs(m, [], { vastu: v })[0].svg, /Vastu NE: avoid/);
   assert.ok(!/Vastu /.test(planSvgs(m, [])[0].svg));
 });
+
+test("low-confidence AI rooms, walls and openings are tagged for overlay verification", () => {
+  const m = structuredClone(models.hand);
+  m.rooms[0].source = "ai";
+  m.rooms[0].confidence = 0.55;
+  m.walls[0].source = "ai";
+  m.walls[0].confidence = 0.6;
+  m.openings[0].source = "ai";
+  m.openings[0].confidence = 0.9;
+  const svg = planSvgs(m, [])[0].svg;
+  assert.match(svg, new RegExp(`data-room="${m.rooms[0].id}" data-uncertain="1"`));
+  assert.match(svg, new RegExp(`data-wall="${m.walls[0].id}" data-uncertain="1"`));
+  assert.doesNotMatch(svg, new RegExp(`data-opening="${m.openings[0].id}" data-uncertain="1"`));
+});

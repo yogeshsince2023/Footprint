@@ -75,6 +75,28 @@ function setup(args) {
 
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === "setup") setup(rest);
+else if (cmd === "mcp") {
+  const { serveStdio } = await import("./mcp.mjs");
+  serveStdio();
+}
+else if (cmd === "budget") {
+  const { estimateBudget, budgetCsv } = await import("./budget.mjs");
+  const { propose } = await import("./layout.mjs");
+  const { planServices } = await import("./services.mjs");
+  const pos = [];
+  const opts = {};
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i].startsWith("--")) opts[rest[i].slice(2)] = rest[++i];
+    else pos.push(rest[i]);
+  }
+  if (!pos[0]) die("Usage: node sf.mjs budget <model.json> [--layout layout.json] [--tier economy|standard|premium] [--csv out.csv]");
+  const model = JSON.parse(fs.readFileSync(pos[0], "utf8"));
+  const layout = opts.layout ? JSON.parse(fs.readFileSync(opts.layout, "utf8")) : propose(model, 0).layout;
+  const services = planServices(model);
+  const est = estimateBudget(model, { layout, services, tier: opts.tier ?? "standard" });
+  if (opts.csv) fs.writeFileSync(opts.csv, budgetCsv(est));
+  console.log(JSON.stringify(est, null, 2));
+}
 else if (cmd === "live" || cmd === "changes") {
   const { serve, changes } = await import("./live.mjs");
   try {

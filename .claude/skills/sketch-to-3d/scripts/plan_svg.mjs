@@ -5,6 +5,7 @@ const FILL = { living: "#f3e9d2", dining: "#f3e9d2", bedroom: "#e8eef3", kitchen
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const f1 = (n) => (Math.round(n * 10) / 10).toString();
 const VERDICT = { good: "#2f7d32", ok: "#9a7b00", avoid: "#b3261e" };
+const unc = (item) => (item?.source === "ai" && (item.confidence == null || item.confidence < 0.75) ? ' data-uncertain="1"' : "");
 
 function openingGeom(model, o) {
   const w = model.walls.find((x) => x.id === o.wall);
@@ -106,7 +107,7 @@ export function planSvgs(model, furniture = [], { vastu = null, services = null 
     for (const r of rooms) {
       const xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]);
       const area = Math.abs(r.polygon.reduce((s, p, i) => s + p[0] * r.polygon[(i + 1) % r.polygon.length][1] - r.polygon[(i + 1) % r.polygon.length][0] * p[1], 0)) / 2 / 1e6;
-      out.push(`<polygon data-room="${esc(r.id)}" class="room" points="${r.polygon.map((p) => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="${FILL[r.type] ?? "#f1efe8"}"/>`);
+      out.push(`<polygon data-room="${esc(r.id)}"${unc(r)} class="room" points="${r.polygon.map((p) => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="${FILL[r.type] ?? "#f1efe8"}"/>`);
       void xs; void ys; void area;
     }
     for (const it of furniture.filter((i) => roomLevel.get(i.room) === lv.id && i.kind !== "pillow" && i.h > 0.05)) {
@@ -118,18 +119,18 @@ export function planSvgs(model, furniture = [], { vastu = null, services = null 
         out.push(`<text class="piece-label" pointer-events="none" transform="translate(${cx},${cy}) rotate(${h>w?-90:0})" font-size="${size}" font-family="system-ui" fill="#5a5042" dominant-baseline="central" text-anchor="middle">${esc(it.kind)}</text>`);
       }
     }
-    for (const w of walls) out.push(`<line x1="${X(w.start[0])}" y1="${Y(w.start[1])}" x2="${X(w.end[0])}" y2="${Y(w.end[1])}" stroke="#2b2b2b" stroke-width="${w.thickness}" stroke-linecap="square"/>`);
+    for (const w of walls) out.push(`<line class="wall" data-wall="${esc(w.id)}"${unc(w)} x1="${X(w.start[0])}" y1="${Y(w.start[1])}" x2="${X(w.end[0])}" y2="${Y(w.end[1])}" stroke="#2b2b2b" stroke-width="${w.thickness}" stroke-linecap="square"/>`);
     const wallIds = new Set(walls.map((w) => w.id));
     for (const o of model.openings.filter((o) => wallIds.has(o.wall))) {
       const g = openingGeom(model, o), t = g.w.thickness + 14;
       out.push(`<line x1="${X(g.x0)}" y1="${Y(g.y0)}" x2="${X(g.x1)}" y2="${Y(g.y1)}" stroke="#fdfbf5" stroke-width="${t}"/>`);
       if (DOORS.has(o.kind)) { // leaf + quarter-circle swing, hinged at the first end, opening to the wall normal side
         const hx = g.x0, hy = g.y0, lx = hx + g.nx * o.width, ly = hy + g.ny * o.width;
-        out.push(`<line class="door" data-opening="${esc(o.id)}" x1="${X(hx)}" y1="${Y(hy)}" x2="${X(lx)}" y2="${Y(ly)}" stroke="#2b2b2b" stroke-width="22"/>`);
+        out.push(`<line class="door" data-opening="${esc(o.id)}"${unc(o)} x1="${X(hx)}" y1="${Y(hy)}" x2="${X(lx)}" y2="${Y(ly)}" stroke="#2b2b2b" stroke-width="22"/>`);
         const sweep = (g.ux * g.ny - g.uy * g.nx) > 0 ? 0 : 1;
         out.push(`<path d="M ${X(lx)} ${Y(ly)} A ${o.width} ${o.width} 0 0 ${sweep} ${X(g.x1)} ${Y(g.y1)}" fill="none" stroke="#8a8372" stroke-width="12" stroke-dasharray="40 30"/>`);
       } else {
-        for (const k of [-1, 1]) out.push(`<line class="window" data-opening="${esc(o.id)}" x1="${X(g.x0 + g.nx * k * th * 0.45)}" y1="${Y(g.y0 + g.ny * k * th * 0.45)}" x2="${X(g.x1 + g.nx * k * th * 0.45)}" y2="${Y(g.y1 + g.ny * k * th * 0.45)}" stroke="#3b7ea1" stroke-width="16"/>`);
+        for (const k of [-1, 1]) out.push(`<line class="window" data-opening="${esc(o.id)}"${unc(o)} x1="${X(g.x0 + g.nx * k * th * 0.45)}" y1="${Y(g.y0 + g.ny * k * th * 0.45)}" x2="${X(g.x1 + g.nx * k * th * 0.45)}" y2="${Y(g.y1 + g.ny * k * th * 0.45)}" stroke="#3b7ea1" stroke-width="16"/>`);
       }
     }
     for (const r of rooms) {

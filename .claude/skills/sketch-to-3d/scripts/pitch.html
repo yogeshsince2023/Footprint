@@ -35,12 +35,20 @@
   </div>
 </aside>
 <nav id="modes" aria-label="Presentation views">
-  <button id="paperMode">Sketch</button><button id="drawingMode">Plan</button
+  <button id="paperMode">Sketch</button><button id="overlayMode">Overlay</button><button id="drawingMode">Plan</button
   ><button id="modelMode">3D</button><button id="plotMode">Site</button>
 </nav>
 <div id="sheet" hidden>
   <img id="paper" alt="Source drawing" />
   <div id="drawing"></div>
+  <div id="overlayBar" hidden>
+    <label>Opacity <input id="ovOpacity" type="range" min="15" max="100" value="68" /></label>
+    <label>Scale <input id="ovScale" type="range" min="50" max="160" value="100" /></label>
+    <label>X <input id="ovX" type="range" min="-30" max="30" value="0" /></label>
+    <label>Y <input id="ovY" type="range" min="-30" max="30" value="0" /></label>
+    <label><input id="ovUncertain" type="checkbox" checked /> Flag uncertain</label>
+    <button id="ovReset" type="button">Reset align</button>
+  </div>
 </div>
 <div id="viewTools">
   <button id="recenter" title="Fit the whole building">Reset view</button

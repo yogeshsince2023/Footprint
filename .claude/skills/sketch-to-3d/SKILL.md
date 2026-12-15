@@ -83,11 +83,14 @@ Review the candidates against the sketch. Save confirmed items as a JSON array, 
 ## 5. After the build
 
 - For wiring, AC / fan / cooler, water tank, taps and drains, the viewer has **More > Services** by default. To fit the household (people, climate, AC rooms, geyser, phase), follow /plan-services and pass `--brief-json` with a `services` block. Add `--services-json out/house.services.json` for the full schedule. It is a concept layout: a licensed electrician and plumber confirm it.
+- For Indian-market BOQ and budget estimates (Flooring, Furniture, Kitchen, Electrical & HVAC, Plumbing, Painting, False ceiling across `economy | standard | premium`), use `node <skill-dir>/scripts/sf.mjs budget out/<name>.json` or inspect the live **Estimate** card in the viewer (which updates automatically as you switch concepts or move furniture and exports `boq.csv`).
+- In `pitch.html`, use **Overlay** to align the generated 2D plan over the original sketch with opacity/scale/offset controls and **Flag uncertain** highlights for low-confidence (`confidence < 0.75`) elements. In the workspace, use **More > View mode** (`Shaded`, `White model`, `Wireframe`, `Exploded floors`, `Section cut`), **2D plan > Measure**, or drag furniture directly on the 2D plan.
+- For MCP integration in Claude Code, Codex, Antigravity, Cursor or Windsurf, run `node <skill-dir>/scripts/sf.mjs mcp` (or `npx footprint mcp-config`) to expose `get_project`, `get_viewer_changes`, `check_design`, `move_furniture`, `update_room`, `edit_opening`, `estimate_budget`, `sync_presentation` and `export_drawings`.
 - For direct sun, see /plan-sun. Add `--sun-json out/house-sun.json` for the calculated per-room report. For local Blender MCP rendering use /plan-blender and `--glb out/house.glb`. Both optional output files require fresh names.
 - Home-inspector style review: use the findings from `check_model.py` plus your own read (see the last stage in `references/prompt-kit.md`).
-- Exports: the viewer saves the plan as SVG and the layout as JSON, `--glb` writes a GLB, and /plan-blender renders stills with Blender. Use commands/plan-export.md for DXF, PDF and CSV. IFC is unavailable.
-- Fix mistakes by editing the JSON and rebuilding; never edit the HTML.
+- Exports: the viewer saves the plan as SVG, layout as JSON, and BOQ as CSV; `--glb` writes a GLB; /plan-blender renders stills with Blender. Use commands/plan-export.md for DXF, PDF and CSV. IFC is unavailable.
+- Fix mistakes by editing the JSON and rebuilding (or using MCP `sync_presentation`); never edit the HTML.
 
 ## Not built yet (say so instead of faking it)
 
-Only rectangular custom plots and manually confirmed outdoor features are supported. Furniture detection needs human review. A single room-use swap cannot validate building services or guarantee a better layout.
+Only rectangular custom plots and manually confirmed outdoor features are supported. Furniture detection needs human review. A single room-use swap cannot validate building services or guarantee a better layout. Direct wall/opening dragging inside the 3D viewport is handled via `update_room` / `edit_opening` + `sync_presentation` rather than in-browser wall editing.
