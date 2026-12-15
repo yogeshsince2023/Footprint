@@ -456,12 +456,12 @@ if (SV) {
   const box = (w, h, d, m, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry), cyl = (r, h, m, x, y, z) => put(new THREE.CylinderGeometry(r, r, h, 20), m, x, y, z);
   // Runs follow the planned routes: cables on the ceiling (sockets low), water pipes low on the wall, AC pipes high, drains under the floor.
   // Short vertical legs join each run to its fixtures and the roof tank pipe drops down its shaft.
-  const RUN = { wire: ["elec", 0xf2a900, 0.07], supply: ["water", 0x1f6fa5, 0.09], riser: ["water", 0x1f6fa5, 0.11], pipe: ["cool", 0x3d9be0, 0.09], drain: ["drain", 0x7a4b2a, 0.13] };
+  const RUN = { wire: ["elec", 0xf2a900, 0.07], supply: ["water", 0x1f6fa5, 0.09], riser: ["water", 0x1f6fa5, 0.11], pipe: ["cool", 0x3d9be0, 0.09], duct: ["cool", 0x94a3b8, 0.15], drain: ["drain", 0x7a4b2a, 0.13] };
   const seg = (g, m, a, b, y, w) => { const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz); if (len < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(len + w, w, w), m); o.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); o.rotation.y = -Math.atan2(dz, dx); g.add(o); };
   const leg = (g, m, p, y0, y1, w) => { if (Math.abs(y1 - y0) < 0.02) return; const o = new THREE.Mesh(new THREE.BoxGeometry(w, Math.abs(y1 - y0), w), m); o.position.set(p[0], (y0 + y1) / 2, p[1]); g.add(o); };
   for (const r of SV.runs) {
     const spec = RUN[r.kind]; if (!spec) continue; const l = lvl.get(r.level) || top, fy = l.elevation / 1000, ceil = fy + l.floorToFloor / 1000 - 0.25;
-    const y = r.kind === "wire" ? (r.sub === "sock" ? fy + 0.3 : ceil) : r.kind === "supply" ? fy + 0.35 : r.kind === "pipe" ? fy + 2.55 : r.kind === "riser" ? roofY - 0.1 : fy + 0.05;
+    const y = r.kind === "wire" ? (r.sub === "sock" ? fy + 0.3 : ceil) : r.kind === "supply" ? fy + 0.35 : r.kind === "pipe" ? fy + 2.55 : r.kind === "duct" ? ceil - 0.06 : r.kind === "riser" ? roofY - 0.1 : fy + 0.05;
     const m = mat(spec[1], 0.5, r.kind === "wire" ? { emissive: 0x7a5200 } : undefined), w = r.sub === "lf" || r.sub === "sock" ? spec[2] * 0.7 : spec[2], g = svcGroups[spec[0]];
     const pts = r.path.map((p) => [p[0] / 1000, -p[1] / 1000]);
     if (r.sub === "rise") { const up = lvl.get(r.toLevel); if (up) leg(g, m, pts[0], ceil, up.elevation / 1000 + up.floorToFloor / 1000 - 0.25, w * 1.3); continue; }

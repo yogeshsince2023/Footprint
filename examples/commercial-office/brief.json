@@ -1,0 +1,10 @@
+{
+  "title": "Boutique Commercial Office · Footprint",
+  "city": "Mumbai",
+  "latitude": 19.07,
+  "requirements": "Modern studio office for 8-10 staff: reception lounge, 6-seat conference room, open collaborative workspace, director cabin, pantry and restroom.",
+  "clearance": 800,
+  "budget": { "tier": "premium" },
+  "services": { "occupants": 10, "climate": "humid", "cooling": "ac", "ac": ["r_rec", "r_conf", "r_studio", "r_dir"], "phase": 3 },
+  "sketchCheck": { "rooms": 6, "levels": 1, "openings": 10, "anchor": { "wall": "w_1", "mm": 12000 } }
+}

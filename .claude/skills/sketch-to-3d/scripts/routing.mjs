@@ -32,6 +32,7 @@ const COST = {
   supply: [1, 3, 8, 8, 40],
   drain: [1, 3, 2.5, 10, 40],
   pipe: [1.5, 4, 1, 12, 20],
+  duct: [1.2, 2.5, 4, 3, 18],
 };
 
 /** Router for one level of the model. */

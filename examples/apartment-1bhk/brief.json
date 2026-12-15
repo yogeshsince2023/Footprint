@@ -1,0 +1,10 @@
+{
+  "title": "Urban 1BHK Apartment · Footprint",
+  "city": "Bengaluru",
+  "latitude": 12.97,
+  "requirements": "Compact 1BHK apartment for a young couple: airy living room, efficient kitchen, comfortable bedroom with wardrobe and attached washroom.",
+  "clearance": 750,
+  "budget": { "tier": "standard" },
+  "vastu": { "strict": false, "entrance": "S", "alignFurniture": true },
+  "sketchCheck": { "rooms": 4, "levels": 1, "openings": 7, "anchor": { "wall": "w_1", "mm": 7315 } }
+}

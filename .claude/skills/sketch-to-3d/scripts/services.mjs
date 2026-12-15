@@ -128,8 +128,24 @@ export function planServices(model, opts = {}) {
     onWalls(edges, n6 + n16, 170).forEach((s, i) => { const big = i >= n6; at(big ? "socket16" : "socket6", s.p); row[big ? "sockets16" : "sockets6"]++; });
     if (wet) { const e = edges.find((x) => x.free.length) ?? edges[0]; if (e) { at("socket6", e.at((e.free[0]?.[0] ?? 500) + 100, 170), { label: "shaver" }); row.sockets6++; } }
 
-    // exhaust fan: kitchen and wet rooms, on an external wall when there is one
-    if (wet || t === "kitchen") { const e = edges.find((x) => x.external && x.free.length) ?? edges.find((x) => x.free.length); if (e) { at("exhaust", e.at((e.free[0][0] + e.free[0][1]) / 2, 120)); row.exhaust = true; } }
+    // exhaust fan: kitchen and wet rooms, on an external wall when there is one; internal walls get a ceiling duct to exterior
+    if (wet || t === "kitchen") {
+      const extE = edges.find((x) => x.external && x.free.length);
+      const e = extE ?? edges.find((x) => x.free.length);
+      if (e) {
+        const ex = at("exhaust", e.at((e.free[0][0] + e.free[0][1]) / 2, 120));
+        row.exhaust = true;
+        if (!extE) {
+          const allExt = levelRooms.flatMap((lr) => edgesOf(model, lr, levelRooms).filter((x) => x.external && x.free.length));
+          const target = allExt.sort((a, b) => dist(a.at(a.len / 2, 0), [ex.x, ex.y]) - dist(b.at(b.len / 2, 0), [ex.x, ex.y]))[0];
+          if (target) {
+            const pEnd = target.at((target.free[0][0] + target.free[0][1]) / 2, -120);
+            const path = R(room.level).route("duct", [ex.x, ex.y], pEnd, "vent-" + room.level);
+            runs.push({ kind: "duct", path, label: `Exhaust duct, ${rm(path)} m`, level: room.level, m: rm(path) });
+          }
+        }
+      }
+    }
 
     // AC: bedrooms by default (cooling "ac"), or the rooms the brief lists; needs an external wall for the outdoor unit
     const wantAc = cooling === "ac" && (brief.ac ? brief.ac.includes(room.id) : t === "bedroom") || (brief.ac?.includes(room.id) ?? false);
@@ -150,6 +166,8 @@ export function planServices(model, opts = {}) {
         const out = at("ac_out", outside.at(ot, -650), { label: "ODU", n: outside.n });
         const path = R(room.level).route("pipe", [ind.x, ind.y], [out.x, out.y]), pipe = rm(path);
         runs.push({ kind: "pipe", path, label: `Cu pipe + drain, ${pipe} m`, level: room.level, m: pipe });
+        const midRm = centre(room.polygon);
+        runs.push({ kind: "duct", path: R(room.level).route("duct", [ind.x, ind.y], midRm, "ac-" + room.id), label: "Cool air throw", level: room.level, m: r1(dist([ind.x, ind.y], midRm) / 1000) });
         if (pipe > 6) notes.push(`${room.name}: AC pipe run is ${pipe} m (limit about 6 m for a standard split). Move the unit nearer an outside wall.`);
         at("socket16", host.at(tt + 750 < hi ? tt + 750 : tt - 750, 170), { label: "AC 16A" });
         row.ac = { tr, exposure: r1(exposure), wall: outside.wall.id, zone: zoneOf(model, [0, 0], [-outside.n[0], -outside.n[1]]), pipeM: pipe };
@@ -346,7 +364,7 @@ export function planServices(model, opts = {}) {
       }
     }
   }
-  const acOut = items.filter((i) => i.kind === "ac_outdoor");
+  const acOut = items.filter((i) => i.kind === "ac_out");
   const doorPts = model.openings.filter((o) => DOORS.includes(o.kind)).map((o) => {
     const w = model.walls.find((x) => x.id === o.wall);
     if (!w) return null;

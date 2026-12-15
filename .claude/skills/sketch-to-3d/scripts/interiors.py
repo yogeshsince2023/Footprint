@@ -36,7 +36,9 @@ def furnish(filename):
         tree = mat.node_tree
         shader = tree.nodes["Principled BSDF"]
         shader.inputs["Base Color"].default_value = mat.diffuse_color
-        shader.inputs["Roughness"].default_value = 0.75 if style == "fabric" else 0.42
+        shader.inputs["Roughness"].default_value = {"fabric": 0.85, "floor": 0.28, "oak": 0.48, "cabinet": 0.36, "metal": 0.22}.get(style, 0.42)
+        if style == "metal" and "Metallic" in shader.inputs:
+            shader.inputs["Metallic"].default_value = 0.85
         noise = tree.nodes.new("ShaderNodeTexNoise")
         noise.inputs["Scale"].default_value = 95 if style == "fabric" else 7
         coords = tree.nodes.new("ShaderNodeTexCoord")

@@ -173,10 +173,22 @@ function mountPresentation() {
   let favorite = -1;
   $("reviewRoom").add(new Option("Whole project", ""));
   rooms.forEach((r) => $("reviewRoom").add(new Option(r.name, r.id)));
+  function fillPieces() {
+    const rid = $("reviewRoom").value;
+    $("reviewPiece").replaceChildren(new Option("General room note", ""));
+    const items = CFG.options[conIdx]?.layout ?? [];
+    items.forEach((it, idx) => {
+      if (!rid || it.room === rid) {
+        const rn = rooms.find((r) => r.id === it.room)?.name || it.room;
+        $("reviewPiece").add(new Option((rid ? "" : rn + " · ") + it.kind + " #" + (idx + 1), it.kind + " #" + (idx + 1)));
+      }
+    });
+  }
   function noteKey() {
     return JSON.stringify([conIdx, $("reviewRoom").value]);
   }
   function readNote() {
+    fillPieces();
     $("reviewNote").value = notes.get(noteKey()) || "";
   }
   $("feedback").onclick = () => {
@@ -187,6 +199,17 @@ function mountPresentation() {
     $("reviewDialog").showModal();
   };
   $("reviewRoom").onchange = readNote;
+  $("reviewPiece").onchange = () => {
+    const tag = $("reviewPiece").value;
+    if (!tag) return;
+    const prefix = "[" + tag + "] ";
+    const cur = $("reviewNote").value;
+    if (!cur.startsWith(prefix)) {
+      $("reviewNote").value = prefix + cur.replace(/^\[[^\]]+\]\s*/, "");
+      notes.set(noteKey(), $("reviewNote").value);
+      updateBadge();
+    }
+  };
   function updateBadge() {
     const count = [...notes.values()].filter((v) => v.trim()).length;
     $("feedback").textContent = count ? `Review design (${count})` : "Review design";

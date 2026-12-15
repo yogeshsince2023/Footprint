@@ -61,7 +61,9 @@ function servicesLayer(svc, levelId, X, Y, fs, rooms) {
     const st = r.kind === "wire" ? (r.sub === "trunk" ? ["L-elec", "#d98e04", 70, "0", 0.95] : r.sub === "lf" ? ["L-elec", "#d98e04", 42, "90 90", 0.95] : ["L-elec", "#2f7d32", 42, "50 90", 0.95])
       : r.kind === "supply" ? ["L-water", "#1f6fa5", 64, "0", 0.9]
       : r.kind === "riser" ? ["L-water", "#1f6fa5", 50, "20 120", 0.65]
-      : r.kind === "pipe" ? ["L-cool", "#3d9be0", 64, "160 90", 0.95] : ["L-drain", "#7a4b2a", 70, "200 110", 0.95];
+      : r.kind === "pipe" ? ["L-cool", "#3d9be0", 64, "160 90", 0.95]
+      : r.kind === "duct" ? ["L-cool", "#64748b", 52, "100 60", 0.8]
+      : ["L-drain", "#7a4b2a", 70, "200 110", 0.95];
     o.push(pl(pts, st[0], st[1], st[2], st[3], st[4]));
   }
   for (const it of svc.items.filter((i) => i.level === levelId)) {

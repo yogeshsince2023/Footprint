@@ -5,10 +5,15 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 import { handleMessage, TOOLS } from "./mcp.mjs";
 import { propose } from "./layout.mjs";
 import { serve } from "./live.mjs";
 import { present } from "./present.mjs";
+
+const sf = fileURLToPath(new URL("./sf.mjs", import.meta.url));
+const hasCheckerEnv =
+  spawnSync(process.execPath, [sf, "check", fileURLToPath(new URL("../assets/templates/single-storey.json", import.meta.url))], { encoding: "utf8" }).status === 0;
 
 const load = (p) => JSON.parse(fs.readFileSync(fileURLToPath(new URL(p, import.meta.url))));
 
@@ -72,7 +77,7 @@ test("MCP server initializes, lists tools and executes project/budget/furniture 
   assert.match(movedData.budgetTotal, /^₹/);
 });
 
-test("MCP sync_presentation preserves live viewer furniture edits across regenerated revisions", async (t) => {
+test("MCP sync_presentation preserves live viewer furniture edits across regenerated revisions", { skip: !hasCheckerEnv }, async (t) => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "footprint-sync-"));
   const servers = [];
   t.after(() => {

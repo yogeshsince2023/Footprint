@@ -230,6 +230,30 @@ async function detail(id) {
       };
       box.append(el("h3", "Compared to previous revision"));
       box.append(el("p", [diff("rooms", "Rooms"), diff("openings", "Openings"), diff("levels", "Levels")].join(" · ")));
+      const prevRel = p.releases[p.releases.indexOf(r) + 1];
+      if (prevRel) {
+        const cmpBtn = el("button", "Compare side-by-side", "plain");
+        const grid = el("div", undefined, "compare-grid");
+        grid.hidden = true;
+        const makeCol = (title, relId, countsObj, opts) => {
+          const col = el("div", undefined, "compare-col");
+          col.append(el("strong", title));
+          const img = el("img");
+          img.alt = title;
+          img.src = base + relId + "/cover";
+          col.append(img, el("p", `${countsObj.rooms ?? 0} rooms · ${countsObj.openings ?? 0} openings`));
+          const ul = el("ul");
+          (opts || []).forEach((o) => ul.append(el("li", `${o.name}: ${o.pieces} pieces`)));
+          col.append(ul);
+          return col;
+        };
+        grid.append(
+          makeCol("Previous revision", prevRel.id, pc, info.previous.options),
+          makeCol("Selected revision", r.id, cc, info.options),
+        );
+        cmpBtn.onclick = () => { grid.hidden = !grid.hidden; cmpBtn.textContent = grid.hidden ? "Compare side-by-side" : "Hide comparison"; };
+        box.append(cmpBtn, grid);
+      }
     }
     box.append(el("h3", "Latest edits"));
     if (!changes.version) box.append(el("p", "No draft changes saved."));
