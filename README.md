@@ -2,21 +2,27 @@
 
 ## Install the skill with npx
 
-In a fresh project folder, choose one command. Install Node.js 18+, Git and Python 3.10+ first. The first run downloads dependencies, validates a sample house and builds a test viewer.
-
-**Codex**
+Run from the project folder with Node.js 18+, Python 3.10+ and Git installed. To use the current GitHub branch, run
 
 ```sh
-npx --yes "github:yogeshsince2023/Footprint#codex/architect-presentation" install codex
+npx --yes "github:yogeshsince2023/Footprint#codex/architect-presentation" install
 ```
 
-**Claude Code**
+The npm package command is `npx footprint-ai install` once the package is published. Verify the package links to this repository before running it.
 
-```sh
-npx --yes "github:yogeshsince2023/Footprint#codex/architect-presentation" install claude-code
-```
+Footprint checks local settings folders and executable names without launching the apps. Detection is a hint. Select any combination by number (for example `1,2`), type `detected` or `all`, or press Enter to cancel. To skip the picker, append one or more IDs after `install`, for example `install codex claude-code`.
 
-The installer writes to `.agents/skills/sketch-to-3d` for Codex or `.claude/skills/sketch-to-3d` and `.claude/commands` for Claude Code. It stops on conflicts. Keep `.venv/` and `__pycache__/` out of version control. After “Skill ready”, reopen the project, attach a plan and ask “Use Footprint to check this sketch and flag missing dimensions.” The Studio server requires the repository checkout.
+| ID | Project skill folder |
+| --- | --- |
+| `codex`, `antigravity` | `.agents/skills/sketch-to-3d` (one shared copy) |
+| `claude-code` | `.claude/skills/sketch-to-3d` plus commands in `.claude/commands` |
+| `cursor` | `.cursor/skills/sketch-to-3d` |
+| `windsurf` | `.windsurf/skills/sketch-to-3d` |
+| `vscode` (Copilot) | `.github/skills/sketch-to-3d` |
+
+The installer checks every destination for conflicts before copying. If a skill or command already exists, rerun with only new destinations. Each new folder gets its own Python environment, dependency installation, sample model check and test viewer build. If setup fails, use the printed retry command, then install any remaining destinations. Keep `.venv/` and `__pycache__/` out of version control.
+
+After “Skill ready”, reopen the project, attach a plan and ask “Use Footprint to check this sketch and flag missing dimensions.” The Studio server requires the repository checkout.
 
 **[Footprint Studio pilot](studio/README.md)** adds project intake, private studio accounts, issued revisions, saved edits and revocable client PDF reviews to this repository. Run the local preview with sample data before enrolling a studio.
 

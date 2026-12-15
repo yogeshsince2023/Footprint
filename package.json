@@ -1,9 +1,11 @@
 {
-  "name": "footprint-architect-skill",
+  "name": "footprint-ai",
   "version": "0.1.0",
-  "private": true,
+  "description": "Install Footprint floor-plan review, 3D design and architectural export tools in your AI workspace",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/yogeshsince2023/Footprint.git" },
   "engines": { "node": ">=18" },
-  "bin": { "footprint": "bin/footprint.mjs" },
+  "bin": { "footprint-ai": "bin/footprint.mjs", "footprint": "bin/footprint.mjs" },
   "files": [
     "bin/footprint.mjs",
     ".claude/skills/sketch-to-3d/SKILL.md",
