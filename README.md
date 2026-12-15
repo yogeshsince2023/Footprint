@@ -1,5 +1,7 @@
 # Footprint
 
+**[Footprint Studio pilot](studio/README.md)** adds project intake, private studio accounts, issued revisions, saved edits and revocable client PDF reviews to this repository. Run the local preview with sample data before enrolling a studio.
+
 ## Start in the chat where you attach the sketch
 
 Open the repository root as your workspace, or extract the portable skill package into a fresh project. Keep both hidden directories together. Claude Code uses `.claude/skills/sketch-to-3d`. Codex and Antigravity can discover `.agents/skills/footprint`, which points to the same implementation. VS Code needs a skill-capable agent such as Copilot Chat in agent mode. Select a host with image access and permission to run workspace commands.

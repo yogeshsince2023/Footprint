@@ -8,7 +8,7 @@ const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const nonce = () => randomBytes(24).toString("hex");
 const filename = ".footprint-live.json";
 
-function project(dir) {
+export function project(dir) {
   if (!dir) throw Error("Provide a Footprint presentation directory.");
   const root = fs.realpathSync(dir);
   const read = (name) => json(path.join(root, name));
@@ -36,7 +36,7 @@ function project(dir) {
   };
 }
 
-function validate(data, p) {
+export function validate(data, p) {
   const feedback = validateFeedback(data, p.revision, p.model, p.brief);
   for (const edit of feedback.edits) {
     const base = p.layouts[edit.option - 1];
@@ -91,6 +91,10 @@ export function changes(dir) {
   const p = project(dir),
     draft = latest(p);
   if (!draft) return { status: "No live changes saved", revision: p.revision };
+  return summarize(p, draft);
+}
+
+export function summarize(p, draft) {
   const furniture = [];
   for (const { option, layout } of draft.edits) {
     layout.forEach((item, index) => {
@@ -150,17 +154,7 @@ function persist(p, body) {
   }
 }
 
-export async function serve(dir, viewer = "pitch.html") {
-  const p = project(dir);
-  const file = fs.realpathSync(path.resolve(p.root, viewer));
-  if (
-    !file.startsWith(p.root + path.sep) ||
-    !["pitch.html", "present.html"].includes(path.basename(file))
-  )
-    throw Error(
-      "Choose pitch.html or an exported present.html inside this project.",
-    );
-  const html = fs.readFileSync(file, "utf8");
+export function livePage(p, html, studio = false) {
   const marker = "\n  /* FOOTPRINT_LIVE */";
   // Also support the preceding release's combined workspace without rewriting its file.
   const insertion = html.includes(marker)
@@ -172,11 +166,42 @@ export async function serve(dir, viewer = "pitch.html") {
     (!html.includes(marker) && !insertion.test(html))
   )
     throw Error("Use a matching unified viewer from this presentation.");
-  latest(p);
   const client = fs.readFileSync(
     new URL("./live-client.js", import.meta.url),
     "utf8",
   );
+  return (draft) => {
+    const source = client.replace(
+      "const saved = null;",
+      () =>
+        "const saved = " +
+        JSON.stringify(draft).replaceAll("<", "\\u003c") +
+        ";",
+    );
+    return html.replace(
+      insertion,
+      (match) =>
+        (studio ? "const footprintStudio = true;\n" : "") +
+        source +
+        "\n" +
+        match,
+    );
+  };
+}
+
+export async function serve(dir, viewer = "pitch.html") {
+  const p = project(dir);
+  const file = fs.realpathSync(path.resolve(p.root, viewer));
+  if (
+    !file.startsWith(p.root + path.sep) ||
+    !["pitch.html", "present.html"].includes(path.basename(file))
+  )
+    throw Error(
+      "Choose pitch.html or an exported present.html inside this project.",
+    );
+  const html = fs.readFileSync(file, "utf8");
+  const render = livePage(p, html);
+  latest(p);
   const route = "/" + nonce() + "/";
   let origin, expiry;
   const touch = () => {
@@ -202,14 +227,7 @@ export async function serve(dir, viewer = "pitch.html") {
       if (req.method === "GET" && req.url === route) {
         touch();
         const draft = latest(p);
-        const source = client.replace(
-          "const saved = null;",
-          () =>
-            "const saved = " +
-            JSON.stringify(draft).replaceAll("<", "\\u003c") +
-            ";",
-        );
-        const page = html.replace(insertion, (match) => source + "\n" + match);
+        const page = render(draft);
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(page);
         return;

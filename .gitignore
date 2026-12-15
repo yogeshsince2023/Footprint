@@ -37,6 +37,8 @@ debug_out/
 
 **/.footprint-live.json*
 
+studio.sqlite*
+
 # Local-only notes (never pushed)
 PROGRESS.local.md
 docs/PROJECT_STATUS.md

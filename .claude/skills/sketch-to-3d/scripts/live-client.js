@@ -1,6 +1,8 @@
 // Injected by the loopback server into mountPresentation, never into standalone exports.
 {
   const saved = null;
+  const studioMode = typeof footprintStudio !== "undefined";
+  const savedStatus = studioMode ? "Saved to studio" : "Saved locally";
   let version = saved?.version ?? 0;
   const status = document.createElement("button");
   status.id = "liveStatus";
@@ -27,6 +29,19 @@
  `;
   document.head.append(style);
   document.body.append(status);
+  if (studioMode) {
+    const backLink = document.createElement("a");
+    backLink.textContent = "Projects";
+    backLink.href = "/";
+    backLink.style.cssText =
+      "position:fixed;z-index:8;bottom:5px;left:5px;color:white;background:#174c3c;border-radius:6px;font:600 12px system-ui;padding:7px 10px";
+    document.body.append(backLink);
+    style.textContent +=
+      "body.showtime a[href='/'],body.recording a[href='/']{display:none} @media(max-width:800px){body:not(.editingProject) a[href='/']{bottom:125px}body.editingProject a[href='/']{bottom:49px}}";
+    $("reviewHelp").textContent =
+      "Saved edits are visible to other members of your studio.";
+    status.title = "Save status for this studio project";
+  }
   function label(text, error = false) {
     status.textContent = text;
     status.toggleAttribute("data-error", error);
@@ -99,13 +114,13 @@
     busy = false,
     timer,
     conflict = false;
-  label(version ? "Saved locally" : "Live · Ready");
+  label(version ? savedStatus : "Live · Ready");
   async function flush() {
     clearTimeout(timer);
     if (busy || conflict) return;
     const value = snapshot();
     if (value === confirmed) {
-      label(version ? "Saved locally" : "Live · Ready");
+      label(version ? savedStatus : "Live · Ready");
       return;
     }
     busy = true;
@@ -117,6 +132,12 @@
         body: JSON.stringify({ ...JSON.parse(value), version }),
         keepalive: value.length < 15000,
       });
+      if (response.status === 401) {
+        label("Session expired", true);
+        help.textContent =
+          "Sign in again to resume. Download a backup before leaving.";
+        return;
+      }
       if (response.status === 409) {
         conflict = true;
         label("Newer edits · reload", true);
@@ -130,7 +151,7 @@
       if (snapshot() !== confirmed) {
         clearTimeout(timer);
         timer = setTimeout(flush, 30);
-      } else label("Saved locally");
+      } else label(savedStatus);
     } catch {
       label("Unsaved · Retry", true);
       help.textContent =
@@ -149,7 +170,7 @@
         "Updated in 2D and 3D. Check the live save status.";
     clearTimeout(timer);
     if (snapshot() === confirmed && !busy) {
-      label(version ? "Saved locally" : "Live · Ready");
+      label(version ? savedStatus : "Live · Ready");
       return;
     }
     label("Saving…");
@@ -167,7 +188,7 @@
     } else if (status.hasAttribute("data-error")) flush();
     else
       alert(
-        "Your changes save locally. In the chat where you uploaded your sketch, say “Check my changes”. No files to attach.",
+        "Changes save to the active project. In the chat where you uploaded your sketch, say “Check my changes”. No files to attach.",
       );
   };
   document.addEventListener("visibilitychange", () => {

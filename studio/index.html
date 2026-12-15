@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Footprint Studio</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="/"
+          ><svg
+            viewBox="0 0 32 32"
+            width="30"
+            height="30"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <path d="M3 4H28V17H15V28H3ZM3 16H9M16 4V10M21 23H28V29" /></svg
+          >Footprint</a
+        >
+        <span class="workspace" id="studio">Studio</span>
+        <span id="identity"></span
+        ><button id="signout" class="plain" hidden>Sign out</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <p role="alert" id="error" hidden></p>
+      <section id="login" hidden>
+        <div class="entry">
+          <div class="kicker">Footprint Studio</div>
+          <h1>Studio access</h1>
+          <p id="loginText">
+            Use the private invitation from your studio administrator to sign
+            in.
+          </p>
+          <button id="enter" hidden>Open studio</button>
+        </div>
+      </section>
+      <section id="client" hidden>
+        <div class="kicker">Client review</div>
+        <h1 id="clientTitle"></h1>
+        <p id="issue"></p>
+        <button id="issued">Download proposal PDF</button>
+        <div class="response">
+          <h2 id="replyTitle">Your feedback</h2>
+          <p id="recorded" hidden></p>
+          <form id="reply">
+            <label
+              ><input type="radio" name="decision" value="preferred" required />
+              I prefer this concept</label
+            >
+            <label
+              ><input type="radio" name="decision" value="revise" /> I’d like
+              changes</label
+            >
+            <label
+              >Comments<textarea
+                id="comment"
+                rows="4"
+                maxlength="2000"
+              ></textarea>
+            </label>
+            <p>
+              Submit once for this revision. Feedback records a design
+              preference only.
+            </p>
+            <p role="alert" id="clientError"></p>
+            <button>Send feedback</button>
+          </form>
+        </div>
+      </section>
+      <section id="home" hidden>
+        <div class="title">
+          <div>
+            <div class="kicker">Workspace</div>
+            <h1>Projects</h1>
+          </div>
+          <button id="new"><span class="plus">+</span> New project</button>
+        </div>
+        <div class="tools">
+          <button class="tab" id="active" aria-pressed="true">Active</button
+          ><button class="tab" id="archived" aria-pressed="false">
+            Archived
+          </button>
+          <input
+            type="search"
+            id="search"
+            aria-label="Search projects"
+            placeholder="Search projects"
+          />
+        </div>
+        <div id="grid"></div>
+        <div id="empty" hidden>
+          <h2 id="emptyTitle">No projects yet</h2>
+          <p id="emptyText">Start with a floor plan or a hand-drawn sketch.</p>
+        </div>
+      </section>
+      <section id="detail" hidden>
+        <a href="/" class="back">← All projects</a>
+        <div class="title">
+          <h1 id="projectTitle"></h1>
+          <div id="controls"></div>
+        </div>
+        <div class="layout">
+          <div>
+            <div class="photo"><img id="cover" alt="Project image" /></div>
+            <div class="switch">
+              <button id="showCover" class="tab">Proposal</button
+              ><button id="showSource" class="tab">Source sketch</button>
+            </div>
+            <h2>Design brief</h2>
+            <p id="brief"></p>
+            <div class="copy">
+              <span>Project ID</span><code id="id"></code
+              ><button class="plain" id="copy">Copy ID</button>
+            </div>
+            <p id="agentTip"></p>
+          </div>
+          <aside>
+            <h2>Revisions</h2>
+            <div id="history"></div>
+            <div id="details"></div>
+            <div id="reviews"></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <dialog id="share">
+      <form id="makeLink">
+        <div class="title">
+          <h2>Client review</h2>
+          <button
+            type="button"
+            id="closeShare"
+            class="plain"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <p id="shareInfo"></p>
+        <p>
+          Anyone with this link can download the issued PDF and leave one
+          response for seven days. Check the PDF before sharing. Downloads
+          remain usable after revocation.
+        </p>
+        <label
+          >Recipient label<input
+            id="recipient"
+            maxlength="90"
+            required
+            placeholder="e.g. Client review 1"
+        /></label>
+        <button>Create review link</button>
+      </form>
+      <div id="linkResult" hidden>
+        <h2>Review link ready</h2>
+        <p>Copy it now. We don’t show the link again.</p>
+        <input id="url" aria-label="Review URL" readonly />
+        <button id="copyLink">Copy link</button
+        ><button id="done" class="plain">Done</button>
+      </div>
+    </dialog>
+    <dialog id="create">
+      <form id="upload">
+        <div class="title">
+          <h2>New project</h2>
+          <button type="button" id="close" class="plain" aria-label="Close">
+            ×
+          </button>
+        </div>
+        <label
+          >Project name<input
+            id="name"
+            maxlength="90"
+            placeholder="e.g. Baner courtyard house"
+            required
+        /></label>
+        <label
+          >Floor plan or sketch<input
+            id="file"
+            type="file"
+            accept="image/jpeg,image/png"
+            required
+        /></label>
+        <small>PNG or JPEG up to 10 MB. Only upload approved drawings.</small>
+        <label
+          >Design brief<textarea
+            id="requirements"
+            maxlength="3000"
+            rows="4"
+            placeholder="Known dimensions, rooms, finishes or questions for review"
+          ></textarea>
+        </label>
+        <p role="alert" id="warning"></p>
+        <button id="submit">Create project</button>
+      </form>
+    </dialog>
+  </body>
+</html>
