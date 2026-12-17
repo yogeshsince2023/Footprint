@@ -99,7 +99,7 @@ function setMode(m) {
   $("here").style.display = m === "orbit" ? "none" : "";
   $("help").style.display = m === "orbit" ? "none" : "";
   $("top").style.display = m === "orbit" ? "none" : "";
-  mode = m; orbit.enabled = m === "orbit"; if (m === "walk") { camera.fov = 70; camera.updateProjectionMatrix(); }
+  mode = m; orbit.enabled = m === "orbit"; if (m !== "orbit") cutaway(false); if (m === "walk") { camera.fov = 70; camera.updateProjectionMatrix(); }
   $("mode").textContent = m === "walk" ? "Overview" : "Walk";
   hidable.forEach((o) => (o.visible = m === "site" || (m !== "orbit" && !hideTop)));
   siteGroup.visible = m === "site"; ground.position.y = m === "site" ? 0 : ground.position.y; if (m !== "site") ground.position.y = new THREE.Box3().setFromObject(house).min.y - 0.01;
@@ -148,6 +148,13 @@ $("design").onclick = () => { const on = $("themes").style.display !== "inline";
 $("top").onclick = toggleTop;
 $("svc").onclick = () => { svcGroup.visible = !svcGroup.visible; $("svc").classList.toggle("on", svcGroup.visible); $("chips").style.display = svcGroup.visible ? "inline" : "none"; if (svcGroup.visible && !hideTop) toggleTop(); };
 $("reset").onclick = () => { hideTop = false; setMode("orbit"); if (labelGroup) labelGroup.visible = true; $("labels").classList.add("on"); };
+const cutPlane = { normal: new THREE.Vector3(0, -1, 0), constant: 0 }; // the trimmed THREE bundle has no Plane class; the renderer only reads these two fields
+function cutaway(on) {
+  const y = levels[lvl].y + 1.3; cutPlane.constant = y;
+  renderer.clippingPlanes = on ? [cutPlane] : [];
+  $("cut").classList.toggle("on", on);
+}
+$("cut").onclick = () => cutaway(!$("cut").classList.contains("on"));
 $("labels").onclick = () => { labelGroup.visible = !labelGroup.visible; $("labels").classList.toggle("on", labelGroup.visible); };
 $("light").onclick = () => { li = (li + 1) % 3; const [n, h, d, bg] = LIGHT[li]; hemi0.intensity = h; sun.intensity = d; scene.background = new THREE.Color(bg); $("light").textContent = "Light: " + n; };
 $("plan").onclick = () => { const v = $("planview"); v.innerHTML = D.plans[Math.max(0, lvl)] ?? D.plans[0] ?? "No plan"; v.style.display = "block"; };

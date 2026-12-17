@@ -284,6 +284,13 @@ export function components(items) {
         add(0.14 * W, 0.16 * D, Math.min(0.56, 0.28 * W), 0.62 * D, H + 0.045, 0.015, 0xb8bec2, "tv"); // sink bowl
         add(0.58 * W, 0.18 * D, Math.min(0.6, 0.28 * W), 0.58 * D, H + 0.045, 0.014, 0x1e2224); // cooktop
       }
+    } else if (f.kind === "plant") {
+      add(0.2 * W, 0.2 * D, 0.6 * W, 0.6 * D, 0, 0.3, 0xa0603c, "desk");
+      add(0.05 * W, 0.05 * D, 0.9 * W, 0.9 * D, 0.3, f.h - 0.3, f.color, "linen");
+    } else if (f.kind === "fridge") {
+      add(0, 0, W, D, 0, f.h, f.color, "counter");
+      add(0.04 * W, 0.94 * D, 0.92 * W, 0.06 * D, 0.05, f.h - 0.1, 0xc4c8cb);
+      add(0.8 * W, 0.9 * D, 0.04 * W, 0.1 * D, 0.9, 0.5, 0x4c4034);
     } else if (f.kind === "beanbag") {
       add(0.04 * W, 0.04 * D, 0.92 * W, 0.92 * D, 0, 0.3, f.color, "sofa");
       add(0.16 * W, 0.16 * D, 0.68 * W, 0.68 * D, 0.3, 0.12, f.color, "sofa");

@@ -2,7 +2,7 @@
 import fs from "node:fs";
 
 const DOOR = new Set(["door", "french_door", "sliding_door", "opening"]);
-const BLOCK = new Set(["desk", "table", "counter", "sofa", "wardrobe", "bed", "tv", "beanbag"]);
+const BLOCK = new Set(["desk", "table", "counter", "sofa", "wardrobe", "bed", "tv", "beanbag", "fridge", "plant"]);
 
 import { CONCEPTS } from "./concepts.mjs";
 export function walkData(model, layout = []) {
@@ -53,7 +53,7 @@ button.on{background:#1f3a2e;color:#fff;border-color:#1f3a2e}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0007;z-index:2;pointer-events:none}
 </style></head><body>
 <div id="stage"></div><div id="cross"></div>
-<div id="bar"><button id="reset">Reset</button><button id="plan">2D plan</button><div id="lvl"></div><select id="rooms" title="Go to a room"></select><span id="here"></span><button id="site" title="See the building from the street">Site</button><button id="design" title="Try finish and furniture themes">Design</button><span id="themes"></span><button id="mode">Overview</button><button id="light" title="Day, evening or night">Light: Day</button><button id="labels" class="on" title="Room names">Labels</button><button id="svc" title="Show lights, AC and sockets">Services</button><span id="chips"></span><button id="top" title="Hide the ceiling and roof (H)">Hide ceiling</button></div>
+<div id="bar"><button id="reset">Reset</button><button id="plan">2D plan</button><div id="lvl"></div><select id="rooms" title="Go to a room"></select><span id="here"></span><button id="site" title="See the building from the street">Site</button><button id="design" title="Try finish and furniture themes">Design</button><span id="themes"></span><button id="mode">Overview</button><button id="light" title="Day, evening or night">Light: Day</button><button id="labels" class="on" title="Room names">Labels</button><button id="svc" title="Show lights, AC and sockets">Services</button><span id="chips"></span><button id="cut" title="Cut the walls low so every room shows from above">Cutaway</button><button id="top" title="Hide the ceiling and roof (H)">Hide ceiling</button></div>
 <canvas id="map" width="400" height="400"></canvas>
 <div id="help"><b>Click</b> the view, then <b>W A S D</b> to walk, mouse to look, <b>Shift</b> to run.<br>Walls and furniture stop you; doors let you through. <b>O</b> overview · <b>H</b> hide ceiling</div>
 <div id="planview" onclick="this.style.display='none'"></div><div id="load">Loading ${title.replace(/[<&]/g, "")}…</div>

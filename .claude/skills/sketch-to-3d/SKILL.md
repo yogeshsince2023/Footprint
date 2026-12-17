@@ -57,6 +57,7 @@ node "<skill-dir>/scripts/sf.mjs" cad out/<name>.json out/<project> [--brief-jso
 This writes into `out/<project>/`:
 - **3D model (`house.glb`)**: open directly in **Blender**, **Rhino**, **Unity**, **Unreal**, or Windows 3D Viewer.
 - **Walk-through (`walk.html`)**: one offline file. First-person, W A S D and mouse; walls, glass and furniture stop you, doors let you through. Opens in a shaded 3D overview with shadows; Walk goes inside. Buttons: Reset, 2D plan, Site (street view of the building), Design (finish and furniture themes), Light (day, evening, night), Labels, Services (lights, AC, sockets), Hide ceiling; room list and minimap. Skip with `--no-walk`.
+- **Share page (`share.html`)**: one file to send to someone. Summary, the live 3D walk-through, floor plan and room schedule. Needs no install; skipped with `--no-walk`. Overview has a Cutaway button that lowers the walls so every room shows.
 - **2D floor plans (`plan-1..3-floor-K.svg`)**: dimensioned room plans with furniture, doors/windows, Vastu zones (and routed services only if requested).
 - **CAD & BIM (`cad/` subfolder when `uv` is available, or via `sf.mjs export`)**:
   - `A001-floor.dxf`, `A002-floor.dxf`: **AutoCAD / LibreCAD / BricsCAD** layered metric DXF (`A-WALL`, `A-GLAZ`, `A-DOOR`, `A-FURN`, `A-ROOM`, `A-DIMS`, plus `A-ELEC`, `A-PLUMB`, `A-HVAC` only when `--services` or `brief.services` is requested).

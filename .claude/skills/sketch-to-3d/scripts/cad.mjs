@@ -11,6 +11,7 @@ import { planSvgs } from "./plan_svg.mjs";
 import { siteFromBrief } from "./plot.mjs";
 import { review } from "./review.mjs";
 import { buildWalkViewer } from "./walk_viewer.mjs";
+import { buildSharePage } from "./share_page.mjs";
 import { planServices } from "./services.mjs";
 import { entryPoint, planFurniture, planSite } from "./site_plan.mjs";
 import { sketchFurniture } from "./sketch_furniture.mjs";
@@ -124,7 +125,12 @@ export async function buildCadPackage(args) {
   const selectedLayout = options[optIdx - 1]?.layout ?? options[0]?.layout ?? [];
   const selectedConcept = design.concepts[optIdx - 1] ?? design.concepts[0] ?? null;
   if (!has("no-walk")) {
-    write("walk.html", buildWalkViewer({ model, glb, layout: selectedLayout, parts: components(checkLayout(model, selectedLayout)), services: services?.items ?? [], plans: planSvgs(model, checkLayout(model, selectedLayout), { vastu }).map((lv) => ({ name: lv.name ?? "", svg: lv.svg })), title: brief.title ?? model.id ?? "House" }));
+    const fitted = checkLayout(model, selectedLayout);
+    const plans = planSvgs(model, fitted, { vastu }).map((lv) => ({ name: lv.name ?? "", svg: lv.svg }));
+    const walkHtml = buildWalkViewer({ model, glb, layout: selectedLayout, parts: components(fitted), services: services?.items ?? [], plans, title: brief.title ?? model.id ?? "House" });
+    write("walk.html", walkHtml);
+    // share.html: the same walk-through wrapped in a summary page that can be sent as one file
+    write("share.html", buildSharePage({ model, walkHtml, planSvg: plans[0]?.svg ?? "", title: brief.title ?? model.id ?? "House", furniture: fitted.length }));
   }
   const est = estimateBudget(model, { layout: selectedLayout, concept: selectedConcept, services, tier: brief.budget?.tier ?? "standard", rates: brief.budget?.rates ?? {} });
   write("budget.json", est);
@@ -132,7 +138,7 @@ export async function buildCadPackage(args) {
 
   const files = ["house.glb", "model.json", "brief.json", "budget.json", "boq.csv", "sun.json", "capacity.json"];
   if (prep.notes.length || detailNotes.length) files.push("details.json");
-  if (!has("no-walk")) files.push("walk.html");
+  if (!has("no-walk")) files.push("walk.html", "share.html");
   if (services) files.push("services.json");
 
   let exportError = null;
