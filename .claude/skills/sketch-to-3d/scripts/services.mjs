@@ -3,6 +3,7 @@
 // electrician and plumber, never a construction drawing. Rules are typical Indian residential practice (NBC, IS 732).
 import { entryPoint } from "./site_plan.mjs";
 import { makeRouter, pathLength } from "./routing.mjs";
+import { commercialKind } from "./office_layout.mjs";
 
 const DOORS = ["door", "french_door", "sliding_door"], WINDOWS = ["window", "ventilator"];
 const WET = new Set(["bath", "toilet", "wc"]);
@@ -116,7 +117,8 @@ export function planServices(model, opts = {}) {
 
     // lights and fans
     const habit = ["bedroom", "living", "dining", "study"].includes(t);
-    const nFan = habit ? Math.max(1, Math.round(sqm / 14)) : t === "utility" && sqm > 5 ? 1 : 0;
+    const commercial = !!commercialKind(room, model); // offices: false ceiling, so cassette AC and no ceiling fans
+    const nFan = commercial ? 0 : habit ? Math.max(1, Math.round(sqm / 14)) : t === "utility" && sqm > 5 ? 1 : 0;
     const nLight = wet ? 1 : Math.max(habit ? 2 : 1, Math.round(sqm / (habit ? 6 : 8)));
     spread(room.polygon, nFan || 1).slice(0, nFan).forEach((p) => { at("fan", p); row.fans++; });
     spread(room.polygon, nLight + (nFan ? 1 : 0)).filter((p) => !nFan || !items.some((i) => i.room === room.id && i.kind === "fan" && dist([i.x, i.y], p) < 700)).slice(0, nLight).forEach((p) => { at("light", p); row.lights++; });
@@ -124,8 +126,9 @@ export function planServices(model, opts = {}) {
 
     // sockets: 6 A general, 16 A heavy
     const n6 = { bedroom: 4, living: 5, dining: 2, study: 4, kitchen: 3, utility: 2, store: 1, puja: 1, bath: 0, toilet: 0, wc: 0 }[t] ?? 2;
+    const nDesk = commercial ? Math.max(4, Math.ceil(sqm / 2.5)) : 0;
     const n16 = t === "kitchen" ? 3 : /wash|laundry/i.test(room.name) ? 1 : t === "living" ? 1 : 0; // kitchen: fridge, microwave/mixer, chimney; utility: washing machine
-    onWalls(edges, n6 + n16, 170).forEach((s, i) => { const big = i >= n6; at(big ? "socket16" : "socket6", s.p); row[big ? "sockets16" : "sockets6"]++; });
+    onWalls(edges, (commercial ? nDesk : n6) + n16, 170).forEach((s, i) => { const big = i >= (commercial ? nDesk : n6); at(big ? "socket16" : "socket6", s.p); row[big ? "sockets16" : "sockets6"]++; });
     if (wet) { const e = edges.find((x) => x.free.length) ?? edges[0]; if (e) { at("socket6", e.at((e.free[0]?.[0] ?? 500) + 100, 170), { label: "shaver" }); row.sockets6++; } }
 
     // exhaust fan: kitchen and wet rooms, on an external wall when there is one; internal walls get a ceiling duct to exterior
@@ -147,8 +150,15 @@ export function planServices(model, opts = {}) {
       }
     }
 
+    // offices: ceiling cassette units (about 1 TR per 100 sq ft, 2 TR each), marker only; no outdoor unit or pipe is routed
+    if (commercial && cooling !== "fan") {
+      const units = Math.max(1, Math.ceil((sqm * 10.76) / 100 / 2)), tr = units > 1 ? 2 : TR(sqm, 1.1);
+      spread(room.polygon, units).slice(0, units).forEach((p) => at("ac", p, { label: `AC cassette ${tr} TR`, cassette: true, tr }));
+      row.ac = { tr, units, cassette: true, exposure: 1, wall: "", zone: "", pipeM: 0 };
+      notes.push(`${room.name}: ${units} ceiling cassette AC marker${units > 1 ? "s" : ""} (${tr} TR each). Marker only: size the load, outdoor units and refrigerant pipes with an HVAC engineer.`);
+    }
     // AC: bedrooms by default (cooling "ac"), or the rooms the brief lists; needs an external wall for the outdoor unit
-    const wantAc = cooling === "ac" && (brief.ac ? brief.ac.includes(room.id) : t === "bedroom") || (brief.ac?.includes(room.id) ?? false);
+    const wantAc = !commercial && cooling === "ac" && (brief.ac ? brief.ac.includes(room.id) : t === "bedroom") || (brief.ac?.includes(room.id) ?? false);
     const west = (e) => e.ops.filter((o) => WINDOWS.includes(o.kind)).length && ["W", "SW", "NW"].includes(zoneOf(model, [0, 0], [-e.n[0], -e.n[1]]));
     const exposure = (lv?.index === topIndex && (model.roofs ?? []).some((r) => r.level === room.level && r.kind === "flat") ? 1.2 : 1) * (edges.some(west) ? 1.1 : 1);
     if (wantAc) {

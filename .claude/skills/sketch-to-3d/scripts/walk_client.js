@@ -27,13 +27,22 @@ new GLTFLoader().parse(bytes.buffer, "", (g) => {
     const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, z1 - z0), m); b.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); furn.add(b);
   }
   scene.add(furn);
+  const KIND = { ac: [0x2f7fd8, 0.6, 0.12, 0.6, 0.35], light: [0xfff2a8, 0.25, 0.03, 0.25, 0.1], fan: [0x888888, 0.9, 0.05, 0.9, 0.3], socket6: [0xd33, 0.08, 0.08, 0.04, -1], socket16: [0xd33, 0.1, 0.1, 0.04, -1], switchboard: [0x333333, 0.2, 0.3, 0.05, -1] };
+  svcGroup = new THREE.Group(); svcGroup.visible = false;
+  for (const [kind, lv, px, py] of D.services) {
+    const k = KIND[kind], L = levels.find((l) => l.id === lv); if (!k || !L) continue;
+    const drop = (D.drop ?? 0.3), top = L.y + L.h - drop, y = k[4] < 0 ? L.y + (kind === "switchboard" ? 1.3 : 0.3) : top - k[4] / 2 + 0.05;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(k[1], k[2], k[3]), new THREE.MeshBasicMaterial({ color: k[0] }));
+    m.position.set(px / 1000, y, -py / 1000); svcGroup.add(m);
+  }
+  scene.add(svcGroup);
   const box = new THREE.Box3().setFromObject(house);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0xcfcab9, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, box.min.y - 0.01, 0); scene.add(ground);
   $("load").remove(); start();
 }, (e) => { $("load").textContent = "Could not read the 3D file: " + e; });
 
-let lvl = 0, x = 0, z = 0, yaw = 0, pitch = 0, mode = "walk";
+let svcGroup, lvl = 0, x = 0, z = 0, yaw = 0, pitch = 0, mode = "walk";
 const levels = D.levels;
 const segs = (l) => D.segments.filter((s) => s.level === levels[l].id);
 const blocks = (l) => D.blocks.filter((s) => s.level === levels[l].id);
@@ -96,6 +105,7 @@ $("rooms").innerHTML = D.rooms.map((r, i) => "<option value='" + i + "'>" + r.na
 $("rooms").onchange = (e) => goto(D.rooms[e.target.value]);
 $("mode").onclick = () => setMode(mode === "orbit" ? "walk" : "orbit");
 $("top").onclick = toggleTop;
+$("svc").onclick = () => { svcGroup.visible = !svcGroup.visible; $("svc").classList.toggle("on", svcGroup.visible); if (svcGroup.visible && !hideTop) toggleTop(); };
 const mm = $("map"), mc = mm.getContext("2d");
 function minimap() {
   const W = mm.width, H = mm.height, b = D.bounds, k = Math.min((W - 16) / (b.x1 - b.x0), (H - 16) / (b.y1 - b.y0));

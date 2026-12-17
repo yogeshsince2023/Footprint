@@ -118,7 +118,7 @@ export async function buildCadPackage(args) {
   const selectedLayout = options[optIdx - 1]?.layout ?? options[0]?.layout ?? [];
   const selectedConcept = design.concepts[optIdx - 1] ?? design.concepts[0] ?? null;
   if (!has("no-walk")) {
-    write("walk.html", buildWalkViewer({ model, glb, layout: selectedLayout, parts: components(checkLayout(model, selectedLayout)), title: brief.title ?? model.id ?? "House" }));
+    write("walk.html", buildWalkViewer({ model, glb, layout: selectedLayout, parts: components(checkLayout(model, selectedLayout)), services: services?.items ?? [], title: brief.title ?? model.id ?? "House" }));
   }
   const est = estimateBudget(model, { layout: selectedLayout, concept: selectedConcept, services, tier: brief.budget?.tier ?? "standard", rates: brief.budget?.rates ?? {} });
   write("budget.json", est);

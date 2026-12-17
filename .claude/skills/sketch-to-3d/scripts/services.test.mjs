@@ -84,3 +84,11 @@ test("services planner returns clash diagnostics array", () => {
     assert.ok(cl.kind && cl.message);
   }
 });
+
+test("office rooms get cassette AC markers and no ceiling fans", () => {
+  const m = JSON.parse(fs.readFileSync(new URL("../../../../examples/commercial-office/model.json", import.meta.url), "utf8"));
+  const r = planServices(m, { services: {} });
+  assert.equal(r.totals.fans, 0);
+  assert.ok(r.totals.ac >= m.rooms.filter((x) => ["office", "cabin", "conference", "reception"].includes(x.type)).length);
+  assert.ok(r.rooms.every((x) => !x.ac || x.ac.cassette));
+});

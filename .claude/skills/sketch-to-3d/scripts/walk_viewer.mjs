@@ -20,16 +20,16 @@ export function walkData(model, layout = []) {
   const xs = model.walls.flatMap((w) => [w.start[0], w.end[0]]), ys = model.walls.flatMap((w) => [w.start[1], w.end[1]]);
   const entry = model.rooms.findIndex((r) => /reception|lobby|living|entry|foyer/i.test(r.name));
   return {
-    levels: model.levels.filter((l) => !l.isRoof).map((l) => ({ id: l.id, name: l.name, y: l.elevation / 1000 })),
+    levels: model.levels.filter((l) => !l.isRoof).map((l) => ({ id: l.id, name: l.name, y: l.elevation / 1000, h: (l.floorToFloor ?? 3000) / 1000 })),
     rooms: model.rooms.map((r) => ({ id: r.id, name: r.name, level: r.level, polygon: r.polygon })),
     segments, blocks, start: Math.max(0, entry),
     bounds: { x0: Math.min(...xs) - 300, x1: Math.max(...xs) + 300, y0: Math.min(...ys) - 300, y1: Math.max(...ys) + 300 },
   };
 }
 
-export function buildWalkViewer({ model, glb, layout = [], parts = [], title = "Walk-through" }) {
+export function buildWalkViewer({ model, glb, layout = [], parts = [], services = [], title = "Walk-through" }) {
   const here = (f) => new URL(f, import.meta.url);
-  const data = { ...walkData(model, layout), glb: Buffer.from(glb).toString("base64"),
+  const data = { ...walkData(model, layout), services: services.filter((i) => ["ac", "light", "fan", "socket6", "socket16", "switchboard"].includes(i.kind)).map((i) => [i.kind, i.level, i.x, i.y]), glb: Buffer.from(glb).toString("base64"),
     parts: parts.map((p) => [p.x0, p.x1, p.z0, p.z1, p.y0, p.h, p.color].map((v) => (typeof v === "number" ? +v.toFixed(3) : v))) };
   const esc = (s) => s.replaceAll(/<\/script/gi, "<\\/script");
   const js = fs.readFileSync(here("./walk_client.js"), "utf8"), three = fs.readFileSync(here("./vendor/browser.js"), "utf8");
@@ -50,7 +50,7 @@ button.on{background:#1f3a2e;color:#fff;border-color:#1f3a2e}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0007;z-index:2;pointer-events:none}
 </style></head><body>
 <div id="stage"></div><div id="cross"></div>
-<div id="bar"><div id="lvl"></div><select id="rooms" title="Go to a room"></select><span id="here"></span><button id="mode">Overview</button><button id="top" title="Hide the ceiling and roof (H)">Hide ceiling</button></div>
+<div id="bar"><div id="lvl"></div><select id="rooms" title="Go to a room"></select><span id="here"></span><button id="mode">Overview</button><button id="svc" title="Show lights, AC and sockets">Services</button><button id="top" title="Hide the ceiling and roof (H)">Hide ceiling</button></div>
 <canvas id="map" width="400" height="400"></canvas>
 <div id="help"><b>Click</b> the view, then <b>W A S D</b> to walk, mouse to look, <b>Shift</b> to run.<br>Walls and furniture stop you; doors let you through. <b>O</b> overview · <b>H</b> hide ceiling</div>
 <div id="load">Loading ${title.replace(/[<&]/g, "")}…</div>

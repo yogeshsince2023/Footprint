@@ -97,6 +97,7 @@ Put these in the brief JSON, or just ask for them:
 | `"led": true` | LED cove strip and 600 mm panel lights |
 | `"floor": 5` | the office is on floor 5 (raises the level and names it) |
 | wall `"tags": ["glass"]` | glass partition in aluminium frames, glass doors |
+| `"services": true` (or `--services`) | lights, AC and sockets, shown by the **Services** button in `walk.html`. Office rooms get ceiling cassette AC markers and no ceiling fans |
 | room `"tags": ["windowless"]` / `["compact"]` | silences the no-window / small-room warnings |
 
 Office rooms (`office`, `cabin`, `conference`, `reception`) get desk grids, a conference table with chairs, cabin desks with visitor chairs and a reception counter.
