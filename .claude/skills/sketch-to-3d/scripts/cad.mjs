@@ -17,6 +17,7 @@ import { sketchFurniture } from "./sketch_furniture.mjs";
 import { addOfficeDetails, prepareModel, wantsDetails } from "./office_details.mjs";
 import { sunlight } from "./sunlight.mjs";
 import { uvRun } from "./uv_run.mjs";
+import { reviewCapacity } from "./office_layout.mjs";
 
 globalThis.FileReader ??= class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then((b) => { this.result = b; this.onloadend?.(); }); }
@@ -105,6 +106,8 @@ export async function buildCadPackage(args) {
       ? { layout: fixed, notes: [] }
       : propose(model, i, { ...brief, preferredSides: { ...brief.preferredSides, ...choice?.preferredSides } });
     const items = checkLayout(model, option.layout);
+    option.capacity = reviewCapacity(model, option.layout, brief);
+    option.notes.push(...option.capacity.issues);
     const variant = planConcepts(model, items);
     const updated = choice ? personalize(variant, [choice]).concepts[0] : variant.concepts[i];
     concept.rooms = updated.rooms;
@@ -114,7 +117,10 @@ export async function buildCadPackage(args) {
     return option;
   });
 
-  const optIdx = Math.max(1, Number(opt("option", 1)));
+  const optIdx = Number(opt("option", 1));
+  if (!Number.isInteger(optIdx) || !options[optIdx-1]) throw Error("Unknown design option");
+  const capacity = options[optIdx-1].capacity;
+  write("capacity.json", { selected: optIdx, options: options.map(o => o.capacity) });
   const selectedLayout = options[optIdx - 1]?.layout ?? options[0]?.layout ?? [];
   const selectedConcept = design.concepts[optIdx - 1] ?? design.concepts[0] ?? null;
   if (!has("no-walk")) {
@@ -124,7 +130,7 @@ export async function buildCadPackage(args) {
   write("budget.json", est);
   write("boq.csv", budgetCsv(est));
 
-  const files = ["house.glb", "model.json", "brief.json", "budget.json", "boq.csv", "sun.json"];
+  const files = ["house.glb", "model.json", "brief.json", "budget.json", "boq.csv", "sun.json", "capacity.json"];
   if (prep.notes.length || detailNotes.length) files.push("details.json");
   if (!has("no-walk")) files.push("walk.html");
   if (services) files.push("services.json");
@@ -148,6 +154,8 @@ export async function buildCadPackage(args) {
     rooms: model.rooms.length,
     openings: model.openings.length,
     budgetTotal: est.formattedTotal,
+    capacity,
+    reviewRequired: !!exportError || capacity.issues.length > 0,
     files,
     ...(exportError ? { exportError } : {}),
   };

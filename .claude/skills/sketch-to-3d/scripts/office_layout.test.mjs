@@ -2,7 +2,32 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { propose } from "./layout.mjs";
-import { commercialKind } from "./office_layout.mjs";
+import { commercialKind, reviewCapacity } from "./office_layout.mjs";
+
+test("all generated sample options meet staffing and meeting requirements", () => {
+  const m = load("commercial-office");
+  const brief = JSON.parse(fs.readFileSync(new URL("../../../../examples/commercial-office/brief.json", import.meta.url)));
+  for (let i=0; i<3; i++) {
+    const {layout} = propose(m, i, brief);
+    const report = reviewCapacity(m,layout,brief);
+    assert.deepEqual(report.actual, {staff:8,meeting:6});
+    assert.deepEqual(report.issues, []);
+    assert.equal(count(layout,"r_studio","desk"),count(layout,"r_studio","chair"));
+    assert.equal(count(layout,"r_rec","sofa"),1);
+  }
+});
+
+test("report unmet capacity and retained desks without a chair", () => {
+  const m = load("commercial-office");
+  const brief = {workstations:50,conferenceSeats:30};
+  const {layout} = propose(m,0,brief);
+  assert.equal(count(layout,"r_studio","desk"),count(layout,"r_studio","chair"));
+  const report = reviewCapacity(m,layout.filter(i => i.room!=="r_studio" || i.kind!=="chair"),brief);
+  assert.equal(report.actual.staff,0);
+  assert.match(report.issues.join(" "),/without a nearby chair/);
+  assert.match(report.issues.join(" "),/of 50 requested/);
+  assert.match(report.issues.join(" "),/of 30 requested/);
+});
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../../../../examples/${n}/model.json`, import.meta.url), "utf8"));
 const count = (layout, room, kind) => layout.filter((i) => i.room === room && i.kind === kind).length;

@@ -22,14 +22,16 @@ new GLTFLoader().parse(bytes.buffer, "", (g) => {
   house = g.scene; scene.add(house);
   house.traverse((o) => { if (o.isMesh && o.material && o.material.transparent === false) o.material.side = 2; });
   // the auto slab shares its top face with the room slabs: push it back so the floors do not flicker
-  house.traverse((o) => { if (o.isMesh && o.userData?.elementType === "slab") { o.material = o.material.clone(); o.material.polygonOffset = true; o.material.polygonOffsetFactor = 4; o.material.polygonOffsetUnits = 4; } });
+  house.traverse((o) => { if (o.isMesh && ["slab", "plinth"].includes(o.userData?.elementType)) { o.position.y -= 3; o.material = o.material.clone(); o.material.polygonOffset = true; o.material.polygonOffsetFactor = 4; o.material.polygonOffsetUnits = 4; } });
   house.traverse((o) => { if (/^(roofs_|ceiling_)/.test(o.name)) hidable.push(o); });
   const furn = new THREE.Group(); furn.name = "furniture";
   const mats = {};
-  for (const [x0, x1, z0, z1, y0, h, color] of D.parts) {
-    const m = mats[color] ?? (mats[color] = new THREE.MeshStandardMaterial({ color, roughness: 0.7 }));
-    const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, z1 - z0), m); b.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); furn.add(b);
+  matFor = (color) => mats[color] ?? (mats[color] = new THREE.MeshStandardMaterial({ color, roughness: 0.7 }));
+  for (const [x0, x1, z0, z1, y0, h, color, piece, role] of D.parts) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, z1 - z0), matFor(color)); b.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); b.userData = { c0: color, piece, role }; furn.add(b);
   }
+  furnGroup = furn;
+  house.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent && (o.userData?.elementType === "room" || /^walls_/.test(o.parent.name))) { o.material = o.material.clone(); o.userData.c0 = o.material.color.getHex(); } });
   scene.add(furn);
   house.traverse((o) => { if (o.isMesh && !/^(roofs_|ceiling_)/.test(o.name)) { o.castShadow = true; o.receiveShadow = true; } });
   furn.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -57,12 +59,13 @@ new GLTFLoader().parse(bytes.buffer, "", (g) => {
     labelGroup.items.push({ el, pos: new THREE.Vector3((Math.min(...xs) + Math.max(...xs)) / 2000, L.y + 1.2, -(Math.min(...ys) + Math.max(...ys)) / 2000), level: r.level });
   }
   const box = new THREE.Box3().setFromObject(house);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0xcfcab9, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(0, box.min.y - 0.01, 0); scene.add(ground);
+  ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0xcfcab9, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(0, box.min.y - 0.01, 0); scene.add(ground); groundC0 = ground.material.color.getHex(); ground.receiveShadow = true;
+  buildSite(box);
   $("load").remove(); start();
 }, (e) => { $("load").textContent = "Could not read the 3D file: " + e; });
 
-let svcGroup, labelGroup, hemi, dir, lvl = 0, x = 0, z = 0, yaw = 0, pitch = 0, mode = "walk";
+let matFor, furnGroup, siteGroup, ground, groundC0, svcGroup, labelGroup, hemi, dir, lvl = 0, x = 0, z = 0, yaw = 0, pitch = 0, mode = "walk";
 const levels = D.levels;
 const segs = (l) => D.segments.filter((s) => s.level === levels[l].id);
 const blocks = (l) => D.blocks.filter((s) => s.level === levels[l].id);
@@ -93,13 +96,25 @@ function goto(room) {
   x = cx / 1000; z = -cy / 1000; setMode("walk"); hud();
 }
 function setMode(m) {
+  $("here").style.display = m === "orbit" ? "none" : "";
+  $("help").style.display = m === "orbit" ? "none" : "";
+  $("top").style.display = m === "orbit" ? "none" : "";
   mode = m; orbit.enabled = m === "orbit"; if (m === "walk") { camera.fov = 70; camera.updateProjectionMatrix(); }
-  $("mode").textContent = m === "orbit" ? "Walk" : "Overview";
-  hidable.forEach((o) => (o.visible = m !== "orbit" && !hideTop));
+  $("mode").textContent = m === "walk" ? "Overview" : "Walk";
+  hidable.forEach((o) => (o.visible = m === "site" || (m !== "orbit" && !hideTop)));
+  siteGroup.visible = m === "site"; ground.position.y = m === "site" ? 0 : ground.position.y; if (m !== "site") ground.position.y = new THREE.Box3().setFromObject(house).min.y - 0.01;
+  ground.material.color.setHex(m === "site" ? 0xaabd96 : groundC0); $("site").classList.toggle("on", m === "site");
+  if (m === "site") {
+    const b = new THREE.Box3().setFromObject(house), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+    camera.fov = 38; camera.updateProjectionMatrix(); c.y = b.max.y * 0.45; orbit.enabled = true;
+    const d = Math.max(s.x, s.z, b.max.y * 1.4) * 2.1;
+    camera.position.set(c.x + d * 0.6, c.y + d * 0.45, c.z + d * 0.8); orbit.target.copy(c); orbit.update();
+    document.exitPointerLock?.();
+  }
   if (m === "orbit") {
     const b = new THREE.Box3().setFromObject(house), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
     c.y = b.min.y + 1; camera.fov = 38; camera.updateProjectionMatrix();
-    const need = Math.max(s.z / 2 / Math.tan(camera.fov * Math.PI / 360) / 0.8, s.x / 2 / Math.tan(camera.fov * Math.PI / 360) / camera.aspect / 0.9, Math.max(s.x, s.z) * 0.9) * 1.02;
+    const need = Math.max(s.z / 2 / Math.tan(camera.fov * Math.PI / 360) / 0.8, s.x / 2 / Math.tan(camera.fov * Math.PI / 360) / camera.aspect / 0.9, Math.max(s.x, s.z) * 0.9) * 1.36;
     camera.position.set(c.x + need * 0.14, c.y + need * 0.9, c.z + need * 0.4); orbit.target.copy(c); orbit.update();
     document.exitPointerLock?.();
   }
@@ -108,7 +123,7 @@ let hideTop = false;
 function hud() { $("lvl").innerHTML = levels.map((l, i) => "<button data-i='" + i + "' class='" + (i === lvl ? "on" : "") + "'>" + l.name + "</button>").join(""); }
 
 const keys = {};
-addEventListener("keydown", (e) => { keys[e.code] = true; if (e.code === "KeyO") setMode(mode === "orbit" ? "walk" : "orbit"); if (e.code === "KeyH") toggleTop(); });
+addEventListener("keydown", (e) => { keys[e.code] = true; if (e.code === "KeyO") setMode(mode === "walk" ? "orbit" : "walk"); if (e.code === "KeyH") toggleTop(); });
 addEventListener("keyup", (e) => (keys[e.code] = false));
 function toggleTop() { hideTop = !hideTop; hidable.forEach((o) => (o.visible = !hideTop && mode !== "orbit")); $("top").classList.toggle("on", hideTop); }
 let drag = false;
@@ -125,7 +140,11 @@ renderer.domElement.addEventListener("touchend", () => (window._lt = null));
 $("lvl").onclick = (e) => { const i = e.target.dataset?.i; if (i == null) return; const r = D.rooms.find((q) => q.level === levels[i].id); if (r) goto(r); };
 $("rooms").innerHTML = D.rooms.map((r, i) => "<option value='" + i + "'>" + r.name + "</option>").join("");
 $("rooms").onchange = (e) => goto(D.rooms[e.target.value]);
-$("mode").onclick = () => setMode(mode === "orbit" ? "walk" : "orbit");
+$("mode").onclick = () => setMode(mode === "walk" ? "orbit" : "walk");
+$("site").onclick = () => setMode(mode === "site" ? "orbit" : "site");
+$("themes").innerHTML = "<button data-i='-1' class='on'>As built</button>" + D.themes.map((t, i) => "<button data-i='" + i + "'>" + t.name + "</button>").join("");
+$("themes").onclick = (e) => { const i = e.target.dataset?.i; if (i != null) applyTheme(+i); };
+$("design").onclick = () => { const on = $("themes").style.display !== "inline"; $("themes").style.display = on ? "inline" : "none"; $("design").classList.toggle("on", on); };
 $("top").onclick = toggleTop;
 $("svc").onclick = () => { svcGroup.visible = !svcGroup.visible; $("svc").classList.toggle("on", svcGroup.visible); $("chips").style.display = svcGroup.visible ? "inline" : "none"; if (svcGroup.visible && !hideTop) toggleTop(); };
 $("reset").onclick = () => { hideTop = false; setMode("orbit"); if (labelGroup) labelGroup.visible = true; $("labels").classList.add("on"); };
@@ -147,12 +166,37 @@ function labels() {
   const w = $("stage").clientWidth, h = $("stage").clientHeight, v = new THREE.Vector3();
   for (const l of labelGroup.items) {
     v.copy(l.pos).project(camera);
-    const on = labelGroup.visible && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (mode === "orbit" || l.level === levels[lvl].id);
+    const on = labelGroup.visible && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && mode !== "site" && (mode === "orbit" || l.level === levels[lvl].id);
     l.el.style.display = on ? "block" : "none";
     if (on) l.el.style.transform = "translate(-50%,-50%) translate(" + ((v.x + 1) / 2) * w + "px," + ((1 - v.y) / 2) * h + "px)";
   }
 }
-function resize() { const w = $("stage").clientWidth, h = $("stage").clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+// Street, podium and trees for the Site view. The office is one floor of a bigger building, so the floors below are a plain block.
+function buildSite(box) {
+  siteGroup = new THREE.Group(); siteGroup.visible = false; scene.add(siteGroup);
+  const M = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const sx = box.max.x - box.min.x, sz = box.max.z - box.min.z, cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+  const add = (g, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = o.receiveShadow = true; siteGroup.add(o); return o; };
+  if (box.min.y > 0.5) { add(new THREE.BoxGeometry(sx, box.min.y, sz), M(0xcfc8b8), cx, box.min.y / 2, cz); for (let y = 1.2; y < box.min.y - 0.5; y += 3.2) add(new THREE.BoxGeometry(sx + 0.02, 0.9, sz + 0.02), M(0x7d8b94, 0.3), cx, y + 0.45, cz); }
+  const zs = box.max.z + 3.2;
+  add(new THREE.PlaneGeometry(200, 3), M(0xbdb8ac), cx, 0.02, zs, -Math.PI / 2);
+  add(new THREE.PlaneGeometry(200, 9), M(0x3a3d40), cx, 0.025, zs + 6, -Math.PI / 2);
+  for (let x = cx - 60; x < cx + 60; x += 4) add(new THREE.PlaneGeometry(2, 0.18), M(0xf2f2ee), x, 0.03, zs + 6, -Math.PI / 2);
+  for (let i = -3; i <= 3; i++) { const x = cx + i * 7 + 2; add(new THREE.CylinderGeometry(0.14, 0.2, 2.4, 8), M(0x6b4a2f), x, 1.2, zs + 0.2); add(new THREE.IcosahedronGeometry(1.6, 1), M(0x4f7f45), x, 3.6, zs + 0.2); }
+
+}
+function applyTheme(i) {
+  const T = i < 0 ? null : D.themes[i];
+  document.querySelectorAll("#themes button").forEach((b) => b.classList.toggle("on", +b.dataset.i === i));
+  house.traverse((o) => {
+    if (o.userData?.c0 == null || !o.isMesh || (o.userData.piece != null)) return;
+    if (o.userData.elementType === "room") o.material.color.setHex(T ? parseInt((/boss/.test(o.userData.elementId) ? T.warm : T.floor).slice(1), 16) : o.userData.c0);
+    else { const c = new THREE.Color(o.userData.c0), lum = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; if (lum > 0.62) o.material.color.setHex(T ? parseInt(T.wall.slice(1), 16) : o.userData.c0); }
+  });
+  const MAP = { sofa: "sofa", beanbag: "sofa", chair: "chair", desk: "wood", table: "wood", counter: "counter", wardrobe: "wardrobe" };
+  furnGroup.children.forEach((m) => { const k = MAP[m.userData.role]; m.material = matFor(T && k && T.furn[k] ? parseInt(T.furn[k].slice(1), 16) : m.userData.c0); });
+}
+function resize() { const w = $("stage").clientWidth, h = $("stage").clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (house && mode === "orbit") setMode("orbit"); }
 addEventListener("resize", resize);
 let last = performance.now();
 function frame(t) {

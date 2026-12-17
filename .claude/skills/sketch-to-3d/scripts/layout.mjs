@@ -1,4 +1,4 @@
-import { commercialKind, officeProgram } from "./office_layout.mjs";
+import { commercialKind, officeProgram, seatTargets } from "./office_layout.mjs";
 import { sketchFurniture } from "./sketch_furniture.mjs";
 
 // Millimetres, plan Y up. Use the same checks at proposal time and after browser edits.
@@ -23,6 +23,8 @@ export function checkLayout(model, layout) {
     )
       result.items[index].h = 0.43;
     result.items[index].side = item.side ?? (c - a > d - b ? "N" : "W");
+    if (kind === "counter" && commercialKind(model.rooms.find(r => r.id === room), model) === "reception")
+      result.items[index].reception = true;
     for (const door of doors) {
       const wall = model.walls.find((w) => w.id === door.wall);
       if (!wall || wall.level !== level) continue;
@@ -72,6 +74,8 @@ const sizes = {
 export function propose(model, variant = 0, brief = {}) {
   const layout = [],
     notes = [];
+  const open = model.rooms.filter(r => commercialKind(r,model) === "open");
+  let remaining = seatTargets(brief).staff, roomsLeft = open.length;
   for (const room of model.rooms) {
     const xs = room.polygon.map((p) => p[0]),
       ys = room.polygon.map((p) => p[1]);
@@ -83,7 +87,27 @@ export function propose(model, variant = 0, brief = {}) {
     if (ckind) {
       let placed = 0, total = 0;
       const done = new Set(), seen = new Set();
-      for (const { group, alts, ...piece } of officeProgram(room, ckind, brief)) {
+      const roomTarget = ckind === "open" ? Math.ceil(remaining / roomsLeft--) : 0;
+      for (const { group, alts, rows, limit, ...piece } of officeProgram(room, ckind, { ...brief, roomTarget })) {
+        if (rows) {
+          let best = [];
+          for (const pairs of rows) {
+            const accepted = [];
+            for (const pair of pairs) {
+              if (accepted.length >= limit * 2) break;
+              try { checkLayout(model, [...layout, ...accepted, ...pair]); }
+              catch { continue; }
+              accepted.push(...pair);
+            }
+            if (accepted.length > best.length) best = accepted;
+            if (best.length >= limit * 2) break;
+          }
+          layout.push(...best);
+          placed += best.length / 2;
+          remaining = Math.max(0, remaining - best.length / 2);
+          total += limit;
+          continue;
+        }
         if (alts) { // all-or-nothing sets: the first one that fits wins
           total++;
           const fits = (items) => { try { checkLayout(model, [...layout, ...items]); return true; } catch { return false; } };
@@ -241,7 +265,10 @@ export function components(items) {
         add(((i + 0.015) * W) / 3, D * 0.94, W * 0.32, D * 0.045, 0.06, H - 0.07, f.color, f.kind);
         add(((i + 0.83) * W) / 3, D * 0.985, W * 0.016, D * 0.015, H * 0.55, 0.17, 0x4c4034);
       }
-      if (kitchen) {
+      if (f.reception) {
+        add(0, 0, W, D, H, 0.045, 0xe4d6be);
+        add(.34*W, .4*D, .32*W, .08*D, H+.045, .31, 0x283039, "tv");
+      } else if (kitchen) {
         add(0, 0, W, D, H, 0.045, 0x494844);
         add(0.14 * W, 0.16 * D, Math.min(0.56, 0.28 * W), 0.62 * D, H + 0.045, 0.015, 0xb8bec2, "tv"); // sink bowl
         add(0.58 * W, 0.18 * D, Math.min(0.6, 0.28 * W), 0.58 * D, H + 0.045, 0.014, 0x1e2224); // cooktop
@@ -262,6 +289,9 @@ export function components(items) {
         add(W*.32,D*.4,W*.32,D*.22,f.h+.032,.02,0x434e47);
       }
       if(f.kind==="desk"){
+        add(.28*W, .59*D, .40*W, .21*D, f.h, .018, 0x363d43);
+        add(.74*W, .62*D, .056*W, .135*D, f.h, .025, 0x434a50);
+        add(.245*W, .221*D, .51*W, .005*D, f.h+.095, .29, 0x516a79, "tv");
         add(0.24 * W, 0.16 * D, 0.52 * W, 0.06 * D, f.h + 0.08, 0.32, 0x1e2326, "tv");
         add(0.45 * W, 0.14 * D, 0.1 * W, 0.14 * D, f.h, 0.08, 0x3b3f42);
       }

@@ -5,6 +5,7 @@ import os from 'node:os';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const platforms = [
   ['codex', 'Codex', '.agents', 'codex', '.codex'],
@@ -16,9 +17,41 @@ const platforms = [
 ];
 const source = fileURLToPath(new URL('../.claude/skills/sketch-to-3d/', import.meta.url));
 const stat = p => fs.lstatSync(p, { throwIfNoEntry: false });
+const pkg = fileURLToPath(new URL('../package.json',import.meta.url));
+const version = stat(pkg) ? JSON.parse(fs.readFileSync(pkg)).version : '0.0.0';
+const marker = '.footprint-install.json';
+// Original, unmodified npm archives predate installation receipts.
+const legacy = new Map([
+  ['7489f27dadd5e107f79da996e0ccfbbfd977f172da63c29d24085b3acdf5b2ed','0.1.0'],
+  ['d2c91af11c89254538fb61f36c0bf6f57886ad9adbcde5fa80b3de6076269e78','0.2.0']
+]);
+function digest(dir) {
+  const hash = createHash('sha256');
+  function visit(folder, prefix) {
+    for (const name of fs.readdirSync(folder).sort()) {
+      if (['.venv','__pycache__','.pytest_cache',marker].includes(name)) continue;
+      const file = path.join(folder,name);
+      const info = stat(file);
+      if (info.isDirectory()) visit(file, prefix + name + '/');
+      else if (info.isFile()) hash.update(prefix + name + '\0').update(fs.readFileSync(file)).update('\0');
+      else throw Error('Unexpected link: ' + file);
+    }
+  }
+  visit(dir,'');
+  return hash.digest('hex');
+}
+function installed(dir) {
+  const file = path.join(dir,marker);
+  if (!stat(dir)?.isDirectory()) throw Error('Expected a local skill directory: ' + dir);
+  const hash = digest(dir);
+  if (!stat(file)) return legacy.get(hash);
+  if (!stat(file).isFile()) throw Error('Invalid installation marker');
+  const saved = JSON.parse(fs.readFileSync(file));
+  return saved.hash === hash ? saved.version : null;
+}
 const skill = root => path.join(root, 'skills', 'sketch-to-3d');
 const usage = 'npx footprint-ai install [' + platforms.map(p => p[0]).join('|') +
-  ' ...]\nnpx footprint-ai mcp-config [skill-dir]';
+  ' ...]\nnpx footprint-ai@latest update [agent]\nnpx footprint-ai@latest status\nnpx footprint-ai mcp-config [skill-dir]';
 
 function detected([id, , root, cli, config]) {
   const home = os.homedir();
@@ -72,7 +105,7 @@ async function choose(found) {
   return [];
 }
 
-function install(selected) {
+function install(selected, update = false) {
   const roots = [...new Set(selected.map(p => p[2]))];
   const files = roots.includes('.claude') ? fs.readdirSync(path.join(source, 'commands')) : [];
   const commands = path.join('.claude', 'commands');
@@ -81,28 +114,85 @@ function install(selected) {
     const info = stat(dir);
     if (info && !info.isDirectory()) throw Error('Refusing linked or non-directory path: ' + dir);
   }
-  for (const dest of [...roots.map(skill), ...files.map(f => path.join(commands, f))]) {
-    if (stat(dest)) throw Error('Already exists, leaving project unchanged: ' + dest + '. Select only new destinations.');
-  }
+  const pending = [];
   for (const root of roots) {
+    const dest = skill(root);
+    if (!stat(dest)) {
+      if (update) throw Error('No copy at ' + dest + '. Use install first.');
+    } else {
+      if (!update) throw Error('Already exists: ' + dest + '. Run npx footprint-ai@latest update');
+      const old = installed(dest);
+      if (!old) throw Error('Unrecognized or edited skill, left unchanged: ' + dest);
+      if (old === version) { console.log(dest + ' is current (' + version + ')'); continue; }
+      if (old.localeCompare(version,'en',{numeric:true}) > 0) throw Error('Refusing downgrade from ' + old);
+    }
+    pending.push(root);
+  }
+  if (pending.includes('.claude')) for (const f of files) {
+    const dest = path.join(commands,f);
+    const original = path.join(skill('.claude'),'commands',f);
+    if (stat(dest) && !(update && stat(dest).isFile() && stat(original)?.isFile() &&
+      fs.readFileSync(dest).equals(fs.readFileSync(original)))) throw Error('Existing command left unchanged: ' + dest);
+  }
+  for (const root of pending) {
     const target = skill(root);
+    let backup;
+    if (update) {
+      const dir = '.footprint-backups';
+      if (stat(dir) && !stat(dir).isDirectory()) throw Error('Refusing linked backup folder');
+      fs.mkdirSync(dir,{recursive:true});
+      backup = fs.mkdtempSync(path.join(dir,root.slice(1)+'-'));
+      fs.renameSync(target,path.join(backup,'skill'));
+      console.log('Previous copy backed up in ' + backup);
+    }
+    try {
     console.log('Installing ' + selected.filter(p => p[2] === root).map(p => p[1]).join(' + ') + ' in ' + target);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.cpSync(source, target, {
       recursive: true, force: false, errorOnExist: true,
       filter: p => !['.venv', '__pycache__', '.pytest_cache'].includes(path.basename(p))
     });
-    if (root === '.claude') {
-      fs.mkdirSync(commands, { recursive: true });
-      for (const f of files) fs.copyFileSync(path.join(target, 'commands', f), path.join(commands, f), fs.constants.COPYFILE_EXCL);
-    }
     const entry = path.join(target, 'scripts', 'sf.mjs');
     const setup = spawnSync(process.execPath, [entry, 'setup', '--here'], { stdio: 'inherit' });
     if (setup.status !== 0) throw Error('Setup stopped. Retry with node ' + entry + ' setup --here');
+    if (root === '.claude') {
+      fs.mkdirSync(commands,{recursive:true});
+      for (const f of files) {
+        const dest = path.join(commands,f);
+        if (backup && stat(dest)) fs.renameSync(dest,path.join(backup,f));
+        fs.copyFileSync(path.join(target,'commands',f),dest,fs.constants.COPYFILE_EXCL);
+      }
+    }
+    fs.writeFileSync(path.join(target,marker), JSON.stringify({version,hash:digest(target)}));
+    console.log('Footprint ' + version + ' installed.');
+    } catch (error) {
+      if (backup) {
+        if (stat(target)) fs.renameSync(target,path.join(backup,'failed'));
+        fs.renameSync(path.join(backup,'skill'),target);
+        if (root === '.claude') for (const f of files) {
+          if (stat(path.join(backup,f))) fs.renameSync(path.join(backup,f),path.join(commands,f));
+        }
+        throw Error('Previous skill restored. ' + error.message);
+      }
+      throw error;
+    }
   }
 }
 
 async function main([command, ...args]) {
+  if (command === '--version') return console.log(version);
+  if (command === 'update' || command === 'status') {
+    const targets = args.length ? parse(args.join(' '),[]) : platforms.filter(p => stat(skill(p[2])));
+    if (!targets.length) throw Error('No project copy found. Use npx footprint-ai install');
+    if (command === 'status') {
+      for (const root of new Set(targets.map(p=>p[2]))) {
+        const dir = skill(root);
+        console.log(dir, installed(dir) || 'modified or unmanaged', 'installer', version);
+      }
+      return;
+    }
+    return install(targets,true);
+  }
   if (command === 'mcp-config') {
     const dir = args[0] || platforms.map(p => skill(p[2])).find(d => stat(path.join(d, 'scripts', 'sf.mjs'))) || skill('.claude');
     const entry = path.resolve(dir, 'scripts', 'sf.mjs');
