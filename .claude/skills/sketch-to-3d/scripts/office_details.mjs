@@ -56,7 +56,23 @@ export function addOfficeDetails(building, prep, brief) {
   const drop = brief.falseCeiling ? (typeof brief.falseCeiling === "number" ? brief.falseCeiling : brief.falseCeiling.drop ?? 300) : 0;
   const ceilH = (room) => room.ceilingHeight ?? level(room.level).floorToFloor - level(room.level).slabThickness;
 
-  for (const room of model.rooms) {
+  // An L-shaped room gets one ceiling per rectangle it can be cut into (shortcut: right-angle corners only, other shapes are skipped).
+  const pieces = (room) => {
+    if (isRect(room.polygon)) return [room];
+    const P = room.polygon, ys = [...new Set(P.map((p) => p[1]))].sort((a, c) => a - c), rects = [];
+    if (!P.every((p, i) => p[0] === P[(i + 1) % P.length][0] || p[1] === P[(i + 1) % P.length][1])) return [];
+    for (let i = 0; i < ys.length - 1; i++) {
+      const mid = (ys[i] + ys[i + 1]) / 2, xs = [];
+      P.forEach((p, k) => { const q = P[(k + 1) % P.length]; if (p[0] === q[0] && Math.min(p[1], q[1]) < mid && mid < Math.max(p[1], q[1])) xs.push(p[0]); });
+      xs.sort((a, c) => a - c);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const prev = rects.find((r) => r.x0 === xs[k] && r.x1 === xs[k + 1] && r.y1 === ys[i]);
+        if (prev) prev.y1 = ys[i + 1]; else rects.push({ x0: xs[k], x1: xs[k + 1], y0: ys[i], y1: ys[i + 1] });
+      }
+    }
+    return rects.map((r, k) => ({ ...room, id: `${room.id}_${k + 1}`, polygon: [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]] }));
+  };
+  for (const room of model.rooms.flatMap(pieces)) {
     if (!(drop || brief.led) || ["staircase", "duct", "balcony", "porch", "parking", "sitout"].includes(room.type)) continue;
     if (!isRect(room.polygon)) { notes.push(`${room.name}: not a rectangle, false ceiling skipped`); continue; }
     const lv = level(room.level), b = bb(room.polygon), w = b.x1 - b.x0, d = b.y1 - b.y0, cx = (b.x0 + b.x1) / 2, cz = -(b.y0 + b.y1) / 2;

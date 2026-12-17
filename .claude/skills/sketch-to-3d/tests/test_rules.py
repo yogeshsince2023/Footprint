@@ -122,3 +122,15 @@ def test_label_that_does_not_match_the_drawn_room_is_flagged():
     assert "DIM_MISMATCH" not in {f.code for f in check_house_model(m)}
     m.dimensions = [bad]
     assert "DIM_MISMATCH" in {f.code for f in check_house_model(m)}
+
+
+def test_clear_overall_label_matches_inner_width():
+    from sketchforge_schema.models import Dimension
+    m = _load(FIXTURES[0])
+    cs = [w.start[0] for w in m.walls] + [w.end[0] for w in m.walls]
+    t = max(w.thickness for w in m.walls)
+    inner = max(cs) - min(cs) - t  # outer span (centres + thickness) minus both outer walls
+    d = Dimension(id="d_w", kind="overall", refs=[m.walls[0].id], axis="x", value=inner, measure="clear",
+                  source="user", confidence=1, status="confirmed")
+    m.dimensions = [d]
+    assert "DIM_OVERALL" not in {f.code for f in check_house_model(m)}

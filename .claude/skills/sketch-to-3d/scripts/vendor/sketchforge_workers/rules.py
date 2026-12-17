@@ -203,6 +203,8 @@ def _check_dimensions(model: HouseModel, out: list[Finding]) -> None:
             cs = [w.start[i] for w in model.walls] + [w.end[i] for w in model.walls]
             half = max((w.thickness for w in model.walls), default=0) / 2
             actual = max(cs) - min(cs) + 2 * half
+            if d.measure == "clear":  # a label for the inside of the building: take off both outer walls
+                actual -= 2 * 2 * half
             if abs(actual - d.value) > 2 * DIM_TOL_MM:
                 out.append(Finding(code="DIM_OVERALL", severity="warning", targets=list(d.refs),
                                    message=f"Overall {d.axis.upper()} label is {d.value:.0f} mm but the outer walls measure {actual:.0f} mm. "
