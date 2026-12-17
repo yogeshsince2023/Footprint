@@ -8,11 +8,11 @@ No web app, no browser viewer and no separate AI API key. Your agent reads the s
 
 ## Three-bedroom villa walkthrough
 
-| Original floor plan | 3D walkthrough · click to open the MP4 |
+| Original floor plan | Animated 3D walkthrough |
 |---|---|
 | <img src="examples/villa-3bhk/sketch.png" width="300" alt="Villa floor plan sketch"> | [<img src="examples/villa-3bhk/demo.gif" width="520" alt="Animated preview of the villa taking shape, followed by an interior walkthrough">](https://raw.githubusercontent.com/yogeshsince2023/Footprint/main/examples/villa-3bhk/demo.mp4) |
 
-[Watch the 26-second walkthrough in HD](https://raw.githubusercontent.com/yogeshsince2023/Footprint/main/examples/villa-3bhk/demo.mp4) · [View the villa example](examples/villa-3bhk)
+[Download the HD walkthrough (MP4, 26 seconds, 2.1 MB)](https://raw.githubusercontent.com/yogeshsince2023/Footprint/main/examples/villa-3bhk/demo.mp4) · [View the villa example](examples/villa-3bhk)
 
 This recording shows Footprint’s earlier browser viewer. Version 0.2.0 exports the design directly as `house.glb`, `house.ifc`, `A001-floor.dxf`, `proposal.pdf` and `boq.xlsx`. Open `house.glb` in Blender to explore the model.
 
