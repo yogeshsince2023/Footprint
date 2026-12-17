@@ -8,6 +8,7 @@ const pieces = {
   chair: [0.46, 0x997754],
   counter: [0.9, 0xe8e4da],
   tv: [0.6, 0x444444],
+  beanbag: [0.42, 0x3d5a80],
 };
 export function sketchFurniture(model, layout) {
   if (!Array.isArray(layout)) throw Error("Expected a list of confirmed furniture items");

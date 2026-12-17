@@ -36,7 +36,7 @@ export function checkLayout(model, layout) {
         py = y + dy * t;
       if (
         Math.hypot(Math.max(a - px, 0, px - c), Math.max(b - py, 0, py - d)) <
-        door.width / 2 + 450
+        door.width / 2 + (kind === "chair" || kind === "beanbag" ? 150 : 450)
       )
         throw Error(kind + " blocks the doorway in " + room);
     }
@@ -246,6 +246,9 @@ export function components(items) {
         add(0.14 * W, 0.16 * D, Math.min(0.56, 0.28 * W), 0.62 * D, H + 0.045, 0.015, 0xb8bec2, "tv"); // sink bowl
         add(0.58 * W, 0.18 * D, Math.min(0.6, 0.28 * W), 0.58 * D, H + 0.045, 0.014, 0x1e2224); // cooktop
       }
+    } else if (f.kind === "beanbag") {
+      add(0.04 * W, 0.04 * D, 0.92 * W, 0.92 * D, 0, 0.3, f.color, "sofa");
+      add(0.16 * W, 0.16 * D, 0.68 * W, 0.68 * D, 0.3, 0.12, f.color, "sofa");
     } else if (f.kind === "tv") {
       add(0, 0, W, D*.94, 0, 0.42, wood, "desk");
       for(let j=0;j<24;j++) add(W*j/24,D*.94,W*.033,D*.06,.045,.35,wood,"desk");

@@ -2,7 +2,7 @@
 import fs from "node:fs";
 
 const DOOR = new Set(["door", "french_door", "sliding_door", "opening"]);
-const BLOCK = new Set(["desk", "table", "counter", "sofa", "wardrobe", "bed", "tv"]);
+const BLOCK = new Set(["desk", "table", "counter", "sofa", "wardrobe", "bed", "tv", "beanbag"]);
 
 export function walkData(model, layout = []) {
   const segments = [], len = (w) => Math.hypot(w.end[0] - w.start[0], w.end[1] - w.start[1]);
