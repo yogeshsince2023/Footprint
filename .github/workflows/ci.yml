@@ -23,7 +23,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install pytest "pydantic>=2.10" "jsonschema>=4.23" "ezdxf>=1.4,<2" "reportlab>=4,<6" pymupdf pillow
+      # Avoid compiling MuPDF from source when a newer release lacks an Intel Mac wheel.
+      - run: python -m pip install --only-binary=pymupdf pytest "pydantic>=2.10" "jsonschema>=4.23" "ezdxf>=1.4,<2" "reportlab>=4,<6" pymupdf pillow
       - run: node --test bin/installer.test.mjs ".claude/skills/sketch-to-3d/scripts/*.test.mjs"
       - run: python -m pytest -q .claude/skills/sketch-to-3d/tests
       # Install the skill into a throwaway folder and run the examples from it, exactly what a user does.
