@@ -14,6 +14,8 @@ Then list:
 - stairs, balconies, garage, driveway, patio, pool, fence line, levels;
 - furniture symbols and their positions by room, flagging uncertain marks for confirmation,
 - which way is north if the plan shows it;
+- **a length check:** along each axis add the written room sizes and the wall thicknesses between them, compare with the overall length, and say if they differ (and whether labels look clear-inside or wall-centre). Ask which is right; do not silently resize rooms;
+- for offices: the floor number, which rooms are meant to have no window, and any glass partitions, false ceiling or LED lighting wanted;
 - a "Guessed" list: everything you had to assume, one line each, with how sure you are.
 
 If you need a real dimension to fix the scale, ask for it. Do not write any model file yet. End by asking me to say OK or correct you.

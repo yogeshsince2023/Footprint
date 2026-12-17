@@ -10,9 +10,11 @@ import { checkLayout, components, propose } from "./layout.mjs";
 import { planSvgs } from "./plan_svg.mjs";
 import { siteFromBrief } from "./plot.mjs";
 import { review } from "./review.mjs";
+import { buildWalkViewer } from "./walk_viewer.mjs";
 import { planServices } from "./services.mjs";
 import { entryPoint, planFurniture, planSite } from "./site_plan.mjs";
 import { sketchFurniture } from "./sketch_furniture.mjs";
+import { addOfficeDetails, prepareModel, wantsDetails } from "./office_details.mjs";
 import { sunlight } from "./sunlight.mjs";
 import { uvRun } from "./uv_run.mjs";
 
@@ -22,7 +24,7 @@ globalThis.FileReader ??= class {
 };
 
 export async function buildCadPackage(args) {
-  const FLAGS = new Set(["pool", "no-site", "no-furniture", "services", "no-services", "no-export"]);
+  const FLAGS = new Set(["pool", "no-site", "no-furniture", "services", "no-services", "no-export", "no-walk"]);
   const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
   const has = (name) => args.includes(`--${name}`);
   const pos = [];
@@ -39,7 +41,9 @@ export async function buildCadPackage(args) {
 
   const briefPath = opt("brief-json", null);
   const brief = briefPath ? JSON.parse(fs.readFileSync(path.resolve(briefPath), "utf8")) : {};
-  const model = JSON.parse(fs.readFileSync(modelPath, "utf8"));
+  const rawModel = JSON.parse(fs.readFileSync(modelPath, "utf8"));
+  const prep = prepareModel(rawModel, brief);
+  const model = prep.model;
   const sketchPath = opt("sketch", null) ? path.resolve(opt("sketch", null)) : null;
 
   let reviewData = null;
@@ -55,7 +59,9 @@ export async function buildCadPackage(args) {
   if (reviewData) write("review.json", reviewData);
 
   const { GLTFExporter, buildScene } = await import(new URL("./vendor/viewer_core.mjs", import.meta.url).href);
-  const building = buildScene(model);
+  const building = buildScene(prep.forScene);
+  const detailNotes = wantsDetails(brief) || prep.glass.length ? addOfficeDetails(building, prep, brief) : [];
+  if (prep.notes.length || detailNotes.length) write("details.json", { notes: [...prep.notes, ...detailNotes] });
   const glb = await new Promise((res, rej) => new GLTFExporter().parse(building, res, rej, { binary: true }));
   fs.writeFileSync(path.join(dir, "house.glb"), Buffer.from(glb), { flag: "wx" });
 
@@ -111,11 +117,16 @@ export async function buildCadPackage(args) {
   const optIdx = Math.max(1, Number(opt("option", 1)));
   const selectedLayout = options[optIdx - 1]?.layout ?? options[0]?.layout ?? [];
   const selectedConcept = design.concepts[optIdx - 1] ?? design.concepts[0] ?? null;
+  if (!has("no-walk")) {
+    write("walk.html", buildWalkViewer({ model, glb, layout: selectedLayout, parts: components(checkLayout(model, selectedLayout)), title: brief.title ?? model.id ?? "House" }));
+  }
   const est = estimateBudget(model, { layout: selectedLayout, concept: selectedConcept, services, tier: brief.budget?.tier ?? "standard", rates: brief.budget?.rates ?? {} });
   write("budget.json", est);
   write("boq.csv", budgetCsv(est));
 
   const files = ["house.glb", "model.json", "brief.json", "budget.json", "boq.csv", "sun.json"];
+  if (prep.notes.length || detailNotes.length) files.push("details.json");
+  if (!has("no-walk")) files.push("walk.html");
   if (services) files.push("services.json");
 
   let exportError = null;
