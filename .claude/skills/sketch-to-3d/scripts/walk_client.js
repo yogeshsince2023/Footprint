@@ -5,13 +5,14 @@ const $ = (id) => document.getElementById(id);
 const R = 0.25, EYE = 1.65, WALK = 1.6, RUN = 3.4;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $("stage").appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xdfe6ec);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
 camera.rotation.order = "YXZ";
 const hemi0 = new THREE.HemisphereLight(0xffffff, 0xb9b2a3, 1.9); scene.add(hemi0);
-const sun = new THREE.DirectionalLight(0xfff6e8, 1.6); sun.position.set(30, 60, 20); scene.add(sun);
+const sun = new THREE.DirectionalLight(0xfff6e8, 1.6); sun.position.set(30, 60, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.001; sun.shadow.normalBias = 0.08; scene.add(sun); scene.add(sun.target);
 const LIGHT = [["Day", 1.9, 1.6, 0xdfe6ec], ["Evening", 1.0, 0.7, 0xe8b88a], ["Night", 0.55, 0.05, 0x10151c]]; let li = 0;
 const orbit = new OrbitControls(camera, renderer.domElement); orbit.enabled = false;
 
@@ -20,6 +21,8 @@ let house, hidable = [];
 new GLTFLoader().parse(bytes.buffer, "", (g) => {
   house = g.scene; scene.add(house);
   house.traverse((o) => { if (o.isMesh && o.material && o.material.transparent === false) o.material.side = 2; });
+  // the auto slab shares its top face with the room slabs: push it back so the floors do not flicker
+  house.traverse((o) => { if (o.isMesh && o.userData?.elementType === "slab") { o.material = o.material.clone(); o.material.polygonOffset = true; o.material.polygonOffsetFactor = 4; o.material.polygonOffsetUnits = 4; } });
   house.traverse((o) => { if (/^(roofs_|ceiling_)/.test(o.name)) hidable.push(o); });
   const furn = new THREE.Group(); furn.name = "furniture";
   const mats = {};
@@ -28,6 +31,9 @@ new GLTFLoader().parse(bytes.buffer, "", (g) => {
     const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, z1 - z0), m); b.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); furn.add(b);
   }
   scene.add(furn);
+  house.traverse((o) => { if (o.isMesh && !/^(roofs_|ceiling_)/.test(o.name)) { o.castShadow = true; o.receiveShadow = true; } });
+  furn.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  { const hb = new THREE.Box3().setFromObject(house), hc = hb.getCenter(new THREE.Vector3()), hs = hb.getSize(new THREE.Vector3()), r = Math.hypot(hs.x, hs.z) / 2 + 2; sun.target.position.copy(hc); sun.position.set(hc.x + r * 0.6, hc.y + r * 1.5, hc.z + r * 0.5); const c = sun.shadow.camera; c.left = -r; c.right = r; c.top = r; c.bottom = -r; c.near = 0.5; c.far = r * 4; c.updateProjectionMatrix(); }
   const KIND = { ac: [0x2f7fd8, 0.6, 0.12, 0.6, 0.35], light: [0xfff2a8, 0.25, 0.03, 0.25, 0.1], fan: [0x888888, 0.9, 0.05, 0.9, 0.3], socket6: [0xd33, 0.08, 0.08, 0.04, -1], socket16: [0xd33, 0.1, 0.1, 0.04, -1], switchboard: [0x333333, 0.2, 0.3, 0.05, -1] };
   svcGroup = new THREE.Group(); svcGroup.visible = false;
   const GROUP = { ac: "AC", light: "Lights", fan: "Fans", socket6: "Sockets", socket16: "Sockets", switchboard: "Board" };
@@ -87,12 +93,14 @@ function goto(room) {
   x = cx / 1000; z = -cy / 1000; setMode("walk"); hud();
 }
 function setMode(m) {
-  mode = m; orbit.enabled = m === "orbit";
+  mode = m; orbit.enabled = m === "orbit"; if (m === "walk") { camera.fov = 70; camera.updateProjectionMatrix(); }
   $("mode").textContent = m === "orbit" ? "Walk" : "Overview";
   hidable.forEach((o) => (o.visible = m !== "orbit" && !hideTop));
   if (m === "orbit") {
     const b = new THREE.Box3().setFromObject(house), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
-    camera.position.set(c.x + s.x * 0.3, c.y + Math.max(s.x, s.z) * 1.1, c.z + s.z * 0.9); orbit.target.copy(c); orbit.update();
+    c.y = b.min.y + 1; camera.fov = 38; camera.updateProjectionMatrix();
+    const need = Math.max(s.z / 2 / Math.tan(camera.fov * Math.PI / 360) / 0.8, s.x / 2 / Math.tan(camera.fov * Math.PI / 360) / camera.aspect / 0.9, Math.max(s.x, s.z) * 0.9) * 1.02;
+    camera.position.set(c.x + need * 0.14, c.y + need * 0.9, c.z + need * 0.4); orbit.target.copy(c); orbit.update();
     document.exitPointerLock?.();
   }
 }
@@ -120,7 +128,7 @@ $("rooms").onchange = (e) => goto(D.rooms[e.target.value]);
 $("mode").onclick = () => setMode(mode === "orbit" ? "walk" : "orbit");
 $("top").onclick = toggleTop;
 $("svc").onclick = () => { svcGroup.visible = !svcGroup.visible; $("svc").classList.toggle("on", svcGroup.visible); $("chips").style.display = svcGroup.visible ? "inline" : "none"; if (svcGroup.visible && !hideTop) toggleTop(); };
-$("reset").onclick = () => { goto(D.rooms[D.start ?? 0]); if (labelGroup) labelGroup.visible = true; $("labels").classList.add("on"); };
+$("reset").onclick = () => { hideTop = false; setMode("orbit"); if (labelGroup) labelGroup.visible = true; $("labels").classList.add("on"); };
 $("labels").onclick = () => { labelGroup.visible = !labelGroup.visible; $("labels").classList.toggle("on", labelGroup.visible); };
 $("light").onclick = () => { li = (li + 1) % 3; const [n, h, d, bg] = LIGHT[li]; hemi0.intensity = h; sun.intensity = d; scene.background = new THREE.Color(bg); $("light").textContent = "Light: " + n; };
 $("plan").onclick = () => { const v = $("planview"); v.innerHTML = D.plans[Math.max(0, lvl)] ?? D.plans[0] ?? "No plan"; v.style.display = "block"; };
@@ -163,5 +171,5 @@ function frame(t) {
   labels();
   minimap(); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
-function start() { resize(); goto(D.rooms[D.start ?? 0]); requestAnimationFrame(frame); }
-window.__walk = { top() { setMode("orbit"); const b = new THREE.Box3().setFromObject(house), c = b.getCenter(new THREE.Vector3()); const sz = b.getSize(new THREE.Vector3()); camera.position.set(c.x, c.y + Math.max(sz.x, sz.z) * 0.62, c.z + 0.01); orbit.target.copy(c); orbit.update(); }, get pos() { return [x, z, lvl, yaw]; }, set(px, pz, l = 0, yw = 0) { x = px; z = pz; lvl = l; yaw = yw; }, key(c, v) { keys[c] = v; }, walk(dx, dz, n) { for (let i = 0; i < n; i++) move(dx, dz); return [x, z]; } };
+function start() { resize(); goto(D.rooms[D.start ?? 0]); setMode("orbit"); requestAnimationFrame(frame); }
+window.__walk = { get house() { return house; }, top() { setMode("orbit"); const b = new THREE.Box3().setFromObject(house), c = b.getCenter(new THREE.Vector3()); const sz = b.getSize(new THREE.Vector3()); camera.position.set(c.x, c.y + Math.max(sz.x, sz.z) * 0.62, c.z + 0.01); orbit.target.copy(c); orbit.update(); }, get pos() { return [x, z, lvl, yaw]; }, set(px, pz, l = 0, yw = 0) { x = px; z = pz; lvl = l; yaw = yw; }, key(c, v) { keys[c] = v; }, walk(dx, dz, n) { for (let i = 0; i < n; i++) move(dx, dz); return [x, z]; } };
