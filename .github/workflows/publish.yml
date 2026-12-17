@@ -1,7 +1,16 @@
 name: Publish Footprint
 on:
   push:
+    branches: [main]
+    paths:
+      - '.claude/skills/sketch-to-3d/**'
+      - '.claude-plugin/**'
+      - 'bin/footprint.mjs'
+      - 'package.json'
+      - '!**/*.test.mjs'
+      - '!.claude/skills/sketch-to-3d/tests/**'
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,6 +24,8 @@ jobs:
     uses: ./.github/workflows/ci.yml
   package:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,15 +36,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check release tag and build one archive
+      - name: Select a fresh version and build one archive
+        id: release
         run: |
           version=$(node -p "require('./package.json').version")
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test "$GITHUB_REF_NAME" = "v$version"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+          else
+            test "$GITHUB_REF" = refs/heads/main
+            current=$(npm view footprint-ai version --prefer-online)
+            if [[ "$current" == "$version" ]]; then
+              version="${version%.*}.$((${version##*.}+1))"
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          node .github/set-version.mjs "$version"
           test "$(node -p "require('./package.json').name")" = footprint-ai
           python -m pip install uv
           npm pack --ignore-scripts
       - name: Verify the packed installer and exports
+        env:
+          FOOTPRINT_NO_UPDATE: '1'
         run: |
           cd "$RUNNER_TEMP"
           mkdir test-project
@@ -41,14 +65,37 @@ jobs:
           npm install --ignore-scripts --no-save "$GITHUB_WORKSPACE"/footprint-ai-*.tgz
           ./node_modules/.bin/footprint-ai install codex
           node "$GITHUB_WORKSPACE/bin/verify-release.mjs"
+          node ./node_modules/.bin/footprint-ai status
       - uses: actions/upload-artifact@v4
         with:
           name: npm-package
           path: footprint-ai-*.tgz
           if-no-files-found: error
           overwrite: true
-  publish:
+  record:
     needs: [tests, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record the tested release on main without overwriting newer pushes
+        if: github.ref == 'refs/heads/main'
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          node .github/set-version.mjs "$VERSION"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package.json .claude-plugin/plugin.json
+          git diff --cached --quiet || git commit -m "Release Footprint $VERSION"
+          git tag "v$VERSION"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"
+  publish:
+    needs: [record, package]
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
     runs-on: ubuntu-latest
     environment: npm-release
     permissions:
@@ -63,7 +110,7 @@ jobs:
           name: npm-package
       - name: Publish the tested archive with npm trusted publishing
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="$VERSION"
           archive="footprint-ai-$version.tgz"
           current=$(npm view footprint-ai version --prefer-online)
           test "$current" != "$version"
@@ -71,7 +118,7 @@ jobs:
           npm publish "./$archive" --ignore-scripts --access public --provenance
       - name: Confirm latest is the tested archive
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="$VERSION"
           expected="sha512-$(openssl dgst -sha512 -binary "footprint-ai-$version.tgz" | openssl base64 -A)"
           for attempt in {1..60}; do
             actual=$(npm view footprint-ai@latest dist.integrity --prefer-online --fetch-retries=1 || true)

@@ -68,6 +68,8 @@ This writes into `out/<project>/`:
 If `cad` ends with `CAD export ... did NOT run`, the DXF, IFC, PDF and XLSX are missing: read the reason, fix it (install `uv`; on Windows the tool already retries with a plain cache folder after `os error 6000`), then run `sf.mjs export out/<project> out/<project>-cad`. Never report the package as complete without a `cad/` folder.
 
 ### Office and interior details (brief options)
+
+Record the requested minimum number of open workstations in `brief.workstations` and the largest meeting room's required seats in `brief.conferenceSeats`. Use explicit counts for non-English or ambiguous briefs. Inspect `capacity.json` for the selected option before delivery. Report paired desks, meeting seats, missing furniture and every shortfall. If `reviewRequired` is true, flag the proposal for revision and explain what is missing. Compare all other requirements to the drawing yourself. Preserve confirmed furniture and ask before changing constraints.
 Put these in the brief JSON: `"falseCeiling": 300` (drop in mm; draws a bordered ceiling with a raised centre), `"led": true` (LED cove strip and 600 mm panel lights; `ledSpacing`, `ledColor` optional), `"floor": 5` (office on floor 5: raises the level and names it). Tag a wall `"tags": ["glass"]` for a glass partition: floor-to-ceiling panes in aluminium frames, glass doors where the wall has openings. Details are written to `details.json`. Furniture for offices follows the room type (desk grids, conference table with chairs, cabin with visitor chairs, reception counter and sofa).
 
 ### Optional workflows

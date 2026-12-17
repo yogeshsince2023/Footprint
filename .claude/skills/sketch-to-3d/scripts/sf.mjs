@@ -74,6 +74,17 @@ function setup(args) {
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
+if (["cad","build","present","sync"].includes(cmd) && fs.existsSync(path.join(here,'.footprint-install.json'))) {
+  const {refresh} = await import('./update.mjs');
+  const updated = await refresh(here).catch(e => {
+    console.error("Footprint update skipped. Continuing with the installed copy.",e.message);
+    return false;
+  });
+  if (updated) {
+    const result = run(process.execPath,process.argv.slice(1),{stdio:"inherit",env:{...process.env,FOOTPRINT_NO_UPDATE:"1"}});
+    process.exit(result.status ?? 1);
+  }
+}
 if (cmd === "setup") setup(rest);
 else if (cmd === "mcp") {
   const { serveStdio } = await import("./mcp.mjs");

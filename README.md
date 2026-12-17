@@ -4,7 +4,7 @@
 
 Give your AI agent a hand sketch, a plan photo or a builder brochure. Footprint turns it into AutoCAD (`.dxf`), Revit/BIM (`.ifc`), Blender (`.glb`, `.obj`, `.blend`, `.fbx`, `.usdc`), A3 PDF sheets and an Excel BOQ. It runs inside Claude Code, Codex, Antigravity, Cursor, Windsurf or VS Code.
 
-No web app, no browser viewer and no separate AI API key. Your agent reads the sketch. Footprint builds the files.
+Your agent reads the sketch. Footprint builds the files and includes a self-contained walkthrough that opens in a browser offline.
 
 ## Three-bedroom villa walkthrough
 
@@ -14,7 +14,7 @@ No web app, no browser viewer and no separate AI API key. Your agent reads the s
 
 [Download the HD walkthrough (MP4, 26 seconds, 2.1 MB)](https://raw.githubusercontent.com/yogeshsince2023/Footprint/main/examples/villa-3bhk/demo.mp4) · [View the villa example](examples/villa-3bhk)
 
-This recording shows Footprint’s earlier browser viewer. Version 0.2.0 exports the design directly as `house.glb`, `house.ifc`, `A001-floor.dxf`, `proposal.pdf` and `boq.xlsx`. Open `house.glb` in Blender to explore the model.
+This recording shows Footprint’s earlier browser viewer. The current skill includes `walk.html` and exports the design directly as `house.glb`, `house.ifc`, `A001-floor.dxf`, `proposal.pdf` and `boq.xlsx`. Open `house.glb` in Blender to explore the model.
 
 ## Quick start
 
@@ -124,7 +124,22 @@ node .claude/skills/sketch-to-3d/scripts/sf.mjs cad examples/villa-3bhk/model.js
 
 ## More
 
-**Upgrading from 0.1.0.** Version 0.2.0 replaces the HTML viewer with direct CAD and BIM exports. Existing project copies stay unchanged. Run `npx footprint-ai@latest install` in a fresh project to keep your old workspace. Check the published version with `npm view footprint-ai version`.
+### Keep an existing installation current
+
+For a project installed with npm, run these commands from its root. Copies made with 0.1.0 or 0.2.0 need this one-time upgrade.
+
+```sh
+npx footprint-ai@latest status
+npx footprint-ai@latest update
+```
+
+Append an agent ID to update just one destination. Updates back up the previous skill in `.footprint-backups/` and refuse to overwrite edited copies. Keep backups out of source control. Version 0.3.0 and later check the public npm version when starting a CAD build or sync and install newer releases automatically for that managed copy. The check sends no drawings or briefs. Set `FOOTPRINT_NO_UPDATE=1` to opt out. Offline builds keep using the installed copy.
+
+Claude Code plugin installations use the marketplace instead. Update the Footprint marketplace and the sketch-to-3d plugin, then restart Claude Code. Restart long-running MCP sessions after upgrades.
+
+### Office capacity
+
+Use `workstations` for minimum open desk-and-chair pairs and `conferenceSeats` for the largest meeting room. A brief with "8-10 staff" and "6-seat conference room" targets at least eight open workstations and six meeting chairs. Set numeric fields for other wording. Review `capacity.json` for each option and resolve any shortfalls before issuing a design. This check covers furniture counts and proximity. It does not certify accessibility or building compliance.
 
 **MCP server** for live agent tools (`get_project`, `check_design`, `move_furniture`, `update_room`, `edit_opening`, `edit_wall`, `estimate_budget`, `sync_cad`, `export_drawings`):
 

@@ -1,13 +1,9 @@
 # Releasing Footprint
 
-Push a stable version tag from the reviewed commit containing the release workflow. Regular commits and pull requests do not publish packages.
+Changes to distributed skill files, the installer, plugin metadata or package.json on main trigger publish.yml. Documentation-only README changes do not publish. Choose the next minor or major version in package.json and .claude-plugin/plugin.json before pushing. When the committed version equals the registry release, the workflow increments the patch version automatically.
 
-1. Update the version in `package.json` and `.claude-plugin/plugin.json`. Update the README for changed behaviour. Commit and push the branch.
-2. Check that `npm view footprint-ai version` returns an older version. Use a fresh version for every release.
-3. For example, for version 0.2.1 run `git tag -a v0.2.1 -m "Footprint 0.2.1"` and `git push origin refs/tags/v0.2.1`.
-4. Watch **Publish Footprint** in GitHub Actions. The workflow checks the tag, runs CI, installs the packed archive, verifies real CAD exports with and without services, publishes the tested archive and compares its integrity with npm's latest tag.
-5. In a new project test `npx footprint-ai@latest install`. Existing project copies are left unchanged.
+CI tests on three operating systems and verifies exports from the packed archive. The record job uses the GitHub Actions token to push the version metadata and tag atomically after testing. It refuses to overwrite a newer main commit. Pull main before making the next change.
 
-Only the publish job needs an OIDC identity. Keep npm trusted publishing configured for `yogeshsince2023/Footprint`, workflow `publish.yml` and environment `npm-release`. The environment allows version tags only. Limit write and tag creation permissions to trusted maintainers.
+The npm-release environment accepts main and version tags. Only the publish job has OIDC permission for npm. It verifies the public archive checksum. Restrict write access to trusted maintainers.
 
-If publication times out, check the registry before rerunning anything. If the version is already present, compare its integrity with the workflow artifact. Never move a published tag or reuse a published version.
+For a failed publication, check npm before retrying. If the tested tag exists and the package is still unpublished, rerun the failed publish job. Never move a published tag. Existing project installs from before 0.3.0 require one manual update. See the README.

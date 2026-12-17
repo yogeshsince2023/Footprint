@@ -15,6 +15,7 @@ function fixture(t) {
     fs.writeFileSync(dest, body, { mode: 0o755 });
   };
   fs.mkdirSync(cwd);
+  file('package.json', JSON.stringify({version:'0.3.0'}));
   fs.mkdirSync(path.join(base, 'bin'));
   fs.copyFileSync(new URL('footprint.mjs', import.meta.url), path.join(base, 'bin/footprint.mjs'));
   const skill = '.claude/skills/sketch-to-3d/';
@@ -88,4 +89,25 @@ test('linked roots are rejected before installation', t => {
   fs.symlinkSync(base, path.join(cwd, '.cursor'), process.platform === 'win32' ? 'junction' : 'dir');
   assert.equal(run('', 'install', 'cursor').status, 1);
   assert.equal(fs.existsSync(path.join(base, 'skills')), false);
+});
+
+test('upgrade protects edits and backs up the previous copy before replacing it', t => {
+  const {run,file,cwd} = fixture(t);
+  const target = '.agents/skills/sketch-to-3d/';
+  assert.equal(run('','install','codex').status,0);
+  file('package.json', JSON.stringify({version:'0.3.1'}));
+  file('.claude/skills/sketch-to-3d/SKILL.md','new');
+  file('project/'+target+'SKILL.md','custom');
+  assert.equal(run('','update').status,1);
+  assert.equal(fs.readFileSync(path.join(cwd,target,'SKILL.md'),'utf8'),'custom');
+  file('project/'+target+'SKILL.md','test');
+  assert.equal(run('','update').status,0);
+  assert.match(run('','status').stdout,/0\.3\.1 installer 0\.3\.1/);
+  assert.equal(fs.readFileSync(path.join(cwd,target,'SKILL.md'),'utf8'),'new');
+  const dir = path.join(cwd,'.footprint-backups');
+  assert.equal(fs.readFileSync(path.join(dir,fs.readdirSync(dir)[0],'skill/SKILL.md'),'utf8'),'test');
+  file('package.json', JSON.stringify({version:'0.3.2'}));
+  file('.claude/skills/sketch-to-3d/scripts/sf.mjs','process.exit(1)');
+  assert.equal(run('','update').status,1);
+  assert.match(run('','status').stdout,/0\.3\.1 installer 0\.3\.2/);
 });

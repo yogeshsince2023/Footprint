@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+.footprint-backups/
 .pnpm-store/
 .venv/
 __pycache__/

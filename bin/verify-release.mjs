@@ -15,7 +15,7 @@ for (const services of [false, true]) {
   execFileSync(process.execPath, [
     join(scripts, 'sf.mjs'), 'cad', model, out, ...(services ? ['--services'] : [])
   ], { stdio: 'inherit' });
-  for (const file of ['house.glb', 'cad/A001-floor.dxf', 'cad/house.ifc', 'cad/house.obj',
+  for (const file of ['house.glb', 'walk.html', 'capacity.json', 'cad/A001-floor.dxf', 'cad/house.ifc', 'cad/house.obj',
     'cad/boq.xlsx', 'cad/proposal.pdf', 'boq.csv']) {
     assert.ok(statSync(join(out, file)).size > 0, file);
   }
