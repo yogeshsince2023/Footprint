@@ -36,7 +36,7 @@ async def main():
             "render_house",
             {
                 "glb": source.name,
-                "output_folder": args.output_folder,
+                "output_folder": str(Path(args.output_folder).resolve()),
                 "latitude": args.lat,
                 "north": args.north,
                 "solar_hour": args.hour,

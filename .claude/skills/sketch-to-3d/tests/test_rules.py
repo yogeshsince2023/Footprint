@@ -74,3 +74,51 @@ def test_villa_example_only_flags_the_unlabelled_room():
     m = HouseModel.model_validate(raw)
     errs = {t for f in check_house_model(m) if f.severity == "error" for t in f.targets}
     assert errs == {"r_sto"}  # open-plan dining, arch to kitchen and open-air parking count as reachable
+
+
+def test_windowless_tag_silences_no_window_warning():
+    m = _load(FIXTURES[0])
+    r = next(r for r in m.rooms if r.type == "bedroom")
+    wall_ids = {w.id for w in m.walls if w.level == r.level}
+    # keep one window far from the bedroom so the daylight check runs, then tag the room
+    m.openings = [o for o in m.openings if o.kind != "window" or o.wall not in (r.boundaryWalls or [])]
+    before = {f.code for f in check_house_model(m) if r.id in f.targets}
+    r.tags = ["windowless"]
+    after = {f.code for f in check_house_model(m) if r.id in f.targets}
+    assert "ROOM_NO_WINDOW" not in after
+    assert before >= after
+
+
+def test_compact_tag_silences_small_room_warnings():
+    m = _load(FIXTURES[0])
+    r = next(r for r in m.rooms if r.type == "bedroom")
+    x, y = r.polygon[0]
+    r.polygon = [(x, y), (x + 1500, y), (x + 1500, y + 1500), (x, y + 1500)]
+    r.tags = ["compact"]
+    codes = {f.code for f in check_house_model(m) if r.id in f.targets}
+    assert not {"ROOM_SMALL", "ROOM_NARROW"} & codes
+
+
+def test_office_room_types_get_no_habitable_warnings():
+    m = _load(FIXTURES[0])
+    r = next(r for r in m.rooms if r.type == "bedroom")
+    x, y = r.polygon[0]
+    r.polygon = [(x, y), (x + 1500, y), (x + 1500, y + 1500), (x, y + 1500)]
+    r.type = "cabin"
+    codes = {f.code for f in check_house_model(m) if r.id in f.targets}
+    assert not {"ROOM_SMALL", "ROOM_NARROW", "ROOM_NO_WINDOW"} & codes
+
+
+def test_label_that_does_not_match_the_drawn_room_is_flagged():
+    from sketchforge_schema.models import Dimension
+    m = _load(FIXTURES[0])
+    r = m.rooms[0]
+    xs = [p[0] for p in r.polygon]
+    actual = max(xs) - min(xs)
+    good = Dimension(id="d1", kind="room_width", refs=[r.id], axis="x", value=actual, measure="clear",
+                     source="user", confidence=1, status="confirmed")
+    bad = good.model_copy(update={"id": "d2", "value": actual + 150})
+    m.dimensions = [good]
+    assert "DIM_MISMATCH" not in {f.code for f in check_house_model(m)}
+    m.dimensions = [bad]
+    assert "DIM_MISMATCH" in {f.code for f in check_house_model(m)}

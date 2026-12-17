@@ -3,7 +3,6 @@
 // print sheets (proposal.pdf, .svg), and Excel BOQ (boq.xlsx, .csv).
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { budgetCsv, estimateBudget } from "./budget.mjs";
 import { personalize, planConcepts } from "./concepts.mjs";
@@ -15,6 +14,7 @@ import { planServices } from "./services.mjs";
 import { entryPoint, planFurniture, planSite } from "./site_plan.mjs";
 import { sketchFurniture } from "./sketch_furniture.mjs";
 import { sunlight } from "./sunlight.mjs";
+import { uvRun } from "./uv_run.mjs";
 
 globalThis.FileReader ??= class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then((b) => { this.result = b; this.onloadend?.(); }); }
@@ -118,12 +118,16 @@ export async function buildCadPackage(args) {
   const files = ["house.glb", "model.json", "brief.json", "budget.json", "boq.csv", "sun.json"];
   if (services) files.push("services.json");
 
+  let exportError = null;
   if (!has("no-export")) {
     const exportDir = path.join(dir, "cad");
     const drawingsPy = fileURLToPath(new URL("./drawings.py", import.meta.url));
-    const pyResult = spawnSync("uv", ["run", "--script", drawingsPy, dir, exportDir, "--option", String(optIdx)], { encoding: "utf8" });
-    if (pyResult.status === 0) {
+    const pyResult = uvRun(["run", "--script", drawingsPy, dir, exportDir, "--option", String(optIdx)]);
+    if (pyResult.status === 0 && fs.existsSync(exportDir)) {
       for (const f of fs.readdirSync(exportDir)) files.push(path.join("cad", f));
+    } else {
+      const why = pyResult.error ? pyResult.error.message : (pyResult.stderr ?? "").trim().split("\n").slice(-3).join(" | ");
+      exportError = (pyResult.error?.code === "ENOENT" ? "uv is not installed (https://docs.astral.sh/uv/). " : "") + (why || "exit code " + pyResult.status);
     }
   }
 
@@ -134,5 +138,6 @@ export async function buildCadPackage(args) {
     openings: model.openings.length,
     budgetTotal: est.formattedTotal,
     files,
+    ...(exportError ? { exportError } : {}),
   };
 }
