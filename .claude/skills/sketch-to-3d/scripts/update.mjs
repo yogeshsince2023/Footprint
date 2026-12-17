@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 // Only npm-managed, project-local copies have a receipt. Never auto-update
 // a checkout, a plugin cache, an edited installation or an active MCP process.
@@ -12,6 +13,10 @@ export async function refresh(dir) {
   const agent = new Map([['.agents','codex'],['.claude','claude-code'],['.windsurf','windsurf'],
     ['.cursor','cursor'],['.github','vscode']]).get(path.basename(root));
   if (!agent || path.resolve(root,'skills/sketch-to-3d') !== dir) return false;
+  // Ask the registry at most once a day per install, so a build does not wait on the network every run.
+  const stamp = path.join(os.tmpdir(),'footprint-update-'+createHash('sha256').update(dir).digest('hex').slice(0,12));
+  try { if (Date.now() - fs.statSync(stamp).mtimeMs < 864e5) return false; } catch {}
+  fs.writeFileSync(stamp,'');
   const {version} = JSON.parse(fs.readFileSync(receipt));
   const response = await fetch('https://registry.npmjs.org/footprint-ai/latest', {signal:AbortSignal.timeout(3000)});
   if (!response.ok) throw Error('npm registry unavailable');
