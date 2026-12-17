@@ -73,6 +73,7 @@ Pipes, wiring and HVAC are **opt-in**. Run `/plan-services`, or ask for services
 ```text
 out/<name>-cad/
   house.glb                 3D model for Blender, Rhino, 3ds Max, any GLB viewer
+  walk.html                 first-person walk-through, one offline file (walls stop you)
   cad/A001-floor.dxf        layered metric AutoCAD plan
   cad/house.ifc             IFC4 BIM model for Revit, ArchiCAD, FreeCAD
   cad/house.obj             Wavefront mesh
@@ -84,12 +85,27 @@ out/<name>-cad/
 
 DXF layers: `A-WALL`, `A-GLAZ`, `A-DOOR`, `A-FURN`, `A-ROOM`, `A-DIMS`. With services: `A-ELEC`, `A-PLUMB`, `A-HVAC` and `services.csv`.
 
-To check the 3D model, open `house.glb` in Blender or drag it into any online GLB viewer.
+To check the 3D model, open **`walk.html`** in any browser: click, then W A S D and the mouse. Walls, glass and furniture stop you and doors let you through. `O` gives an overview, `H` hides the ceiling. Or open `house.glb` in Blender.
+
+### Office options
+
+Put these in the brief JSON, or just ask for them:
+
+| Option | Effect |
+|---|---|
+| `"falseCeiling": 300` | bordered false ceiling, 300 mm drop, raised centre |
+| `"led": true` | LED cove strip and 600 mm panel lights |
+| `"floor": 5` | the office is on floor 5 (raises the level and names it) |
+| wall `"tags": ["glass"]` | glass partition in aluminium frames, glass doors |
+| room `"tags": ["windowless"]` / `["compact"]` | silences the no-window / small-room warnings |
+
+Office rooms (`office`, `cabin`, `conference`, `reception`) get desk grids, a conference table with chairs, cabin desks with visitor chairs and a reception counter.
 
 ## How accurate is it
 
 - Your agent reads the image, so a clean drawing with dimension labels reads best. Messy hand sketches can misread a wall or a size. Always check the `/plan-read` list.
 - A rule checker flags problems such as rooms with no door or an opening that does not fit its wall. It cannot tell that a wall was drawn in the wrong place.
+- If the written lengths on a sketch do not add up to the overall size, Footprint flags the difference and asks, and the checker compares each label with the drawn room (`DIM_MISMATCH`).
 - Plans rarely show floor height, wall thickness or sill height. Footprint asks, or uses marked defaults.
 - Only the plan view is read. Elevations and sections are ignored.
 - The result is dimensionally right but is not a construction model. Wiring and plumbing layouts are concept plans: an electrician or plumber must confirm them.

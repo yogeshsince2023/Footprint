@@ -25,13 +25,15 @@ def render_house(
     large: bool = False,
 ) -> list[str]:
     """Render a GLB with Blender Cycles, save an animated .blend, optionally export FBX and USD.
-    Pass filenames relative to the configured directory. North is clockwise from plan up.
+    The GLB and interior JSON are filenames beside the configured directory; the output folder may be any new folder. North is clockwise from plan up.
     """
     root = Path(os.environ["SKETCH_RENDER_ROOT"]).resolve(strict=True)
     source = (root / glb).resolve(strict=True)
     out = (root / output_folder).resolve()
-    if source.parent != root or source.suffix.lower() != ".glb" or out.parent != root:
-        raise ValueError("Use a GLB file and new folder directly under the render root")
+    if source.parent != root or source.suffix.lower() != ".glb":
+        raise ValueError("Use a GLB file directly under the render root")
+    if out.exists():
+        raise ValueError("Choose a new output folder: " + str(out))
     if not (
         -90 <= latitude <= 90
         and -360 <= north <= 360
@@ -45,7 +47,7 @@ def render_house(
         if candidate.parent != root or candidate.suffix.lower() != ".json":
             raise ValueError("Interior JSON must be in the render root")
         details = str(candidate)
-    out.mkdir()
+    out.mkdir(parents=True)
     with (out / "render.log").open("w", encoding="utf8") as log:
         process = subprocess.run(
             [

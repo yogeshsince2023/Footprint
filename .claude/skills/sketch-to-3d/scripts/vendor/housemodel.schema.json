@@ -270,7 +270,7 @@
           "enum": [
             "bedroom", "kitchen", "living", "dining", "toilet", "bath", "wc",
             "puja", "store", "utility", "passage", "lobby", "balcony", "sitout",
-            "porch", "parking", "staircase", "duct", "study", "shop", "unknown"
+            "porch", "parking", "staircase", "duct", "study", "shop", "office", "cabin", "conference", "reception", "unknown"
           ]
         },
         "polygon": { "$ref": "#/$defs/Polygon2D" },

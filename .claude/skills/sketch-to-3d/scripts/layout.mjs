@@ -1,3 +1,4 @@
+import { commercialKind, officeProgram } from "./office_layout.mjs";
 import { sketchFurniture } from "./sketch_furniture.mjs";
 
 // Millimetres, plan Y up. Use the same checks at proposal time and after browser edits.
@@ -78,6 +79,20 @@ export function propose(model, variant = 0, brief = {}) {
       y = Math.min(...ys),
       w = Math.max(...xs) - x,
       h = Math.max(...ys) - y;
+    const ckind = commercialKind(room, model);
+    if (ckind) {
+      let placed = 0, total = 0;
+      const done = new Set(), seen = new Set();
+      for (const { group, ...piece } of officeProgram(room, ckind, brief)) {
+        if (group && done.has(group)) continue;
+        if (!group || !seen.has(group)) total++;
+        if (group) seen.add(group);
+        try { checkLayout(model, [...layout, piece]); layout.push(piece); placed++; if (group) done.add(group); } catch { /* does not fit or blocks a door */ }
+      }
+      if (!placed) notes.push(room.name + " · no furniture fits");
+      else if (placed < total) notes.push(room.name + " · " + (total - placed) + " of " + total + " pieces skipped (overlap or door)");
+      continue;
+    }
     const program = sizes[room.type] ?? [];
     const orientation = Math.round((model.north?.angle ?? 0) / 90);
     const preferred =

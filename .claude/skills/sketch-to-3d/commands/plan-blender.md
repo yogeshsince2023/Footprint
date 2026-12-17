@@ -9,7 +9,7 @@ Use the sketch-to-3d skill. Check the requested model and generate `house.glb` +
 2. Render Cycles stills, save `house.blend`, and export `house.fbx` + `house.usdc`:
 
 ```sh
-node "<skill-dir>/scripts/sf.mjs" render out/project/house.glb stills --lat 28.6 --north 0 --hour 15 --interior interior-1.json --samples 32 --large --exchange
+node "<skill-dir>/scripts/sf.mjs" render out/project/house.glb out/project/stills --lat 28.6 --north 0 --hour 15 --interior interior-1.json --samples 32 --large --exchange
 node "<skill-dir>/scripts/sf.mjs" export out/project out/project/sheets --option 1 --images out/project/stills
 ```
 

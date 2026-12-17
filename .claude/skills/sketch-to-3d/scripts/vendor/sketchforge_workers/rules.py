@@ -60,8 +60,14 @@ def _dist_to_poly_edge(p: tuple[float, float], poly: list[tuple[float, float]]) 
     return best
 
 
+def _tagged(r: Room, tag: str) -> bool:
+    return tag in (r.tags or [])
+
+
 def _check_rooms(rooms: list[Room], out: list[Finding]) -> None:
     for r in rooms:
+        if _tagged(r, "compact"):  # a cabin, booth or store that is meant to be small
+            continue
         area = _area_mm2(r.polygon) / 1e6
         xs, ys = [p[0] for p in r.polygon], [p[1] for p in r.polygon]
         side = min(max(xs) - min(xs), max(ys) - min(ys))
@@ -162,14 +168,51 @@ def _check_daylight(model: HouseModel, level_id: str, rooms: list[Room], walls: 
         return
     centres = [_centre(o, walls[o.wall]) for o in wins]
     for r in rooms:
-        if r.type in HABITABLE and not any(_dist_to_poly_edge(c, r.polygon) <= TOUCH_MM + 115 for c in centres):
+        if r.type in HABITABLE and not _tagged(r, "windowless") and not any(_dist_to_poly_edge(c, r.polygon) <= TOUCH_MM + 115 for c in centres):
             out.append(Finding(code="ROOM_NO_WINDOW", severity="warning", targets=[r.id],
                                message=f"{r.name} has no window or ventilator on its walls."))
+
+
+DIM_TOL_MM = 60
+
+
+def _check_dimensions(model: HouseModel, out: list[Finding]) -> None:
+    """Compare each sketch label with the drawn geometry, so a label read as the wrong kind of
+    distance (clear vs wall-centre) shows up instead of silently shrinking rooms."""
+    rooms = {r.id: r for r in model.rooms}
+    walls = {w.id: w for w in model.walls}
+    for d in model.dimensions:
+        if d.status == "conflict":
+            out.append(Finding(code="DIM_CONFLICT", severity="warning", targets=list(d.refs),
+                               message=f"Label '{d.text or d.value}' conflicts with another label. Ask which one is right."))
+            continue
+        if d.kind in ("room_width", "room_length") and d.axis in ("x", "y") and d.refs[0] in rooms:
+            r = rooms[d.refs[0]]
+            i = 0 if d.axis == "x" else 1
+            vals = [p[i] for p in r.polygon]
+            actual = max(vals) - min(vals)
+            thick = [walls[w].thickness for w in (r.boundaryWalls or []) if w in walls]
+            t = sum(thick) / len(thick) if thick else 0
+            expected = d.value - (t if d.measure == "centre" else 0)
+            if abs(actual - expected) > DIM_TOL_MM:
+                out.append(Finding(code="DIM_MISMATCH", severity="warning", targets=[r.id],
+                                   message=f"{r.name}: label says {d.value:.0f} mm ({d.measure}) but the drawn room is {actual:.0f} mm "
+                                           f"{'wide' if d.axis == 'x' else 'deep'} clear. Check whether the label is clear or wall-centre."))
+        elif d.kind == "overall" and d.axis in ("x", "y"):
+            i = 0 if d.axis == "x" else 1
+            cs = [w.start[i] for w in model.walls] + [w.end[i] for w in model.walls]
+            half = max((w.thickness for w in model.walls), default=0) / 2
+            actual = max(cs) - min(cs) + 2 * half
+            if abs(actual - d.value) > 2 * DIM_TOL_MM:
+                out.append(Finding(code="DIM_OVERALL", severity="warning", targets=list(d.refs),
+                                   message=f"Overall {d.axis.upper()} label is {d.value:.0f} mm but the outer walls measure {actual:.0f} mm. "
+                                           "The room labels probably do not add up to the overall length."))
 
 
 def check_house_model(model: HouseModel) -> list[Finding]:
     out: list[Finding] = []
     walls = {w.id: w for w in model.walls}
+    _check_dimensions(model, out)
     _check_openings(walls, list(model.openings), out)
     for lv in model.levels:
         rooms = [r for r in model.rooms if r.level == lv.id]

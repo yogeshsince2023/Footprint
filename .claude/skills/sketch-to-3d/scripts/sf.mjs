@@ -90,7 +90,9 @@ else if (cmd === "sync" || cmd === "cad" || cmd === "build" || cmd === "present"
       if (!rest[0]) die("Usage: node sf.mjs sync <project-folder> [new-folder]");
       console.log(JSON.stringify(await callTool("sync_presentation", { dir: rest[0], outDir: rest[1] }), null, 2));
     } else {
-      console.log(JSON.stringify(await buildCadPackage(rest), null, 2));
+      const out = await buildCadPackage(rest);
+      console.log(JSON.stringify(out, null, 2));
+      if (out.exportError) die("\nCAD export (DXF, IFC, PDF, XLSX) did NOT run: " + out.exportError + "\nFix it, then run: node sf.mjs export " + out.outDir + " <new-folder>", 2);
     }
   } catch (error) { die(error.message); }
 }
@@ -120,11 +122,16 @@ else if (cmd === "review") {
   catch(error) { die(error.message); }
 }
 else if (cmd === "export" || cmd === "render") {
+  const { uvRun } = await import("./uv_run.mjs");
+  // Relative folders mean "relative to where you ran the command", whichever tool opens them.
+  const pathArgs = cmd === "export" ? 2 : 2;
+  const abs = rest.map((a, i) => (i < pathArgs && !a.startsWith("--") ? path.resolve(a) : a));
   const args = cmd === "export"
     ? ["run","--script",path.join(here,"scripts","drawings.py")]
     : ["run","--no-project","--python","3.13","--with","bpy==5.3.1","--with","mcp==1.30.0","python",path.join(here,"scripts","render_house.py")];
-  const result = run("uv", [...args,...rest], {stdio:"inherit"});
-  if(result.error) die("Install uv for optional architecture tools. "+result.error.message);
+  const result = uvRun([...args,...abs]);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) die("Install uv for optional architecture tools. "+result.error.message);
   process.exit(result.status ?? 1);
 }
 else if (cmd === "check") {

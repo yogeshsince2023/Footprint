@@ -19,7 +19,7 @@ function triangles(scene) {
   const faces = [];
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
-    if (!o.isMesh || (o.userData.elementType === "opening" && o.material.transparent)) return;
+    if (!o.isMesh || o.userData.detail || (o.userData.elementType === "opening" && o.material.transparent)) return;
     const {
       index,
       attributes: { position },

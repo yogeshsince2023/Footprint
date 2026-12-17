@@ -30,6 +30,10 @@ RoomType = Literal[
     "duct",
     "study",
     "shop",
+    "office",
+    "cabin",
+    "conference",
+    "reception",
     "unknown",
 ]
 
