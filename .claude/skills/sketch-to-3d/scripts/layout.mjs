@@ -83,7 +83,17 @@ export function propose(model, variant = 0, brief = {}) {
     if (ckind) {
       let placed = 0, total = 0;
       const done = new Set(), seen = new Set();
-      for (const { group, ...piece } of officeProgram(room, ckind, brief)) {
+      for (const { group, alts, ...piece } of officeProgram(room, ckind, brief)) {
+        if (alts) { // all-or-nothing sets: the first one that fits wins
+          total++;
+          const fits = (items) => { try { checkLayout(model, [...layout, ...items]); return true; } catch { return false; } };
+          // best set = the one that keeps the most soft pieces (chairs), the first of equals
+          const keep = (set) => { const hard = set.filter((q) => !q.soft); if (!fits(hard)) return null; const got = []; for (const { soft, ...q } of set.filter((q) => q.soft)) if (fits([...hard, ...got, q])) got.push(q); return [...hard, ...got]; };
+          let best = null;
+          for (const set of alts) { const r = keep(set); if (r && (!best || r.length > best.length)) best = r; }
+          if (best) { layout.push(...best); placed++; }
+          continue;
+        }
         if (group && done.has(group)) continue;
         if (!group || !seen.has(group)) total++;
         if (group) seen.add(group);

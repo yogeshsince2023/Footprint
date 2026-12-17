@@ -26,23 +26,24 @@ const rect = (x, y, w, h) => [x, y, x + w, y + h].map(Math.round);
 const C = 450; // chair
 
 function conference(room, b) {
-  const horiz = b.w >= b.h, long = horiz ? b.w : b.h, short = horiz ? b.h : b.w;
-  const L = Math.max(1200, Math.min(4800, long - 2200)), Wd = Math.max(800, Math.min(1400, short - 2000));
-  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, out = [];
-  const t = horiz ? rect(cx - L / 2, cy - Wd / 2, L, Wd) : rect(cx - Wd / 2, cy - L / 2, Wd, L);
-  out.push({ kind: "table", side: horiz ? "N" : "W", rect: t });
-  const n = Math.max(2, Math.floor((L - 200) / 720));
-  const pitch = (L - 200) / n;
-  for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-    const along = -L / 2 + 100 + pitch * (i + 0.5) - C / 2;
-    const off = s < 0 ? -Wd / 2 - 80 - C : Wd / 2 + 80;
-    out.push({ kind: "chair", side: horiz ? (s < 0 ? "S" : "N") : (s < 0 ? "W" : "E"), rect: horiz ? rect(cx + along, cy + off, C, C) : rect(cx + off, cy + along, C, C) });
+  const horiz = b.w >= b.h, long = horiz ? b.w : b.h, short = horiz ? b.h : b.w, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const set = (L, Wd, ox, oy, chairs) => {
+    const out = [{ kind: "table", side: horiz ? "N" : "W", rect: horiz ? rect(cx + ox - L / 2, cy + oy - Wd / 2, L, Wd) : rect(cx + oy - Wd / 2, cy + ox - L / 2, Wd, L) }];
+    if (!chairs) return out;
+    const n = Math.max(2, Math.floor((L - 200) / 720)), pitch = (L - 200) / n;
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+      const along = ox - L / 2 + 100 + pitch * (i + 0.5) - C / 2, off = oy + (s < 0 ? -Wd / 2 - 80 - C : Wd / 2 + 80);
+      out.push({ soft: true, kind: "chair", side: horiz ? (s < 0 ? "S" : "N") : (s < 0 ? "W" : "E"), rect: horiz ? rect(cx + along, cy + off, C, C) : rect(cx + off, cy + along, C, C) });
+    }
+    return out;
+  };
+  const alts = [];
+  // Bigger table first; a table that would sit in front of a door is slid along the room, then made smaller.
+  for (const [dl, ds] of [[2200, 2000], [2800, 2400], [3400, 2700], [4000, 3000]]) {
+    const L = Math.max(1200, Math.min(4800, long - dl)), Wd = Math.max(800, Math.min(1400, short - ds));
+    for (const ox of [0, -600, 600, -1200, 1200]) for (const oy of [0, -300, 300]) alts.push(set(L, Wd, ox, oy, true));
   }
-  for (const s of [-1, 1]) { // heads of the table
-    const off = s < 0 ? -L / 2 - 80 - C : L / 2 + 80;
-    out.push({ kind: "chair", side: horiz ? (s < 0 ? "W" : "E") : (s < 0 ? "S" : "N"), rect: horiz ? rect(cx + off, cy - C / 2, C, C) : rect(cx - C / 2, cy + off, C, C) });
-  }
-  return out;
+  return [{ alts }];
 }
 
 function openPlan(room, b, brief) {
@@ -55,7 +56,7 @@ function openPlan(room, b, brief) {
   const out = [];
   // Rows start at the far wall and face it, so the chair edge faces the aisle in the middle.
   for (let r = 0; r < rows && out.length / 2 < want; r++) for (let c = 0; c < cols && out.length / 2 < want; c++) {
-    const a = along0 + margin + c * pitchAlong, d = margin + r * pitchAcross + (r >= rows / 2 ? 600 : 0);
+    const a = (horiz ? along0 : 0) + margin + c * pitchAlong, d = margin + r * pitchAcross + (r >= rows / 2 ? 600 : 0);
     if (horiz) {
       out.push({ kind: "desk", side: "N", rect: rect(a, b.y + b.h - d - deskD, deskW, deskD) });
       out.push({ kind: "chair", side: "S", rect: rect(a + (deskW - C) / 2, b.y + b.h - d - deskD - 80 - C, C, C) });
@@ -67,26 +68,29 @@ function openPlan(room, b, brief) {
   return out;
 }
 
-function cabin(room, b) {
-  const horiz = b.w >= b.h, out = [], depth = horiz ? b.h : b.w;
-  // Desk across the middle when the room is deep enough (boss behind it, two visitors in front).
-  if (depth >= 3000) {
-    const along = horiz ? b.x + (b.w - 1500) / 2 : b.y + (b.h - 1500) / 2, mid = depth / 2;
-    if (horiz) {
-      out.push({ kind: "desk", side: "N", rect: rect(along, b.y + mid, 1500, 750) });
-      out.push({ kind: "chair", side: "N", rect: rect(along + 525, b.y + mid + 750 + 80, C + 50, C + 50) });
-      for (const k of [0, 1]) out.push({ kind: "chair", side: "S", rect: rect(along + 150 + k * 700, b.y + mid - 80 - C, C, C) });
-    } else {
-      out.push({ kind: "desk", side: "W", rect: rect(b.x + mid, along, 750, 1500) });
-      out.push({ kind: "chair", side: "W", rect: rect(b.x + mid + 750 + 80, along + 525, C + 50, C + 50) });
-      for (const k of [0, 1]) out.push({ kind: "chair", side: "E", rect: rect(b.x + mid - 80 - C, along + 150 + k * 700, C, C) });
-    }
-  } else { // small cabin: desk on a wall, one chair, one visitor chair
-    const side = horiz ? "N" : "W";
-    if (horiz) { out.push({ kind: "desk", side, rect: rect(b.x + 300, b.y + b.h - 30 - 700, 1300, 700) }); out.push({ kind: "chair", side: "S", rect: rect(b.x + 300 + 425, b.y + b.h - 30 - 700 - 80 - C, C, C) }); }
-    else { out.push({ kind: "desk", side, rect: rect(b.x + 30, b.y + b.h - 300 - 1300, 700, 1300) }); out.push({ kind: "chair", side: "E", rect: rect(b.x + 30 + 700 + 80, b.y + b.h - 300 - 1300 + 425, C, C) }); }
+const opp = { N: "S", S: "N", E: "W", W: "E" };
+
+// A desk and chair against each wall in turn (long walls first, then slid along it), so one that
+// sits in front of a door is dropped for the next. Same alternatives idea as reception().
+function deskSets(b, dw, dd, visitors) {
+  const horiz = b.w >= b.h, sets = [];
+  for (const s of horiz ? ["N", "S", "E", "W"] : ["W", "E", "N", "S"]) for (const f of [0.5, 0.8, 0.2, 1, 0]) {
+    const desk = onWall(b, s, dw, dd, f), vertical = s === "E" || s === "W";
+    const mid = vertical ? (desk[1] + desk[3]) / 2 : (desk[0] + desk[2]) / 2;
+    const cs = (off) => { // chair on the room side of the desk, `off` further out
+      const e = { N: [mid - C / 2, desk[1] - 80 - C - off], S: [mid - C / 2, desk[3] + 80 + off], W: [desk[2] + 80 + off, mid - C / 2], E: [desk[0] - 80 - C - off, mid - C / 2] }[s];
+      return rect(e[0], e[1], C, C);
+    };
+    const set = [{ kind: "desk", side: s, rect: desk }, { kind: "chair", side: opp[s], rect: cs(0) }];
+    if (visitors) for (const k of [-1, 1]) { const r = cs(700); const sh = vertical ? [0, k * 350] : [k * 350, 0]; set.push({ soft: true, kind: "chair", side: s, rect: [r[0] + sh[0], r[1] + sh[1], r[2] + sh[0], r[3] + sh[1]] }); }
+    sets.push(set);
   }
-  return out;
+  return sets;
+}
+
+function cabin(room, b) {
+  const depth = Math.min(b.w, b.h), big = depth >= 2400;
+  return [{ alts: [...deskSets(b, big ? 1500 : 1300, big ? 750 : 700, true)] }];
 }
 
 // A piece against one wall, centred along it (or at a fraction). Same `group` = alternatives, first fit wins.
@@ -110,5 +114,5 @@ function reception(room, b) {
 
 export function officeProgram(room, kind, brief = {}) {
   const b = bbox(room);
-  return { conference, open: openPlan, cabin, reception }[kind](room, b, brief).map((p) => ({ ...p, room: room.id }));
+  return { conference, open: openPlan, cabin, reception }[kind](room, b, brief).map((p) => (p.alts ? { alts: p.alts.map((set) => set.map((q) => ({ ...q, room: room.id }))) } : { ...p, room: room.id }));
 }
