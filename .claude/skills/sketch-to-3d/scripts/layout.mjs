@@ -1,6 +1,17 @@
 import { commercialKind, officeProgram, seatTargets } from "./office_layout.mjs";
 import { sketchFurniture } from "./sketch_furniture.mjs";
 
+/** Fit a furniture list piece by piece. Pieces that leave the room, overlap or block a door are dropped
+ *  and listed with the reason, so a hand-written plan never aborts the whole build. */
+export function fitFurniture(model, items) {
+  const kept = [], dropped = [];
+  for (const item of items) {
+    try { checkLayout(model, [...kept, item]); kept.push(item); }
+    catch (e) { dropped.push({ item, reason: e.message }); }
+  }
+  return { kept, dropped };
+}
+
 // Millimetres, plan Y up. Use the same checks at proposal time and after browser edits.
 export function checkLayout(model, layout) {
   const result = sketchFurniture(model, layout);

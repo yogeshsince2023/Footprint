@@ -47,3 +47,15 @@ test("homes are untouched: a Guest Room stays a bedroom, a home study stays a st
   for (const r of home.rooms) assert.equal(commercialKind(r, home), null, r.name);
   assert.equal(commercialKind({ name: "Guest Room", type: "bedroom" }, home), null);
 });
+
+import { fitFurniture } from "./layout.mjs";
+test("fitFurniture keeps what fits and names why a piece was dropped", () => {
+  const m = JSON.parse(fs.readFileSync(new URL("../../../../examples/commercial-office/model.json", import.meta.url), "utf8"));
+  const r = m.rooms[0], xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]);
+  const ok = { room: r.id, kind: "chair", side: "N", rect: [Math.min(...xs) + 1500, Math.min(...ys) + 1500, Math.min(...xs) + 1950, Math.min(...ys) + 1950] };
+  const out = { room: r.id, kind: "desk", side: "N", rect: [-9000, -9000, -8000, -8300] };
+  const { kept, dropped } = fitFurniture(m, [ok, out]);
+  assert.equal(kept.length, 1);
+  assert.equal(dropped.length, 1);
+  assert.match(dropped[0].reason, /outside/);
+});

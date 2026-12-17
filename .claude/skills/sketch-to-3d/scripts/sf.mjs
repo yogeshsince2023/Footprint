@@ -145,10 +145,22 @@ else if (cmd === "export" || cmd === "render") {
   if (result.error) die("Install uv for optional architecture tools. "+result.error.message);
   process.exit(result.status ?? 1);
 }
+else if (cmd === "furniture") {
+  // node sf.mjs furniture <model.json> <furniture.json> [--out fitted.json]: keep what fits, say what was dropped and why
+  const { fitFurniture } = await import("./layout.mjs");
+  if (rest.length < 2) die("Usage: node sf.mjs furniture <model.json> <furniture.json> [--out fitted.json]");
+  const read = (f) => JSON.parse(fs.readFileSync(path.resolve(f), "utf8"));
+  const { kept, dropped } = fitFurniture(read(rest[0]), read(rest[1]));
+  const o = rest.indexOf("--out");
+  if (o >= 0) fs.writeFileSync(path.resolve(rest[o + 1]), JSON.stringify(kept, null, 1));
+  console.log(`${kept.length} pieces fit, ${dropped.length} dropped`);
+  for (const d of dropped) console.log(`  dropped ${d.item.kind} in ${d.item.room} ${JSON.stringify(d.item.rect)}: ${d.reason}`);
+  process.exit(dropped.length ? 2 : 0);
+}
 else if (cmd === "check") {
   const script = path.join(here, "scripts", "check_model.py");
   const p = fs.existsSync(venvPy(here)) ? venvPy(here) : findPython()?.cmd;
   if (!p || (p !== venvPy(here) && run(p, ["-c", "import pydantic, jsonschema"], { stdio: "pipe" }).status !== 0)) die("Python env missing. Run: node sf.mjs setup --here");
   const r = run(p, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
-} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | cad <model.json> <new-folder> [--brief-json brief.json --sketch img] | export <project-folder> <new-folder> [--option 1] | render <glb> <new-folder> --lat N --north N | budget <model.json> | review <model> <image> <brief> | mcp", 2);
+} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | furniture <model.json> <furniture.json> [--out fitted.json] | cad <model.json> <new-folder> [--brief-json brief.json --sketch img] | export <project-folder> <new-folder> [--option 1] | render <glb> <new-folder> --lat N --north N | budget <model.json> | review <model> <image> <brief> | mcp", 2);

@@ -2,6 +2,8 @@
 // lights, glass partitions with aluminium frames and glass doors, and "this office is on floor N".
 // Units match buildScene: millimetres, Y up, scene z = -plan y.
 
+import { commercialKind } from "./office_layout.mjs";
+
 const isRect = (poly) => {
   const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
   const a = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
@@ -25,6 +27,8 @@ export function prepareModel(model, brief) {
     for (const lv of m.levels) { lv.elevation += n * lv.floorToFloor; lv.name = n ? `${lv.name} (floor ${n})` : lv.name; }
     notes.push(n ? `Office placed on floor ${n}: level elevation raised by ${n} x floor-to-floor. Nothing is drawn below it.` : "Office on the ground floor.");
   }
+  // offices read as offices: light vitrified tile unless the drawing names a finish
+  for (const r of m.rooms) if (!r.floorMaterial && commercialKind(r, m)) r.floorMaterial = "vitrified_beige";
   const glass = m.walls.filter((w) => (w.tags ?? []).includes("glass"));
   const glassOpenings = m.openings.filter((o) => glass.some((w) => w.id === o.wall));
   const forScene = { ...m, walls: m.walls.filter((w) => !glass.includes(w)), openings: m.openings.filter((o) => !glassOpenings.includes(o)) };

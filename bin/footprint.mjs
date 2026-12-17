@@ -136,8 +136,16 @@ function install(selected, update = false) {
   }
   for (const root of pending) {
     const target = skill(root);
+    const retired = [];
+    const copied = [];
     let backup;
     if (update) {
+      if (root === '.claude') for (const name of fs.readdirSync(path.join(target,'commands'))) {
+        if (files.includes(name)) continue;
+        const dest = path.join(commands,name);
+        const previous = path.join(target,'commands',name);
+        if (stat(dest)?.isFile() && fs.readFileSync(dest).equals(fs.readFileSync(previous))) retired.push(name);
+      }
       const dir = '.footprint-backups';
       if (stat(dir) && !stat(dir).isDirectory()) throw Error('Refusing linked backup folder');
       fs.mkdirSync(dir,{recursive:true});
@@ -157,10 +165,12 @@ function install(selected, update = false) {
     if (setup.status !== 0) throw Error('Setup stopped. Retry with node ' + entry + ' setup --here');
     if (root === '.claude') {
       fs.mkdirSync(commands,{recursive:true});
+      for (const name of retired) fs.renameSync(path.join(commands,name),path.join(backup,name));
       for (const f of files) {
         const dest = path.join(commands,f);
         if (backup && stat(dest)) fs.renameSync(dest,path.join(backup,f));
         fs.copyFileSync(path.join(target,'commands',f),dest,fs.constants.COPYFILE_EXCL);
+        copied.push(f);
       }
     }
     fs.writeFileSync(path.join(target,marker), JSON.stringify({version,hash:digest(target)}));
@@ -169,7 +179,8 @@ function install(selected, update = false) {
       if (backup) {
         if (stat(target)) fs.renameSync(target,path.join(backup,'failed'));
         fs.renameSync(path.join(backup,'skill'),target);
-        if (root === '.claude') for (const f of files) {
+        if (root === '.claude') for (const f of [...files,...retired]) {
+          if (copied.includes(f)) fs.renameSync(path.join(commands,f),path.join(backup,'failed-'+f));
           if (stat(path.join(backup,f))) fs.renameSync(path.join(backup,f),path.join(commands,f));
         }
         throw Error('Previous skill restored. ' + error.message);

@@ -36,3 +36,10 @@ test("walk data: doors are gaps in the walls, windows are not", () => {
   const blocked = w1.reduce((n, s) => n + Math.abs(s.x1 - s.x0), 0);
   assert.ok(Math.abs(blocked - (12000 - 1500)) < 1, "only the 1500 mm french door is a gap; the sill-high window stays solid, got " + blocked);
 });
+
+test("office rooms get a light tile floor unless the drawing names one", () => {
+  const m = office(); m.rooms[0].floorMaterial = "wood_teak";
+  const { model } = prepareModel(m, {});
+  assert.equal(model.rooms[0].floorMaterial, "wood_teak");
+  assert.ok(model.rooms.slice(1).every((r) => r.floorMaterial === "vitrified_beige" || !["office", "cabin", "conference", "reception"].includes(r.type)));
+});
