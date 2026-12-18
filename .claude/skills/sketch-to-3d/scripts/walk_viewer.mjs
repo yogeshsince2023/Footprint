@@ -32,7 +32,7 @@ export function buildWalkViewer({ model, glb, layout = [], parts = [], services 
   const here = (f) => new URL(f, import.meta.url);
   const data = { ...walkData(model, layout), plans: plans.map((p) => p.svg), services: services.filter((i) => ["ac", "light", "fan", "socket6", "socket16", "switchboard"].includes(i.kind)).map((i) => [i.kind, i.level, i.x, i.y]), glb: Buffer.from(glb).toString("base64"),
     themes: CONCEPTS.map((c) => ({ name: c.name, wall: c.palette[0], furn: c.furn, floor: c.floors.living[1], warm: c.floors.bedroom[1] })),
-    parts: parts.map((p) => [p.x0, p.x1, p.z0, p.z1, p.y0, p.h, p.color, p.piece ?? "", p.kind ?? ""].map((v) => (typeof v === "number" ? +v.toFixed(3) : v))) };
+    parts: parts.map((p) => [p.x0, p.x1, p.z0, p.z1, p.y0, p.h, p.color, p.piece ?? "", p.kind ?? "", p.shape ?? "box"].map((v) => (typeof v === "number" ? +v.toFixed(3) : v))) };
   const esc = (s) => s.replaceAll(/<\/script/gi, "<\\/script");
   const js = fs.readFileSync(here("./walk_client.js"), "utf8"), three = fs.readFileSync(here("./vendor/browser.js"), "utf8");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

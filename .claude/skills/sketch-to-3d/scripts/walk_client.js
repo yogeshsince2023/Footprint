@@ -27,8 +27,9 @@ new GLTFLoader().parse(bytes.buffer, "", (g) => {
   const furn = new THREE.Group(); furn.name = "furniture";
   const mats = {};
   matFor = (color) => mats[color] ?? (mats[color] = new THREE.MeshStandardMaterial({ color, roughness: 0.7 }));
-  for (const [x0, x1, z0, z1, y0, h, color, piece, role] of D.parts) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, z1 - z0), matFor(color)); b.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); b.userData = { c0: color, piece, role }; furn.add(b);
+  for (const [x0, x1, z0, z1, y0, h, color, piece, role, shape] of D.parts) {
+    const g = shape === "cyl" ? new THREE.CylinderGeometry(0.5, 0.5, 1, 20) : shape === "blob" ? new THREE.IcosahedronGeometry(0.5, 2) : new THREE.BoxGeometry(1, 1, 1);
+    const b = new THREE.Mesh(g, matFor(color)); b.scale.set(x1 - x0, h, z1 - z0); b.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); b.userData = { c0: color, piece, role }; furn.add(b);
   }
   furnGroup = furn;
   house.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent && (o.userData?.elementType === "room" || /^walls_/.test(o.parent.name))) { o.material = o.material.clone(); o.userData.c0 = o.material.color.getHex(); } });

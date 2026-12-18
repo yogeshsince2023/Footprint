@@ -213,7 +213,7 @@ export function components(items) {
     const wide = f.side === "N" || f.side === "S";
     const W = wide ? f.x1 - f.x0 : f.z1 - f.z0,
       D = wide ? f.z1 - f.z0 : f.x1 - f.x0;
-    function add(x, z, w, d, y, h, color, role = "detail") {
+    function add(x, z, w, d, y, h, color, role = "detail", shape = "box") {
       if (w <= 0 || d <= 0) return;
       const point = (u, v) =>
         f.side === "N"
@@ -230,6 +230,7 @@ export function components(items) {
         index,
         kind: role,
         piece: f.kind,
+        shape,
         x0: Math.min(a, c),
         x1: Math.max(a, c),
         z0: Math.min(b, e),
@@ -285,15 +286,17 @@ export function components(items) {
         add(0.58 * W, 0.18 * D, Math.min(0.6, 0.28 * W), 0.58 * D, H + 0.045, 0.014, 0x1e2224); // cooktop
       }
     } else if (f.kind === "plant") {
-      add(0.2 * W, 0.2 * D, 0.6 * W, 0.6 * D, 0, 0.3, 0xa0603c, "desk");
-      add(0.05 * W, 0.05 * D, 0.9 * W, 0.9 * D, 0.3, f.h - 0.3, f.color, "linen");
+      add(0.2 * W, 0.2 * D, 0.6 * W, 0.6 * D, 0, 0.3, 0xa0603c, "desk", "cyl");
+      add(0.05 * W, 0.05 * D, 0.9 * W, 0.9 * D, 0.28, (f.h - 0.3) * 0.55, f.color, "linen", "blob");
+      add(0.0 * W, 0.18 * D, 0.62 * W, 0.62 * D, 0.5, (f.h - 0.3) * 0.5, 0x3f7a3a, "linen", "blob");
+      add(0.32 * W, 0.12 * D, 0.62 * W, 0.62 * D, 0.62, (f.h - 0.3) * 0.5, 0x5f9a4c, "linen", "blob");
     } else if (f.kind === "fridge") {
       add(0, 0, W, D, 0, f.h, f.color, "counter");
       add(0.04 * W, 0.94 * D, 0.92 * W, 0.06 * D, 0.05, f.h - 0.1, 0xc4c8cb);
       add(0.8 * W, 0.9 * D, 0.04 * W, 0.1 * D, 0.9, 0.5, 0x4c4034);
     } else if (f.kind === "beanbag") {
-      add(0.04 * W, 0.04 * D, 0.92 * W, 0.92 * D, 0, 0.3, f.color, "sofa");
-      add(0.16 * W, 0.16 * D, 0.68 * W, 0.68 * D, 0.3, 0.12, f.color, "sofa");
+      add(0.04 * W, 0.04 * D, 0.92 * W, 0.92 * D, 0, 0.36, f.color, "sofa", "blob");
+      add(0.2 * W, 0.2 * D, 0.6 * W, 0.6 * D, 0.28, 0.14, f.color, "sofa", "blob");
     } else if (f.kind === "tv") {
       add(0, 0, W, D*.94, 0, 0.42, wood, "desk");
       for(let j=0;j<24;j++) add(W*j/24,D*.94,W*.033,D*.06,.045,.35,wood,"desk");
@@ -301,12 +304,16 @@ export function components(items) {
       add(0.45 * W, 0.3 * D, 0.1 * W, 0.1 * D, 0.42, 0.14, 0x313131);
     } else {
       legs(f.h - 0.06);
-      add(0, 0, W, D, f.h - 0.06, 0.06, f.kind === "chair" ? f.color : wood, f.kind);
+      add(0, 0, W, D, f.h - 0.06, 0.06, f.kind === "chair" ? f.color : wood, f.kind, f.kind === "table" && f.h < 0.6 ? "cyl" : "box");
       if(f.kind==="table" && f.h<.6){
         add(W*.3,D*.38,W*.34,D*.24,f.h,.032,0xf2e5cb);
         add(W*.32,D*.4,W*.32,D*.22,f.h+.032,.02,0x434e47);
       }
       if(f.kind==="desk"){
+        add(.12 * W, .64 * D, .08, .08, f.h, .1, 0xf2f2f2, "detail", "cyl"); // mug
+        add(.88 * W, .1 * D, .13, .13, f.h, .02, 0x2a2a2a, "detail", "cyl"); // lamp base
+        add(.88 * W + .058, .1 * D + .058, .014, .014, f.h + .02, .34, 0x2a2a2a, "detail", "cyl"); // lamp arm
+        add(.88 * W + .008, .1 * D + .008, .114, .114, f.h + .34, .07, 0xf6dd9a, "detail", "cyl"); // shade
         add(.28*W, .59*D, .40*W, .21*D, f.h, .018, 0x363d43);
         add(.74*W, .62*D, .056*W, .135*D, f.h, .025, 0x434a50);
         add(.245*W, .221*D, .51*W, .005*D, f.h+.095, .29, 0x516a79, "tv");
