@@ -13,7 +13,7 @@ const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
 camera.rotation.order = "YXZ";
 const hemi0 = new THREE.HemisphereLight(0xffffff, 0xb9b2a3, 1.9); scene.add(hemi0);
 const sun = new THREE.DirectionalLight(0xfff6e8, 1.6); sun.position.set(30, 60, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.001; sun.shadow.normalBias = 0.08; scene.add(sun); scene.add(sun.target);
-const LIGHT = [["Day", 1.9, 1.6, 0xdfe6ec], ["Evening", 1.0, 0.7, 0xe8b88a], ["Night", 0.55, 0.05, 0x10151c]]; let li = 0;
+const LIGHT = [["Day", 1.9, 1.6, 0xdfe6ec, 0.6, 0.3], ["Evening", 1.0, 0.7, 0xe8b88a, 4, 1.2], ["Night", 0.55, 0.05, 0x10151c, 9, 2.2]]; let li = 0;
 const orbit = new OrbitControls(camera, renderer.domElement); orbit.enabled = false;
 
 const bytes = Uint8Array.from(atob(D.glb), (c) => c.charCodeAt(0));
@@ -62,10 +62,49 @@ new GLTFLoader().parse(bytes.buffer, "", (g) => {
   ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0xcfcab9, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, box.min.y - 0.01, 0); scene.add(ground); groundC0 = ground.material.color.getHex(); ground.receiveShadow = true;
   buildSite(box);
+  // finish: grey canvas textures multiplied by the room colour, warm lamps, pendant lights
+  const canvasTex = (draw) => { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); draw(g); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = 1000; return t; };
+  const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+  const TEX = {
+    wood: canvasTex((g) => { for (let i = 0; i < 4; i++) { const v = 205 + rnd() * 50; g.fillStyle = `rgb(${v},${v * 0.97},${v * 0.93})`; g.fillRect(0, i * 128, 512, 128);
+      for (let k = 0; k < 40; k++) { g.strokeStyle = `rgba(60,35,15,${0.05 + rnd() * 0.12})`; g.lineWidth = 1; g.beginPath(); const y = i * 128 + rnd() * 128; g.moveTo(0, y); g.bezierCurveTo(150, y + rnd() * 8 - 4, 350, y + rnd() * 8 - 4, 512, y + rnd() * 6 - 3); g.stroke(); }
+      g.fillStyle = "rgba(40,22,10,.55)"; g.fillRect(0, i * 128, 512, 2); g.fillRect(((i * 173) % 512), i * 128, 2, 128); } }),
+    tile: canvasTex((g) => { g.fillStyle = "#f2f2f2"; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const v = 236 + rnd() * 18; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i * 256 + 3, j * 256 + 3, 250, 250); }
+      g.strokeStyle = "rgba(90,85,75,.55)"; g.lineWidth = 4; g.strokeRect(0, 0, 512, 512); g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke(); }),
+  };
+  const floorFx = (m, tex, per) => {
+    m.userData.fx = tex; m.onBeforeCompile = (s) => {
+      s.uniforms.fxMap = { value: tex }; s.uniforms.fxPer = { value: per };
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWp = (modelMatrix * vec4(position, 1.0)).xyz;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; uniform sampler2D fxMap; uniform float fxPer;").replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= texture2D(fxMap, vWp.xz * fxPer).rgb;");
+    }; m.needsUpdate = true;
+  };
+  house.traverse((o) => { if (o.isMesh && o.userData?.elementType === "room" && o.material) { const c = new THREE.Color(o.userData.c0), lum = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; o.material.roughness = lum < 0.4 ? 0.45 : 0.3; floorFx(o.material, lum < 0.4 ? TEX.wood : TEX.tile, lum < 0.4 ? 1 / 2.4 : 1 / 1.2); } });
+  lamps = new THREE.Group(); scene.add(lamps);
+  for (const r of D.rooms) {
+    const L = levels.find((l) => l.id === r.level); if (!L) continue;
+    const xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]), big = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    const n = big > 9000 ? 3 : big > 5000 ? 2 : 1;
+    for (let k = 0; k < n; k++) { const f = (k + 1) / (n + 1), horiz = Math.max(...xs) - Math.min(...xs) > Math.max(...ys) - Math.min(...ys);
+      const px = horiz ? Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) * f : (Math.min(...xs) + Math.max(...xs)) / 2, py = horiz ? (Math.min(...ys) + Math.max(...ys)) / 2 : Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * f;
+      const p = new THREE.PointLight(0xffcf94, 0, 7, 2); p.position.set(px / 1000, L.y + L.h - 0.6, -py / 1000); lamps.add(p); }
+  }
+  pendants = new THREE.Group(); scene.add(pendants);
+  const shade = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.5 }), glow = new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffc070, emissiveIntensity: 0.3 });
+  pendMat = glow;
+  for (const [x0, x1, z0, z1, y0, h, , , role] of D.parts) {
+    if (!(role === "table" || role === "counter")) continue; const w = Math.max(x1 - x0, z1 - z0); if (w < 1.3) continue;
+    const L = levels.find((l) => y0 >= l.y - 0.05 && y0 < l.y + l.h); if (!L) continue;
+    const alongX = x1 - x0 > z1 - z0, n = Math.max(1, Math.round(w / 1.6)), top = L.y + L.h - 0.32;
+    for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, cx = alongX ? x0 + (x1 - x0) * f : (x0 + x1) / 2, cz = alongX ? (z0 + z1) / 2 : z0 + (z1 - z0) * f, yy = y0 + h + 0.95;
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, top - yy, 6), shade); cord.position.set(cx, (top + yy) / 2, cz);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.19, 0.2, 20), shade); cap.position.set(cx, yy + 0.1, cz);
+      const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), glow); bulb.position.set(cx, yy - 0.005, cz); pendants.add(cord, cap, bulb); }
+  }
   $("load").remove(); start();
 }, (e) => { $("load").textContent = "Could not read the 3D file: " + e; });
 
-let matFor, furnGroup, siteGroup, ground, groundC0, svcGroup, labelGroup, hemi, dir, lvl = 0, x = 0, z = 0, yaw = 0, pitch = 0, mode = "walk";
+let lamps, pendants, pendMat, matFor, furnGroup, siteGroup, ground, groundC0, svcGroup, labelGroup, hemi, dir, lvl = 0, x = 0, z = 0, yaw = 0, pitch = 0, mode = "walk";
 const levels = D.levels;
 const segs = (l) => D.segments.filter((s) => s.level === levels[l].id);
 const blocks = (l) => D.blocks.filter((s) => s.level === levels[l].id);
@@ -156,7 +195,7 @@ function cutaway(on) {
 }
 $("cut").onclick = () => cutaway(!$("cut").classList.contains("on"));
 $("labels").onclick = () => { labelGroup.visible = !labelGroup.visible; $("labels").classList.toggle("on", labelGroup.visible); };
-$("light").onclick = () => { li = (li + 1) % 3; const [n, h, d, bg] = LIGHT[li]; hemi0.intensity = h; sun.intensity = d; scene.background = new THREE.Color(bg); $("light").textContent = "Light: " + n; };
+$("light").onclick = () => { li = (li + 1) % 3; const [n, h, d, bg, pl, pe] = LIGHT[li]; lamps.children.forEach((l) => (l.intensity = pl)); pendMat.emissiveIntensity = pe; hemi0.intensity = h; sun.intensity = d; scene.background = new THREE.Color(bg); $("light").textContent = "Light: " + n; };
 $("plan").onclick = () => { const v = $("planview"); v.innerHTML = D.plans[Math.max(0, lvl)] ?? D.plans[0] ?? "No plan"; v.style.display = "block"; };
 const mm = $("map"), mc = mm.getContext("2d");
 function minimap() {
