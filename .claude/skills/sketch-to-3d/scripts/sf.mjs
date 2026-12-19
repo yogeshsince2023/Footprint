@@ -148,7 +148,7 @@ else if (cmd === "export" || cmd === "render") {
 else if (cmd === "tour") {
   // node sf.mjs tour <walk.html> <out.mp4>: record a 15 s video of the walk-through to send to someone
   const { spawnSync } = await import("node:child_process");
-  const r = spawnSync(process.execPath, [new URL("./tour.mjs", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), ...rest], { stdio: "inherit" });
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL("./tour.mjs", import.meta.url)), ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
 }
 else if (cmd === "correct") {
