@@ -46,6 +46,16 @@ node "<skill-dir>/scripts/sf.mjs" check out/<name>.json
 
 Record every written dimension in the model's `dimensions` list so the checker compares labels with the drawn rooms (`DIM_MISMATCH`, `DIM_OVERALL`). Commercial rooms use types `office`, `cabin`, `conference`, `reception`; tag a deliberately windowless room `"tags": ["windowless"]` and a deliberately small cabin or booth `"tags": ["compact"]` so those warnings stay quiet. Report findings (including `ROOM_NO_ACCESS` or small room areas) in plain words.
 
+## Let the user check and correct the reading
+
+After step 3, offer the correction page when the sketch is hand-drawn or the user doubts the reading:
+
+```sh
+node "<skill-dir>/scripts/sf.mjs" correct out/<name>.json --sketch sketch.png --out out/<name>.correct.html
+```
+
+It shows the sketch beside the parsed plan. The user renames rooms, changes types, drags a wall to resize the rooms beside it, resizes or removes doors and windows, then downloads `model.corrected.json`. Run `check` on that file and rebuild from it. Limit: a wall that runs in line with the dragged one is skewed, not moved.
+
 ## 4. Generate CAD, BIM, 3D & BOQ files
 
 Run one command to generate the complete CAD/BIM/3D/BOQ package:

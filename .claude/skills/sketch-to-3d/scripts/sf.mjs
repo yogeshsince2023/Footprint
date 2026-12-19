@@ -145,6 +145,18 @@ else if (cmd === "export" || cmd === "render") {
   if (result.error) die("Install uv for optional architecture tools. "+result.error.message);
   process.exit(result.status ?? 1);
 }
+else if (cmd === "correct") {
+  // node sf.mjs correct <model.json> [--sketch image] [--out page.html]: a page to compare the sketch with the parsed plan and fix it
+  const { buildCorrectionPage, } = await import("./correct_page.mjs");
+  const file = rest.find((a) => !a.startsWith("--")); if (!file) die("Usage: node sf.mjs correct <model.json> [--sketch image] [--out page.html]");
+  const opt = (n) => { const i = rest.indexOf("--" + n); return i >= 0 ? rest[i + 1] : undefined; };
+  const model = JSON.parse(fs.readFileSync(file, "utf8")), img = opt("sketch");
+  const mime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif" }[img?.split(".").pop().toLowerCase()];
+  if (img && !mime) die("--sketch must be a png, jpg, webp or gif image");
+  const out = opt("out") ?? file.replace(/\.json$/i, "") + ".correct.html";
+  fs.writeFileSync(out, buildCorrectionPage({ model, sketch: img ? `data:${mime};base64,` + fs.readFileSync(img).toString("base64") : "", title: model.id ?? "Check the plan" }));
+  console.log("wrote " + out + ". Open it, fix what the reader got wrong, download model.corrected.json, then rebuild.");
+}
 else if (cmd === "furniture") {
   // node sf.mjs furniture <model.json> <furniture.json> [--out fitted.json]: keep what fits, say what was dropped and why
   const { fitFurniture } = await import("./layout.mjs");
@@ -163,4 +175,4 @@ else if (cmd === "check") {
   if (!p || (p !== venvPy(here) && run(p, ["-c", "import pydantic, jsonschema"], { stdio: "pipe" }).status !== 0)) die("Python env missing. Run: node sf.mjs setup --here");
   const r = run(p, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
-} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | furniture <model.json> <furniture.json> [--out fitted.json] | cad <model.json> <new-folder> [--brief-json brief.json --sketch img] | export <project-folder> <new-folder> [--option 1] | render <glb> <new-folder> --lat N --north N | budget <model.json> | review <model> <image> <brief> | mcp", 2);
+} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | correct <model.json> [--sketch image] [--out page.html] | furniture <model.json> <furniture.json> [--out fitted.json] | cad <model.json> <new-folder> [--brief-json brief.json --sketch img] | export <project-folder> <new-folder> [--option 1] | render <glb> <new-folder> --lat N --north N | budget <model.json> | review <model> <image> <brief> | mcp", 2);
