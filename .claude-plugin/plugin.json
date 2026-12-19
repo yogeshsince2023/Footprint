@@ -1,6 +1,6 @@
 {
   "name": "sketch-to-3d",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "Turn a floor-plan sketch, photo or brochure into native AutoCAD (.dxf), Blender (.glb, .obj), Revit/BIM (.ifc), A3 PDF sheets and Indian BOQ (.xlsx) files inside your AI agent.",
   "author": { "name": "Yogesh Taparia" },
   "repository": "https://github.com/yogeshsince2023/Footprint",
