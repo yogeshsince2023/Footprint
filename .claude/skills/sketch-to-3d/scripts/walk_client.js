@@ -16,6 +16,16 @@ const sun = new THREE.DirectionalLight(0xfff6e8, 1.6); sun.position.set(30, 60, 
 const LIGHT = [["Day", 1.9, 1.6, 0xdfe6ec, 0.6, 0.3], ["Evening", 1.0, 0.7, 0xe8b88a, 4, 1.2], ["Night", 0.55, 0.05, 0x10151c, 9, 2.2]]; let li = 0;
 const orbit = new OrbitControls(camera, renderer.domElement); orbit.enabled = false;
 
+// A box with rounded edges and corners at real size (w,h,d metres), edge radius r metres, with smooth normals.
+function roundBox(w, h, d, r) {
+  const g = new THREE.BoxGeometry(w, h, d, 4, 4, 4), P = g.attributes.position, N = g.attributes.normal, hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), ix = Math.max(-hx, Math.min(hx, x)), iy = Math.max(-hy, Math.min(hy, y)), iz = Math.max(-hz, Math.min(hz, z));
+    let dx = x - ix, dy = y - iy, dz = z - iz; const l = Math.hypot(dx, dy, dz);
+    if (l > 1e-6) { dx /= l; dy /= l; dz /= l; P.setXYZ(i, ix + dx * r, iy + dy * r, iz + dz * r); N.setXYZ(i, dx, dy, dz); }
+  }
+  return g;
+}
 const bytes = Uint8Array.from(atob(D.glb), (c) => c.charCodeAt(0));
 let house, hidable = [];
 new GLTFLoader().parse(bytes.buffer, "", (g) => {
@@ -28,8 +38,9 @@ new GLTFLoader().parse(bytes.buffer, "", (g) => {
   const mats = {};
   matFor = (color) => mats[color] ?? (mats[color] = new THREE.MeshStandardMaterial({ color, roughness: 0.7 }));
   for (const [x0, x1, z0, z1, y0, h, color, piece, role, shape] of D.parts) {
-    const g = shape === "cyl" ? new THREE.CylinderGeometry(0.5, 0.5, 1, 20) : shape === "blob" ? new THREE.IcosahedronGeometry(0.5, 2) : new THREE.BoxGeometry(1, 1, 1);
-    const b = new THREE.Mesh(g, matFor(color)); b.scale.set(x1 - x0, h, z1 - z0); b.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); b.userData = { c0: color, piece, role }; furn.add(b);
+    const w = x1 - x0, d = z1 - z0, soft = ["sofa", "linen", "chair"].includes(role) || ["sofa", "beanbag"].includes(piece), leg = role === "desk" && w < 0.09 && d < 0.09 && h > 0.25;
+    const g = shape === "cyl" || leg ? new THREE.CylinderGeometry(0.5, 0.5, 1, 16) : shape === "blob" ? new THREE.IcosahedronGeometry(0.5, 2) : role === "tv" ? new THREE.BoxGeometry(1, 1, 1) : roundBox(w, h, d, Math.min(soft ? 0.045 : 0.012, 0.45 * Math.min(w, h, d)));
+    const b = new THREE.Mesh(g, matFor(color)); if (g.type === "BoxGeometry" && g.parameters.widthSegments === 4 && g.parameters.width !== 1) b.scale.set(1, 1, 1); else b.scale.set(w, h, d); b.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); b.userData = { c0: color, piece, role }; furn.add(b);
   }
   furnGroup = furn;
   house.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent && (o.userData?.elementType === "room" || /^walls_/.test(o.parent.name))) { o.material = o.material.clone(); o.userData.c0 = o.material.color.getHex(); } });
