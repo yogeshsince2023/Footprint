@@ -30,10 +30,10 @@ const g = await pg.evaluate(() => {
   return { cx: c.x, cz: c.z, y: L.y + 0.5, R: Math.max(s.x, s.z), lvl: L.id, rooms: __walk.rooms.filter((r) => r.level === L.id), themes: document.querySelectorAll("#themes button").length };
 });
 const orbit = async (i, N, a0, a1) => {
-  const a = a0 + (a1 - a0) * i / N, r = g.R * 0.8, h = g.y + g.R * (0.7 - 0.25 * i / N);
+  const e = (u) => u * u * (3 - 2 * u), a = a0 + (a1 - a0) * e(i / N), r = g.R * 0.8, h = g.y + g.R * (0.7 - 0.25 * i / N);
   await pg.evaluate(([p, t]) => __walk.cam(p, t), [[g.cx + Math.sin(a) * r, h, g.cz + Math.cos(a) * r], [g.cx, g.y, g.cz]]); await pg.waitForTimeout(40); await shot();
 };
-const FPS = 24, sec = (t) => Math.round(t * FPS);
+const FPS = 30, sec = (t) => Math.round(t * FPS);
 // 1. whole floor, daylight, walls cut low
 await pg.evaluate(() => __walk.cutaway(true)); await caption("The whole floor", "walls cut low so every room shows");
 for (let i = 0; i < sec(4); i++) await orbit(i, sec(4), 0.9, 1.9);
@@ -61,9 +61,9 @@ while (left.length) { left.sort((p, q) => Math.hypot(p.pos[0] - cur.pos[0], p.po
 for (const r of order) {
   await caption(r.name, r.ft);
   const N = sec(2.2);
-  for (let i = 0; i < N; i++) { const t = i / (N - 1), yaw = r.yaw + (t - 0.5) * 1.0; await pg.evaluate(([x, z, yaw]) => { __walk.set(x, z, 0, yaw); __walk.look(-0.06); }, [r.eye[0], r.eye[1], yaw]); await pg.waitForTimeout(30); await shot(); }
+  for (let i = 0; i < N; i++) { const t = (u => u * u * (3 - 2 * u))(i / (N - 1)), yaw = r.yaw + (t - 0.5) * 1.0; await pg.evaluate(([x, z, yaw]) => { __walk.set(x, z, 0, yaw); __walk.look(-0.06); }, [r.eye[0], r.eye[1], yaw]); await pg.waitForTimeout(30); await shot(); }
 }
 await browser.close();
-execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", "24", "-i", path.join(frames, "f%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", path.resolve(out)]);
+execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", "30", "-i", path.join(frames, "f%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", path.resolve(out)]);
 fs.rmSync(frames, { recursive: true, force: true });
-console.log("wrote " + out + " (" + Math.round(n / 24) + " s)");
+console.log("wrote " + out + " (" + Math.round(n / 30) + " s)");
