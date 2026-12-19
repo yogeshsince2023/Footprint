@@ -1,6 +1,6 @@
 {
   "name": "footprint-ai",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "description": "Install Footprint floor-plan review, 3D design and architectural export tools in your AI workspace",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/yogeshsince2023/Footprint.git" },
