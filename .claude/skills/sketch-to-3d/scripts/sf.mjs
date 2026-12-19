@@ -145,6 +145,12 @@ else if (cmd === "export" || cmd === "render") {
   if (result.error) die("Install uv for optional architecture tools. "+result.error.message);
   process.exit(result.status ?? 1);
 }
+else if (cmd === "tour") {
+  // node sf.mjs tour <walk.html> <out.mp4>: record a 15 s video of the walk-through to send to someone
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync(process.execPath, [new URL("./tour.mjs", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), ...rest], { stdio: "inherit" });
+  process.exit(r.status ?? 1);
+}
 else if (cmd === "correct") {
   // node sf.mjs correct <model.json> [--sketch image] [--out page.html]: a page to compare the sketch with the parsed plan and fix it
   const { buildCorrectionPage, } = await import("./correct_page.mjs");
@@ -175,4 +181,4 @@ else if (cmd === "check") {
   if (!p || (p !== venvPy(here) && run(p, ["-c", "import pydantic, jsonschema"], { stdio: "pipe" }).status !== 0)) die("Python env missing. Run: node sf.mjs setup --here");
   const r = run(p, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
-} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | correct <model.json> [--sketch image] [--out page.html] | furniture <model.json> <furniture.json> [--out fitted.json] | cad <model.json> <new-folder> [--brief-json brief.json --sketch img] | export <project-folder> <new-folder> [--option 1] | render <glb> <new-folder> --lat N --north N | budget <model.json> | review <model> <image> <brief> | mcp", 2);
+} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | tour <walk.html> <out.mp4> | correct <model.json> [--sketch image] [--out page.html] | furniture <model.json> <furniture.json> [--out fitted.json] | cad <model.json> <new-folder> [--brief-json brief.json --sketch img] | export <project-folder> <new-folder> [--option 1] | render <glb> <new-folder> --lat N --north N | budget <model.json> | review <model> <image> <brief> | mcp", 2);
