@@ -35,8 +35,21 @@ test("windows only on outside walls; glass tags the wall; no duplicate door", ()
 });
 
 test("bad input is named, not a crash", () => {
-  assert.throws(() => expandQuick({ rooms: [{ name: "X", x: 0, y: 0, w: "a", d: 3 }] }, base), /"X": w must be a number/);
+  assert.throws(() => expandQuick({ rooms: [{ name: "X", x: 0, y: 0, w: "a", d: 3 }] }, base), /"X": give x, y, w, d/);
   assert.throws(() => expandQuick({ rooms: [{ name: "X", x: 0, y: 0, w: 3, d: 3, doors: ["Q"] }] }, base), /side must be/);
   assert.equal(isQuick(base), false);
   assert.equal(isQuick(spec), true);
+});
+
+test("an L-shaped room: inset outline and one wall per straight side", () => {
+  const m = expandQuick({ unit: "mm", rooms: [
+    { name: "L", type: "living", poly: [[0, 0], [6000, 0], [6000, 3000], [3000, 3000], [3000, 6000], [0, 6000]], doors: ["S"] },
+    { name: "Nook", type: "store", x: 3000, y: 3000, w: 3000, d: 3000, windows: ["E"] },
+  ] }, base);
+  const L = m.rooms[0];
+  assert.deepEqual(L.polygon[0], [75, 75]);
+  assert.equal(L.polygon.length, 6);
+  assert.equal(L.boundaryWalls.length, 6);
+  assert.equal(m.walls.length, 8);
+  assert.throws(() => expandQuick({ rooms: [{ name: "D", poly: [[0, 0], [3, 1], [0, 4]] }] }, base), /along x or y/);
 });

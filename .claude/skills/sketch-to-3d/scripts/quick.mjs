@@ -2,6 +2,7 @@
 //   { "name":"Office", "unit":"ft", "rooms":[ {"name":"Boss Cabin","type":"office","x":0,"y":0,"w":7,"d":9,
 //       "doors":["E"], "windows":["N"], "glass":["S"]} ] }          (floors:[[rooms],[rooms]] for several storeys)
 // x,y = south-west corner of the room, w,d = size, all wall centre-line to centre-line, plan y up.
+// An L or U shaped room gives "poly":[[x,y],...] (corners in order, all sides straight along x or y) instead of x,y,w,d.
 // A side is "N" "S" "E" "W", or {"side":"S","at":3} (distance in unit along the side from its west/south end).
 const U = { ft: 304.8, m: 1000, mm: 1 };
 const SIDES = { S: [0, 0, 1, 0], N: [0, 1, 1, 1], W: [0, 0, 0, 1], E: [1, 0, 1, 1] };
@@ -18,19 +19,30 @@ export function expandQuick(spec, base) {
   floors.forEach((rooms, li) => {
     const L = `L${li}`;
     const rects = rooms.map((r) => {
-      for (const k of ["x", "y", "w", "d"]) if (!Number.isFinite(r[k])) throw Error(`room "${r.name}": ${k} must be a number`);
-      return { ...r, x0: r1(r.x * u), y0: r1(r.y * u), x1: r1((r.x + r.w) * u), y1: r1((r.y + r.d) * u) };
+      let pts = r.poly ?? (["x", "y", "w", "d"].every((k) => Number.isFinite(r[k])) ? [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.d], [r.x, r.y + r.d]] : null);
+      if (!pts) throw Error(`room "${r.name}": give x, y, w, d (numbers) or poly`);
+      pts = pts.map(([x, y]) => [r1(x * u), r1(y * u)]);
+      if (pts.reduce((a, p, i) => a + (p[0] * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * p[1]), 0) < 0) pts.reverse(); // counter-clockwise
+      const edges = pts.map((p, i) => {
+        const q = pts[(i + 1) % pts.length], h = p[1] === q[1];
+        if (!h && p[0] !== q[0]) throw Error(`room "${r.name}": every side must run along x or y`);
+        const n = h ? [0, q[0] > p[0] ? -1 : 1] : [q[1] > p[1] ? 1 : 0 - 1, 0], side = h ? (n[1] < 0 ? "S" : "N") : (n[0] > 0 ? "E" : "W");
+        return { side, h, c: h ? p[1] : p[0], lo: h ? Math.min(p[0], q[0]) : Math.min(p[1], q[1]), hi: h ? Math.max(p[0], q[0]) : Math.max(p[1], q[1]) };
+      });
+      // inner outline: each corner moves half a wall inward along both neighbouring sides
+      const inset = pts.map((p, i) => { const e0 = edges[(i + edges.length - 1) % edges.length], e1 = edges[i], d = inn / 2, mv = (e, k) => (e.h ? [0, e.side === "S" ? d : -d][k] : [e.side === "W" ? d : -d, 0][k]); return [p[0] + mv(e0, 0) + mv(e1, 0), p[1] + mv(e0, 1) + mv(e1, 1)]; });
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      return { ...r, pts, edges, inset, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
     });
     model.levels.push({ id: L, name: li ? `Floor ${li}` : "Ground Floor", index: li, elevation: 450 + li * 3050, floorToFloor: 3050, slabThickness: 150, isRoof: false });
     // every rectangle edge, split wherever another room's corner lies on it; an edge used by one room is exterior
     const cuts = { h: new Map(), v: new Map() }, add = (m, k, v) => (m.get(k) ?? m.set(k, new Set()).get(k)).add(v);
-    for (const r of rects) for (const x of [r.x0, r.x1]) for (const y of [r.y0, r.y1]) { add(cuts.h, y, x); add(cuts.v, x, y); }
+    for (const r of rects) for (const [x, y] of r.pts) { add(cuts.h, y, x); add(cuts.v, x, y); }
     const key = (g) => `${g.h}|${g.c}|${g.a}|${g.b}`, segs = new Map();
-    const sideSegs = (r, s) => {
-      const h = SIDES[s][1] === SIDES[s][3], c = h ? (SIDES[s][1] ? r.y1 : r.y0) : (SIDES[s][0] ? r.x1 : r.x0), lo = h ? r.x0 : r.y0, hi = h ? r.x1 : r.y1;
-      const pts = [...cuts[h ? "h" : "v"].get(c)].filter((p) => p >= lo && p <= hi).sort((p, q) => p - q);
-      return pts.slice(1).map((p, i) => ({ h, c, a: pts[i], b: p }));
-    };
+    const sideSegs = (r, s) => r.edges.filter((e) => e.side === s).flatMap((e) => {
+      const pts = [...cuts[e.h ? "h" : "v"].get(e.c)].filter((p) => p >= e.lo && p <= e.hi).sort((p, q) => p - q);
+      return pts.slice(1).map((p, i) => ({ h: e.h, c: e.c, a: pts[i], b: p }));
+    });
     for (const r of rects) for (const s in SIDES) for (const g of sideSegs(r, s)) (segs.get(key(g)) ?? segs.set(key(g), { ...g, n: 0 }).get(key(g))).n++;
     const wallOf = new Map();
     for (const [k, g] of segs) {
@@ -42,7 +54,7 @@ export function expandQuick(spec, base) {
       const wallsOn = (s) => sideSegs(r, s).map((g) => wallOf.get(key(g)));
       model.rooms.push({
         id: `r_${++rn}`, level: L, name: r.name, type: r.type ?? "other",
-        polygon: [[r.x0 + inn / 2, r.y0 + inn / 2], [r.x1 - inn / 2, r.y0 + inn / 2], [r.x1 - inn / 2, r.y1 - inn / 2], [r.x0 + inn / 2, r.y1 - inn / 2]],
+        polygon: r.inset,
         boundaryWalls: Object.keys(SIDES).flatMap((s) => wallsOn(s).map((w) => w.id)), labelText: r.name.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase(),
       });
       const place = (list, kind) => (list ?? []).forEach((sp) => {

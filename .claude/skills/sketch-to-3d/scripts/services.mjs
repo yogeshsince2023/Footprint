@@ -139,7 +139,7 @@ export function planServices(model, opts = {}) {
         const ex = at("exhaust", e.at((e.free[0][0] + e.free[0][1]) / 2, 120));
         row.exhaust = true;
         if (!extE) {
-          const allExt = levelRooms.flatMap((lr) => edgesOf(model, lr, levelRooms).filter((x) => x.external && x.free.length));
+          const allExt = lvRooms.flatMap((lr) => edgesOf(model, lr, lvRooms).filter((x) => x.external && x.free.length));
           const target = allExt.sort((a, b) => dist(a.at(a.len / 2, 0), [ex.x, ex.y]) - dist(b.at(b.len / 2, 0), [ex.x, ex.y]))[0];
           if (target) {
             const pEnd = target.at((target.free[0][0] + target.free[0][1]) / 2, -120);

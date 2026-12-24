@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { planServices, zoneOf } from "./services.mjs";
 import { planSvgs } from "./plan_svg.mjs";
+import { expandQuick } from "./quick.mjs";
 
 const load = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), "utf8"));
 const models = {
@@ -91,4 +92,16 @@ test("office rooms get cassette AC markers and no ceiling fans", () => {
   assert.equal(r.totals.fans, 0);
   assert.ok(r.totals.ac >= m.rooms.filter((x) => ["office", "cabin", "conference", "reception"].includes(x.type)).length);
   assert.ok(r.rooms.every((x) => !x.ac || x.ac.cassette));
+});
+
+test("a kitchen with no outside wall ducts its exhaust out instead of crashing", () => {
+  const m = expandQuick({ unit: "ft", rooms: [
+    { name: "Hall", type: "living", x: 0, y: 0, w: 20, d: 10, doors: ["N"], windows: ["S"] },
+    { name: "Kitchen", type: "kitchen", x: 6, y: 10, w: 8, d: 8, doors: ["S"] },
+    { name: "Bed", type: "bedroom", x: 0, y: 10, w: 6, d: 8, doors: ["S"], windows: ["W"] },
+    { name: "Bed 2", type: "bedroom", x: 14, y: 10, w: 6, d: 8, doors: ["S"], windows: ["E"] },
+    { name: "Study", type: "study", x: 0, y: 18, w: 20, d: 4, doors: [{ side: "S", at: 1 }], windows: ["N"] },
+  ] }, models.single);
+  const s = planServices(m);
+  assert.ok(s.items.some((i) => i.kind === "exhaust"));
 });
