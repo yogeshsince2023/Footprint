@@ -205,7 +205,7 @@ function cutaway(on) {
   renderer.clippingPlanes = on ? [cutPlane] : [];
   $("cut").classList.toggle("on", on);
 }
-$("cut").onclick = () => cutaway(!$("cut").classList.contains("on"));
+$("cut").onclick = () => { const on = !$("cut").classList.contains("on"); if (on && mode !== "orbit") setMode("orbit"); cutaway(on); }; // cut walls only make sense from above
 $("labels").onclick = () => { labelGroup.visible = !labelGroup.visible; $("labels").classList.toggle("on", labelGroup.visible); };
 $("light").onclick = () => { li = (li + 1) % 3; const [n, h, d, bg, pl, pe] = LIGHT[li]; lamps.children.forEach((l) => (l.intensity = pl)); pendMat.emissiveIntensity = pe; hemi0.intensity = h; sun.intensity = d; scene.background = new THREE.Color(bg); $("light").textContent = "Light: " + n; };
 $("plan").onclick = () => { const v = $("planview"); v.innerHTML = D.plans[Math.max(0, lvl)] ?? D.plans[0] ?? "No plan"; v.style.display = "block"; };
