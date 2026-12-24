@@ -7,7 +7,7 @@ Use the sketch-to-3d skill to build CAD & 3D files for: $ARGUMENTS
 
 If the plan reading has not been confirmed in this conversation, run `/plan-read` first and wait for OK.
 
-1. Write `out/<name>.json` from the skill's template with exact dimensions in millimetres and mark assumptions `"source": "ai"`.
+1. Rectangular rooms: write the short `out/<name>.spec.json` (see SKILL.md section 3, fast path) and run `sf.mjs quick` on it. Otherwise write `out/<name>.json` from the skill's template with exact dimensions in millimetres and mark assumptions `"source": "ai"`.
 2. Run `node "<skill-dir>/scripts/sf.mjs" check out/<name>.json` and fix any schema errors.
 3. Build the CAD/BIM/3D package into a fresh folder:
 

@@ -145,6 +145,14 @@ else if (cmd === "export" || cmd === "render") {
   if (result.error) die("Install uv for optional architecture tools. "+result.error.message);
   process.exit(result.status ?? 1);
 }
+else if (cmd === "quick") {
+  // node sf.mjs quick <spec.json> <model.json>: expand the short room-list spec into a full HouseModel
+  if (rest.length < 2) die("Usage: node sf.mjs quick <spec.json> <model.json>");
+  const { expandQuick } = await import("./quick.mjs");
+  const base = JSON.parse(fs.readFileSync(path.join(here, "assets/templates/single-storey.json"), "utf8"));
+  try { fs.writeFileSync(rest[1], JSON.stringify(expandQuick(JSON.parse(fs.readFileSync(rest[0], "utf8")), base), null, 1)); } catch (e) { die(e.message); }
+  console.log("wrote " + rest[1]);
+}
 else if (cmd === "tour") {
   // node sf.mjs tour <walk.html> <out.mp4>: record a 15 s video of the walk-through to send to someone
   const { spawnSync } = await import("node:child_process");
@@ -181,4 +189,4 @@ else if (cmd === "check") {
   if (!p || (p !== venvPy(here) && run(p, ["-c", "import pydantic, jsonschema"], { stdio: "pipe" }).status !== 0)) die("Python env missing. Run: node sf.mjs setup --here");
   const r = run(p, [script, ...rest], { stdio: "inherit" });
   process.exit(r.status ?? 1);
-} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | tour <walk.html> <out.mp4> | correct <model.json> [--sketch image] [--out page.html] | furniture <model.json> <furniture.json> [--out fitted.json] | cad <model.json> <new-folder> [--brief-json brief.json --sketch img] | export <project-folder> <new-folder> [--option 1] | render <glb> <new-folder> --lat N --north N | budget <model.json> | review <model> <image> <brief> | mcp", 2);
+} else die("usage: node sf.mjs setup [--dest DIR] [--here] | check <model.json> | quick <spec.json> <model.json> | tour <walk.html> <out.mp4> | correct <model.json> [--sketch image] [--out page.html] | furniture <model.json> <furniture.json> [--out fitted.json] | cad <model.json> <new-folder> [--brief-json brief.json --sketch img] | export <project-folder> <new-folder> [--option 1] | render <glb> <new-folder> --lat N --north N | budget <model.json> | review <model> <image> <brief> | mcp", 2);

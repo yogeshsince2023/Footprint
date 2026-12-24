@@ -1,6 +1,7 @@
 // Direct Sketch -> CAD / BIM / 3D / BOQ package generator (zero HTML / zero web server).
 // Outputs native industry files for AutoCAD (.dxf), Blender (.glb, .obj), Revit/BIM (.ifc),
 // print sheets (proposal.pdf, .svg), and Excel BOQ (boq.xlsx, .csv).
+import { expandQuick, isQuick } from "./quick.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,7 +44,8 @@ export async function buildCadPackage(args) {
 
   const briefPath = opt("brief-json", null);
   const brief = briefPath ? JSON.parse(fs.readFileSync(path.resolve(briefPath), "utf8")) : {};
-  const rawModel = JSON.parse(fs.readFileSync(modelPath, "utf8"));
+  let rawModel = JSON.parse(fs.readFileSync(modelPath, "utf8"));
+  if (isQuick(rawModel)) rawModel = expandQuick(rawModel, JSON.parse(fs.readFileSync(new URL("../assets/templates/single-storey.json", import.meta.url), "utf8")));
   const prep = prepareModel(rawModel, brief);
   const model = prep.model;
   const sketchPath = opt("sketch", null) ? path.resolve(opt("sketch", null)) : null;

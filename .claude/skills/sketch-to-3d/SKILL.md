@@ -36,7 +36,17 @@ Zoom into labels and dimensions, then list and wait for the user's OK before wri
 
 ## 3. Write & validate the HouseModel
 
-Copy `<skill-dir>/assets/templates/single-storey.json` or `two-storey.json` to `out/<name>.json` and edit using `references/housemodel-quickref.md`. Mark inferred elements `"source": "ai"` with `confidence` (0–1); user facts `"source": "user"`.
+**Fast path (rectangular rooms, fewest tokens): write a short spec, not the full model.** One line per room, sizes from the sketch, all in one file `out/<name>.spec.json`:
+
+```json
+{"name":"Office","unit":"ft","rooms":[
+ {"name":"Boss Cabin","type":"office","x":0,"y":0,"w":7,"d":9,"doors":["E"],"windows":["N"]},
+ {"name":"Corridor","type":"corridor","x":7,"y":0,"w":5,"d":30,"doors":["S"],"glass":["E"]}]}
+```
+
+`x,y` = south-west corner, `w,d` = size (wall centre to centre), plan y up. Sides are `N S E W` or `{"side":"S","at":3}` (distance along the side). `windows` and `glass` go on outside walls only. Several storeys: `"floors":[[rooms],[rooms]]`. Then `node "<skill-dir>/scripts/sf.mjs" quick out/<name>.spec.json out/<name>.json` expands it into the full model (walls, openings, polygons, roof), or pass the spec straight to `cad`. Use the long route below for L-shapes, curves, stairs or exact wall thicknesses.
+
+Long route: copy `<skill-dir>/assets/templates/single-storey.json` or `two-storey.json` to `out/<name>.json` and edit using `references/housemodel-quickref.md`. Mark inferred elements `"source": "ai"` with `confidence` (0–1); user facts `"source": "user"`.
 
 Validate before exporting:
 
